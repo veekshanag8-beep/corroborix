@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "two-hop-column-dropped-dfc164cbb5",
  "revision": 1,
- "created_at": "2026-12-27T12:35:43Z",
+ "created_at": "2026-12-27T12:39:56Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -813,7 +813,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:35:42Z",
+   "retrieved_at": "2026-12-27T12:39:56Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -830,7 +830,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:35:43Z",
+   "retrieved_at": "2026-12-27T12:39:56Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -847,7 +847,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:35:42Z",
+   "retrieved_at": "2026-12-27T12:39:56Z",
    "records": 4,
    "masked": {},
    "instruction_like_records": 0
@@ -864,7 +864,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:35:42Z",
+   "retrieved_at": "2026-12-27T12:39:56Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -960,7 +960,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-CD9F6AEA7ADE",
+ "package_id": "PKG-269AF1E8A58B",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -999,5 +999,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "f5955855112c4fa16ffdba47b36f8f1bdd3451acb5db367404b06ac141da36a7"
+ "package_sha256": "ade7151f3a26bb43ffd8e51ca1d9d7424e156d2058bf4fb21bb1ac776581082b"
 }

@@ -84,7 +84,7 @@ Priority: **A** breaks a requirement or gives a wrong answer, **B** weakens one,
 2. **Limitation:** a trace that shows a database going from 100 to 900 ms gives `INSUFFICIENT_EVIDENCE` and an empty graph. Reproduced, both as OpenTelemetry JSON and as flat spans.
 3. **Why:** Level 1 asks to investigate components and dependencies. This is the largest gap against TracePilot.
 4. **Solution:** a span model. Build the call tree, derive the dependency graph from it, and measure each operation's *own* time (its duration without its children). Only the service where the time is really spent then looks slow; its callers do not. Find the deepest failing span and the critical path. Report missing parents, never guess them.
-5. **Files:** new `topology/traces.py`, `intake/parse.py`, `topology/graph.py`, `reasoning/assess.py`.
+5. **Files:** new `reasoning/traces.py`, `intake/parse.py`, `topology/graph.py`, `reasoning/assess.py`.
 6. **Expected:** origin told apart from symptom, with span evidence.
 7. **Risk:** small durations are noisy, so an operation needs six or more spans and a floor of 10 ms.
 
