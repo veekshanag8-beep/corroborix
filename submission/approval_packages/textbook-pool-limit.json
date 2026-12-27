@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "mvp-incident-ece58a3200",
  "revision": 1,
- "created_at": "2026-12-27T07:52:41Z",
+ "created_at": "2026-12-27T12:35:42Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -41,6 +41,115 @@
    ]
   }
  ],
+ "anomalies": [
+  {
+   "component": "orders-api",
+   "signal": "request_latency_p95_ms",
+   "class": "latency",
+   "observed": 1450.0,
+   "baseline": 177.5,
+   "threshold": 266.25,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2026-01-15T09:08:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "4 reading(s) above the normal limit of 266.2, learned from its own earlier readings. Before, it was about 177.5.",
+   "evidence": [
+    "metrics.json#8",
+    "metrics.json#9",
+    "metrics.json#10",
+    "metrics.json#11",
+    "metrics.json#12"
+   ],
+   "incident": 1,
+   "earliest": true
+  },
+  {
+   "component": "orders-api",
+   "signal": "db_connection_pool_utilization",
+   "class": "resource use",
+   "observed": 0.97,
+   "baseline": 0.335,
+   "threshold": 0.5025,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2026-01-15T09:08:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "4 reading(s) above the normal limit of 0.5025, learned from its own earlier readings. Before, it was about 0.335.",
+   "evidence": [
+    "metrics.json#14",
+    "metrics.json#15",
+    "metrics.json#16",
+    "metrics.json#17",
+    "metrics.json#18"
+   ],
+   "incident": 1,
+   "earliest": false
+  },
+  {
+   "component": "orders-api",
+   "signal": "http_5xx_rate",
+   "class": "error rate",
+   "observed": 0.18,
+   "baseline": 0.0045,
+   "threshold": 0.0545,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2026-01-15T09:10:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "3 reading(s) above the normal limit of 0.0545, learned from its own earlier readings. Before, it was about 0.0045.",
+   "evidence": [
+    "metrics.json#2",
+    "metrics.json#4",
+    "metrics.json#5",
+    "metrics.json#6"
+   ],
+   "incident": 1,
+   "earliest": false
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "3 failure record(s), 3 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "3 failure(s), at most 4 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "2 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 0 min older than the alert"
+   }
+  ],
+  "newest_record": "2026-01-15T09:14:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
  "findings": [
   {
    "component": "orders-api",
@@ -49,7 +158,229 @@
    "mechanism": "connection_pool_exhaustion",
    "root_cause_status": "IDENTIFIED",
    "root_cause": "chg-1042 changed database.max_connections on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.",
+   "hypotheses": [
+    {
+     "statement": "chg-1042 changed database.max_connections on orders-api from 50 to 10, and this caused it.",
+     "component": "orders-api",
+     "status": "SELECTED",
+     "reason": "Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "logs/events.log#4"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "chg-1039 changed retry.max_attempts on notifications-worker from 3 to 5, and this caused it.",
+     "component": "notifications-worker",
+     "status": "REJECTED",
+     "reason": "notifications-worker has no known link to orders-api. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "logs/events.log#4"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [
+      "Nothing retrieved shows how the component behaved before the change."
+     ],
+     "id": "H2"
+    },
+    {
+     "statement": "orders-api received more work than usual.",
+     "component": "orders-api",
+     "status": "UNRESOLVED",
+     "reason": "No measure of incoming work was retrieved.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "Request or input volume of orders-api"
+     ],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "chg-1042 changed database.max_connections on orders-api from 50 to 10.",
+      "evidence": [
+       "changes.json#2",
+       "logs/events.log#3",
+       "config/app.yaml#4"
+      ]
+     },
+     {
+      "statement": "orders-api ran out of database connections: orders-api instance=orders-api-1 \"connection acquisition timed out after 3000ms pool_utilization=0.94\"",
+      "evidence": [
+       "logs/events.log#4",
+       "logs/events.log#5",
+       "logs/events.log#6",
+       "logs/events.log#7",
+       "logs/events.log#8",
+       "metrics.json#14"
+      ]
+     },
+     {
+      "statement": "orders-api: http_5xx_rate moved from 0.0045 to 0.18",
+      "evidence": [
+       "metrics.json#2",
+       "metrics.json#4",
+       "metrics.json#5"
+      ]
+     },
+     {
+      "statement": "orders-api: request_latency_p95_ms moved from 177.5 to 1450",
+      "evidence": [
+       "metrics.json#8",
+       "metrics.json#9",
+       "metrics.json#10"
+      ]
+     },
+     {
+      "statement": "The alert http_5xx_rate was raised.",
+      "evidence": [
+       "signals.json#1"
+      ]
+     },
+     {
+      "statement": "The alert request_latency_p95_ms was raised.",
+      "evidence": [
+       "signals.json#2"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "chg-1042 changed database.max_connections on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.",
+      "evidence": [
+       "changes.json#2",
+       "logs/events.log#3",
+       "config/app.yaml#4",
+       "logs/events.log#4",
+       "logs/events.log#5",
+       "logs/events.log#6"
+      ]
+     },
+     {
+      "statement": "A change to 'max_conn' can lead to this failure.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "statement": "Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.",
+      "evidence": [
+       "changes.json#2",
+       "logs/events.log#4"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The earlier readings show normal behaviour. No longer history was retrieved.",
+      "evidence": []
+     },
+     {
+      "statement": "Origins that record no relation to each other are independent.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "Request or input volume of orders-api",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "PASS",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "17 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 09:06:00, first sign at 09:07:00.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "orders-api is orders-api itself.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "PASS",
+      "detail": "None is.",
+      "evidence": []
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 1.00.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
    "confidence": {
+    "question": "Is this the cause?",
     "grade": "HIGH",
     "score": 1.0,
     "rubric": [
@@ -334,7 +665,7 @@
     },
     "risk": {
      "level": "MEDIUM",
-     "rule": "The overall level is the highest single factor.",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
      "factors": [
       {
        "factor": "diagnosis confidence",
@@ -372,9 +703,115 @@
        ]
       }
      ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "2 instance(s) x 50 = 100, against a limit of 200 on orders-db.",
+       "evidence": [
+        "logs/events.log#10",
+        "config/app.yaml#2"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "10 can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
      "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
     },
     "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "orders-api",
+        "statement": "5 failure record(s).",
+        "evidence": [
+         "logs/events.log#4",
+         "logs/events.log#5",
+         "logs/events.log#6"
+        ]
+       },
+       {
+        "component": "orders-api",
+        "statement": "http_5xx_rate went from 0.0045 to 0.18.",
+        "evidence": [
+         "metrics.json#2",
+         "metrics.json#4",
+         "metrics.json#5"
+        ]
+       },
+       {
+        "component": "orders-api",
+        "statement": "request_latency_p95_ms went from 177.5 to 1450.",
+        "evidence": [
+         "metrics.json#8",
+         "metrics.json#9",
+         "metrics.json#10"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "orders-api should stop failing this way: Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10."
+     },
      "affected_component": "orders-api",
      "failing_downstream": [],
      "at_risk_downstream": [],
@@ -394,8 +831,10 @@
      "after": [
       {
        "measure": "connection pool utilisation",
+       "now": "220% of the limit",
        "expect": "about 44% at the same demand",
        "pass_if": "below 85%",
+       "fail_if": "85% or more",
        "source": "Calculated: observed demand divided by the proposed limit.",
        "evidence": [
         "changes.json#2",
@@ -404,8 +843,10 @@
       },
       {
        "measure": "http_5xx_rate on orders-api",
+       "now": "0.17",
        "expect": "near 0.0045, its level before the incident",
        "pass_if": "at most 0.0221",
+       "fail_if": "above 0.0221",
        "source": "Derived from the retrieved samples.",
        "evidence": [
         "metrics.json#2",
@@ -415,8 +856,10 @@
       },
       {
        "measure": "request_latency_p95_ms on orders-api",
+       "now": "1390",
        "expect": "near 177.5, its level before the incident",
-       "pass_if": "at most 305",
+       "pass_if": "at most 266",
+       "fail_if": "above 266",
        "source": "Derived from the retrieved samples.",
        "evidence": [
         "metrics.json#8",
@@ -426,8 +869,10 @@
       },
       {
        "measure": "the original error",
+       "now": "5 record(s)",
        "expect": "none",
        "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
        "source": "The error cited in the diagnosis.",
        "evidence": [
         "logs/events.log#4"
@@ -436,14 +881,35 @@
      ],
      "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
      "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "connection pool utilisation",
+      "http_5xx_rate on orders-api",
+      "request_latency_p95_ms on orders-api",
+      "the original error"
+     ],
      "pass_rule": "Every measure passes for the whole period.",
      "fail_rule": "Any measure fails, or a new error appears."
     },
     "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "database.max_connections",
+      "component": "orders-api",
+      "value": "50",
+      "note": "In force until chg-1042.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: Requests keep queueing for a connection and time out.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
      "when": [
       "connection pool utilisation is not below 85%",
       "http_5xx_rate on orders-api is not at most 0.0221",
-      "request_latency_p95_ms on orders-api is not at most 305",
+      "request_latency_p95_ms on orders-api is not at most 266",
       "A downstream component starts to fail."
      ],
      "restore_to": 10,
@@ -554,6 +1020,13 @@
    "at": "2026-01-15T09:08:00Z",
    "kind": "metric",
    "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.71",
+   "evidence": "metrics.json#15"
+  },
+  {
+   "at": "2026-01-15T09:08:00Z",
+   "kind": "metric",
+   "component": "orders-api",
    "text": "request_latency_p95_ms=420",
    "evidence": "metrics.json#9"
   },
@@ -575,6 +1048,13 @@
    "at": "2026-01-15T09:10:00Z",
    "kind": "metric",
    "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.94",
+   "evidence": "metrics.json#16"
+  },
+  {
+   "at": "2026-01-15T09:10:00Z",
+   "kind": "metric",
+   "component": "orders-api",
    "text": "http_5xx_rate=0.075",
    "evidence": "metrics.json#4"
   },
@@ -584,6 +1064,20 @@
    "component": "orders-api",
    "text": "2026-01-15T09:12:00Z ERROR orders-api instance=orders-api-1 \"request failed status=503 reason=connection_pool_exhausted\"",
    "evidence": "logs/events.log#7"
+  },
+  {
+   "at": "2026-01-15T09:12:00Z",
+   "kind": "metric",
+   "component": "orders-api",
+   "text": "request_latency_p95_ms=1450",
+   "evidence": "metrics.json#11"
+  },
+  {
+   "at": "2026-01-15T09:12:00Z",
+   "kind": "metric",
+   "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.97",
+   "evidence": "metrics.json#17"
   },
   {
    "at": "2026-01-15T09:12:00Z",
@@ -619,9 +1113,40 @@
    "component": "orders-db",
    "text": "2026-01-15T09:14:00Z INFO orders-db instance=orders-db-1 \"healthcheck ok latency_ms=13 active_connections=24 max_connections=200\"",
    "evidence": "logs/events.log#10"
+  },
+  {
+   "at": "2026-01-15T09:14:00Z",
+   "kind": "metric",
+   "component": "orders-api",
+   "text": "request_latency_p95_ms=1390",
+   "evidence": "metrics.json#12"
+  },
+  {
+   "at": "2026-01-15T09:14:00Z",
+   "kind": "metric",
+   "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.96",
+   "evidence": "metrics.json#18"
+  },
+  {
+   "at": "2026-01-15T09:14:00Z",
+   "kind": "metric",
+   "component": "orders-api",
+   "text": "http_5xx_rate=0.17",
+   "evidence": "metrics.json#6"
   }
  ],
  "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
  "precedents": [],
  "evidence": [
   {
@@ -632,7 +1157,12 @@
    "at": "2026-01-15T08:40:00Z",
    "component": "notifications-worker",
    "text": "Applied retry configuration update.",
-   "source_sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33"
+   "source_sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33",
+   "role": "CONTRADICTS",
+   "observed": "5",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "changes.json#2",
@@ -642,7 +1172,12 @@
    "at": "2026-01-15T09:06:00Z",
    "component": "orders-api",
    "text": "Applied database connection pool configuration update.",
-   "source_sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33"
+   "source_sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33",
+   "role": "SUPPORTS",
+   "observed": "10",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "config/app.yaml#2",
@@ -652,7 +1187,14 @@
    "at": null,
    "component": "orders-api",
    "text": "service.replicas=2",
-   "source_sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022"
+   "source_sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022",
+   "role": "CONTEXT",
+   "observed": 2,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
   },
   {
    "id": "config/app.yaml#4",
@@ -662,7 +1204,14 @@
    "at": null,
    "component": "orders-api",
    "text": "database.max_connections=10",
-   "source_sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022"
+   "source_sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022",
+   "role": "SUPPORTS",
+   "observed": 10,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
   },
   {
    "id": "logs/events.log#10",
@@ -672,7 +1221,12 @@
    "at": "2026-01-15T09:14:00Z",
    "component": "orders-db",
    "text": "2026-01-15T09:14:00Z INFO orders-db instance=orders-db-1 \"healthcheck ok latency_ms=13 active_connections=24 max_connections=200\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "logs/events.log#3",
@@ -682,7 +1236,12 @@
    "at": "2026-01-15T09:06:05Z",
    "component": "config-pipeline",
    "text": "2026-01-15T09:06:05Z INFO config-pipeline instance=deploy-pipeline \"applied configuration revision=42 component=orders-api parameter=db_pool.max_connections\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "logs/events.log#4",
@@ -692,7 +1251,12 @@
    "at": "2026-01-15T09:07:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:07:00Z WARN orders-api instance=orders-api-1 \"database connection pool waiters=12 pool_max=10\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "logs/events.log#5",
@@ -702,7 +1266,12 @@
    "at": "2026-01-15T09:08:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:08:00Z WARN orders-api instance=orders-api-1 \"connection acquisition slow elapsed_ms=820 pool_utilization=0.71\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "logs/events.log#6",
@@ -712,7 +1281,12 @@
    "at": "2026-01-15T09:10:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:10:00Z ERROR orders-api instance=orders-api-1 \"connection acquisition timed out after 3000ms pool_utilization=0.94\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "logs/events.log#7",
@@ -722,7 +1296,12 @@
    "at": "2026-01-15T09:12:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:12:00Z ERROR orders-api instance=orders-api-1 \"request failed status=503 reason=connection_pool_exhausted\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "logs/events.log#8",
@@ -732,7 +1311,12 @@
    "at": "2026-01-15T09:12:05Z",
    "component": "orders-api",
    "text": "2026-01-15T09:12:05Z ERROR orders-api instance=orders-api-1 \"request failed status=503 reason=connection_pool_exhausted\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70"
+   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#10",
@@ -742,7 +1326,42 @@
    "at": "2026-01-15T09:10:00Z",
    "component": "orders-api",
    "text": "request_latency_p95_ms=960",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 960.0,
+   "expected": 177.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#11",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:12:00Z",
+   "component": "orders-api",
+   "text": "request_latency_p95_ms=1450",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 1450.0,
+   "expected": 177.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#12",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:14:00Z",
+   "component": "orders-api",
+   "text": "request_latency_p95_ms=1390",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 1390.0,
+   "expected": 177.5,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#14",
@@ -752,7 +1371,72 @@
    "at": "2026-01-15T09:05:00Z",
    "component": "orders-api",
    "text": "db_connection_pool_utilization=0.35",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 0.35,
+   "expected": 0.335,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#15",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:08:00Z",
+   "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.71",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 0.71,
+   "expected": 0.335,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#16",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:10:00Z",
+   "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.94",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 0.94,
+   "expected": 0.335,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#17",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:12:00Z",
+   "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.97",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 0.97,
+   "expected": 0.335,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#18",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:14:00Z",
+   "component": "orders-api",
+   "text": "db_connection_pool_utilization=0.96",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 0.96,
+   "expected": 0.335,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#2",
@@ -762,7 +1446,12 @@
    "at": "2026-01-15T09:05:00Z",
    "component": "orders-api",
    "text": "http_5xx_rate=0.005",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 0.005,
+   "expected": 0.0045,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#4",
@@ -772,7 +1461,12 @@
    "at": "2026-01-15T09:10:00Z",
    "component": "orders-api",
    "text": "http_5xx_rate=0.075",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 0.075,
+   "expected": 0.0045,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#5",
@@ -782,7 +1476,27 @@
    "at": "2026-01-15T09:12:00Z",
    "component": "orders-api",
    "text": "http_5xx_rate=0.18",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 0.18,
+   "expected": 0.0045,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#6",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:14:00Z",
+   "component": "orders-api",
+   "text": "http_5xx_rate=0.17",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "CONTEXT",
+   "observed": 0.17,
+   "expected": 0.0045,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#8",
@@ -792,7 +1506,12 @@
    "at": "2026-01-15T09:05:00Z",
    "component": "orders-api",
    "text": "request_latency_p95_ms=180",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 180.0,
+   "expected": 177.5,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "metrics.json#9",
@@ -802,7 +1521,12 @@
    "at": "2026-01-15T09:08:00Z",
    "component": "orders-api",
    "text": "request_latency_p95_ms=420",
-   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6"
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 420.0,
+   "expected": 177.5,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "signals.json#1",
@@ -812,7 +1536,12 @@
    "at": "2026-01-15T09:12:00Z",
    "component": "orders-api",
    "text": "HTTP 5xx ratio observed above its baseline.",
-   "source_sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e"
+   "source_sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "signals.json#2",
@@ -822,7 +1551,12 @@
    "at": "2026-01-15T09:12:10Z",
    "component": "orders-api",
    "text": "p95 request latency observed above its baseline.",
-   "source_sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e"
+   "source_sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   }
  ],
  "sources": [
@@ -838,7 +1572,7 @@
    "lineage": "change-tracker-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:41Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -855,7 +1589,7 @@
    "lineage": "orders-api-config",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:41Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 8,
    "masked": {},
    "instruction_like_records": 0
@@ -872,7 +1606,7 @@
    "lineage": "orders-api-instance-1",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:41Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 10,
    "masked": {},
    "instruction_like_records": 0
@@ -904,7 +1638,7 @@
    "lineage": "metrics-collector-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:41Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 36,
    "masked": {},
    "instruction_like_records": 0
@@ -921,7 +1655,7 @@
    "lineage": "monitoring-feed-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:41Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -952,15 +1686,15 @@
    {
     "step": 2,
     "action": "read",
-    "source": "logs/events.log",
+    "source": "metrics.json",
     "question": "Did orders-api actually fail?",
-    "why": "logs/events.log should hold logs.",
+    "why": "metrics.json should hold metrics.",
     "hypothesis": "real incident against false alarm",
-    "found": "10 record(s), 5 showing failure; 5 now cited (logs/events.log#4, logs/events.log#5, logs/events.log#6).",
+    "found": "36 record(s); 11 now cited (metrics.json#14, metrics.json#15, metrics.json#16).",
     "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "orders-api: connection_pool_exhaustion [LOW 0.40]",
-    "records": 10,
+    "records": 36,
     "instruction_like_records": 0,
     "planner": "rules"
    },
@@ -974,7 +1708,7 @@
     "found": "2 record(s); 1 now cited (changes.json#2).",
     "effect": "Found what set off the failure.",
     "before": "orders-api: connection_pool_exhaustion [LOW 0.40]",
-    "after": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
+    "after": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.75]",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
@@ -982,15 +1716,15 @@
    {
     "step": 4,
     "action": "read",
-    "source": "metrics.json",
-    "question": "Everything about the failure comes from one origin (orders-api). Does another agree?",
-    "why": "metrics.json should hold metrics, from an origin not read yet.",
+    "source": "logs/events.log",
+    "question": "Everything about the failure comes from one origin (metrics-collector). Does another agree?",
+    "why": "logs/events.log should hold logs, from an origin not read yet.",
     "hypothesis": "connection_pool_exhaustion",
-    "found": "36 record(s); 7 now cited (metrics.json#14, metrics.json#2, metrics.json#4).",
-    "effect": "Supports the explanation: mechanism seen by a second origin.",
-    "before": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
+    "found": "10 record(s), 5 showing failure; 6 now cited (logs/events.log#3, logs/events.log#4, logs/events.log#5).",
+    "effect": "Supports the explanation: mechanism seen by a second origin, trigger seen by a second origin.",
+    "before": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.75]",
     "after": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [HIGH 1.00]",
-    "records": 36,
+    "records": 10,
     "instruction_like_records": 0,
     "planner": "rules"
    },
@@ -1032,5 +1766,44 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "d6267ba3e32722ed7d90c8324650c2ad9ec77ac6396216db17379e88bdeb5bae"
+ "package_id": "PKG-B7F61D21039A",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 6 sources. 3 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 5 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 3 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "11 of 11 checks passed. Result: PASS."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "099f85950188310079dde3c7684cd474d65a5d5e0cb8abcfab63b1ba937727cb"
 }

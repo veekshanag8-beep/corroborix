@@ -129,6 +129,9 @@ def failed_at(item: Observation) -> datetime | None:
     return item.ts
 
 
+MIN_SLOW_CALLS = 3
+
+
 @dataclass
 class Series:
     """One metric of one component, compared with its own earlier values."""
@@ -154,6 +157,12 @@ class Series:
     @property
     def values(self) -> list[float]:
         return [float(item.data["value"]) for item in self.points]
+
+    @property
+    def level(self) -> float | None:
+        """The usual value during the incident. One extreme reading does not move it, unlike the peak."""
+
+        return statistics.median(self.values[index] for index in self.current) if self.current else self.peak
 
     def ratio(self) -> float | None:
         """Peak as a 0-1 share, only for metrics that are named as one."""
@@ -203,6 +212,8 @@ def analyse_derived(series: Series) -> Series:
     """The same test for durations calculated from spans."""
 
     _analyse(series)
+    # One slow call in a trace is a hiccup. The monitor waits for as many readings before it opens a case.
+    series.sustained = series.sustained and len(series.current) >= MIN_SLOW_CALLS
     return series
 
 

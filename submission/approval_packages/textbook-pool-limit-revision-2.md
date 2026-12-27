@@ -1,7 +1,9 @@
 # Approval package: mvp-incident-ece58a3200, revision 2
 
+**Package:** PKG-C203E202599A  
 **Verdict:** confirmed incident  
-**Confidence:** MEDIUM (0.85)  
+**Confidence that something is wrong:** MEDIUM (0.75)  
+**Confidence in the cause:** MEDIUM (0.85)  
 **Severity:** SEV3 (requests or capacity are affected)  
 **Failure domain:** Infrastructure or configuration change  
 **Decision:** PENDING
@@ -34,6 +36,39 @@ Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, ME
 | compatibility | PASS | A change to 'max\_conn' can lead to this failure. |
 | counterfactual | PASS | Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. |
 
+## Explanations compared
+
+| | Explanation | Result | Why | For | Against |
+|---|---|---|---|---|---|
+| H1 | chg-1042 changed database.max\_connections on orders-api from 50 to 10, and this caused it. | selected | Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. |  (`changes.json#2`, `logs/events.log#4`) |  |
+| H2 | chg-1039 changed retry.max\_attempts on notifications-worker from 3 to 5, and this caused it. | rejected | notifications-worker has no known link to orders-api. This kind of change does not lead to this failure. Missing: Nothing retrieved shows how the component behaved before the change.. |  (`changes.json#1`, `logs/events.log#4`) |  (`changes.json#1`) |
+| H3 | orders-api received more work than usual. | unresolved | No measure of incoming work was retrieved. Missing: Request or input volume of orders-api. |  |  |
+
+## What is known
+
+**Observed**
+
+- chg-1042 changed database.max\_connections on orders-api from 50 to 10. (`changes.json#2`, `logs/events.log#3`, `config/app.yaml#4`)
+- orders-api ran out of database connections: orders-api instance=orders-api-1 "connection acquisition timed out after 3000ms pool\_utilization=0.94" (`logs/events.log#4`, `logs/events.log#5`, `logs/events.log#6` and 2 more)
+- The alert http\_5xx\_rate was raised. (`signals.json#1`)
+- The alert request\_latency\_p95\_ms was raised. (`signals.json#2`)
+
+**Concluded**
+
+- chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#3`, `config/app.yaml#4` and 3 more)
+- A change to 'max\_conn' can lead to this failure. (`changes.json#2`)
+- Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#4`)
+
+**Taken for granted**
+
+- Clocks of different sources agree. The order of events depends on it.
+
+**Not known**
+
+- Request or input volume of orders-api
+- a second origin that confirms the failure
+- a dependency map
+
 ## Changes that do not explain this failure
 
 - chg-1039 changed retry.max\_attempts on notifications-worker from 3 to 5: notifications-worker has no known link to orders-api.; This kind of change does not lead to this failure. (`changes.json#1`)
@@ -59,8 +94,25 @@ Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, ME
 - Blast radius, medium: No dependency map was retrieved, so the reach is unknown.
 - Shared limit, low: 2 instance(s) x 50 = 100, against a limit of 200 on orders-db. (`logs/events.log#10`, `config/app.yaml#2`)
 
+| What could go wrong | Likelihood | Severity | Why |
+|---|---|---|---|
+| Service disruption | unknown | low | A restart may be needed. The evidence does not say. |
+| Data loss | low | high | The step writes and deletes no data itself. |
+| Performance | low | medium | 2 instance(s) x 50 = 100, against a limit of 200 on orders-db. (`logs/events.log#10`, `config/app.yaml#2`) |
+| Security | low | medium | No access, credential or network rule changes. |
+| Dependency failures | unknown | unknown | No dependency map was retrieved. |
+| Unintended side effects | low | medium | No later change to it was retrieved. |
+| Irreversibility | low | medium | 10 can be put back. |
+
 ### Impact
 
+**Observed.** Measured: each statement cites its records.
+
+- orders-api: 5 failure record(s). (`logs/events.log#4`, `logs/events.log#5`, `logs/events.log#6`)
+
+**Estimated.** No dependency map was retrieved, so the reach is unknown.
+
+- Users: The evidence does not say who uses this.
 - If applied: orders-api should stop failing this way: Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.
 - If not: Requests keep queueing for a connection and time out.
 - Components downstream: unknown. The evidence has no dependency map.
@@ -76,14 +128,16 @@ Before:
 
 After:
 
-| Measure | Expect | Pass if | Basis |
-|---|---|---|---|
-| connection pool utilisation | about 44% at the same demand | below 85% | Calculated: observed demand divided by the proposed limit. |
-| the original error | none | 0 occurrences | The error cited in the diagnosis. |
+| Measure | Now | Expect | Pass if | Fail if | Basis |
+|---|---|---|---|---|---|
+| connection pool utilisation | 220% of the limit | about 44% at the same demand | below 85% | 85% or more | Calculated: observed demand divided by the proposed limit. |
+| the original error | 5 record(s) | none | 0 occurrences | it appears again | The error cited in the diagnosis. |
 
 Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer. Review policy default, not taken from the evidence.
 
 ### Rollback
+
+Last known-good configuration: database.max\_connections = 50. In force until chg-1042.
 
 Roll back if any of these happens:
 
@@ -96,6 +150,10 @@ Roll back if any of these happens:
 3. Reopen this case with the new evidence.
 
 Then check: The component returns to the behaviour recorded in this package, with no additional errors.
+
+- Limit of this rollback: It brings the present fault back: Requests keep queueing for a connection and time out.
+- Limit of this rollback: It does not repair anything written while the change was live.
+- Limit of this rollback: No dependency map was retrieved, so effects elsewhere may go unnoticed.
 
 ## How the confidence was scored
 
@@ -110,6 +168,22 @@ Then check: The component returns to the behaviour recorded in this package, wit
 | no rival or conflicting evidence | 0.05 of 0.05 | none found |
 
 The score adds up fixed criteria. It is not a probability.
+
+## Evidence check
+
+Result: **pass**. If any check fails, no change is recommended.
+
+- PASS: every citation exists. 10 cited record(s) were retrieved.
+- PASS: no claim rests on instructions or old notes. None is cited.
+- PASS: cited sources are fingerprinted. Each cited source has a SHA-256 from when it was read.
+- PASS: the cause came first. Change at 09:06:00, first sign at 09:07:00. (`changes.json#2`)
+- PASS: the cause is connected to the failure. orders-api is orders-api itself. (`changes.json#2`)
+- PASS: each effect is downstream. No other component is blamed on it.
+- PASS: records have a time. Every cited event does.
+- PASS: no record is from the future. None is.
+- PASS: nothing contradicts it. No contradiction was found.
+- PASS: a broken trace is not relied on. No trace was read.
+- PASS: the confidence adds up. The criteria sum to 0.85.
 
 ## What the answer depends on
 
@@ -139,5 +213,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `c8ea2d3f97b4d4d5d201bc10d21f8a07a6ed9df3c0ad9cad10236eab35cd5820`
+- Package SHA-256: `4e20142ec347ecc874c46625f31056bee8fe630db438e6d5c58e151fe7218a71`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

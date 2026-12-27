@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "too-little-evidence-a694f4f82e",
  "revision": 1,
- "created_at": "2026-12-27T07:52:42Z",
+ "created_at": "2026-12-27T12:35:43Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -31,6 +31,46 @@
    ]
   }
  ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "NONE",
+  "score": 0.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0,
+    "possible": 0.35,
+    "reason": "0 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "0 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "0 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0,
+    "possible": 0.1,
+    "reason": "close to the limit"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0,
+    "possible": 0.1,
+    "reason": "no time to compare"
+   }
+  ],
+  "newest_record": null,
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
  "findings": [],
  "stability": {
   "tested": false,
@@ -53,6 +93,16 @@
   }
  ],
  "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
  "precedents": [
   {
    "text": "id=T-9, comment=I think invoice_ingest is broken again, someone restart it.",
@@ -71,7 +121,12 @@
    "at": "2027-03-04T13:09:00Z",
    "component": "depot_worker",
    "text": "name=numbers_off, component=depot_worker, timestamp=2027-03-04T13:09:00Z, severity=high",
-   "source_sha256": "b20953e4068e5477bcbe976532b8c6c23722fb887126581c8ff198207e5a6577"
+   "source_sha256": "b20953e4068e5477bcbe976532b8c6c23722fb887126581c8ff198207e5a6577",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   }
  ],
  "sources": [
@@ -87,7 +142,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:42Z",
+   "retrieved_at": "2026-12-27T12:35:43Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -104,7 +159,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:42Z",
+   "retrieved_at": "2026-12-27T12:35:43Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -170,5 +225,44 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "aa78f0850d4602aa3563825ff96a44516db33017f403584a19c196e49bfb321a"
+ "package_id": "PKG-DC455B058E49",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 2 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 2 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Verdict: INSUFFICIENT_EVIDENCE."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "Nothing to verify."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Nothing to remediate."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "e56f1f2fa943a5a678f3def9100b02eaa07959094f0b865e34529166da689e1d"
 }

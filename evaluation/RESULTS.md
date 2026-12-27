@@ -26,6 +26,8 @@ It named no wrong cause. It missed four causes it could have named, and said so 
 
 These misses were **not** used to improve the engine. The first score is in `held_out_first_run.json`. After it, three parts changed for reasons found on the live platform: which sources are read to measure reach, how back-to-back incidents are told apart, and which readings count towards demand. Later, everyday-wording rules were added. They first misread one held-out pool failure as a network failure, so a pool rule was added to correct it. That is the one rule this set has influenced. The held-out result stayed the same.
 
+On 27 December 2026 the engine gained trace analysis, new onset rules and evidence checks. The set was run again to catch mistakes, and the result was still 27/39 causes with 0 wrong. After so many repeats it protects against regressions. It is no longer a fresh test.
+
 ## All four sets
 
 | Set | Scenarios | Status | Causes named | Named causes that were right | Verdicts |
