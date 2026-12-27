@@ -17,7 +17,7 @@ A service opens a case when one of these holds. The limits are in `backend/examp
 standard deviations (1.4826 × median absolute deviation) and half the baseline. Shares need at least 5 points, durations at
 least 0.1 s. A limit stated in the evidence is used as well.
 
-**Onset.** The incident starts at the current unbroken group of abnormal readings. Earlier blips are reported as transient and do not move the start.
+**Onset.** The incident starts at the current unbroken group of abnormal readings. Earlier blips are reported as transient and do not move the start, even just before it.
 
 **Each abnormal signal records** the metric, class, component, observed value, baseline, threshold, first deviation, persistence
 (`PERSISTENT`, `INTERMITTENT`, `RECOVERED`, `TRANSIENT`) and the reason.
@@ -28,6 +28,7 @@ Accepted: OpenTelemetry JSON and flat span records.
 
 - Spans are joined into call trees by trace and parent ID. A missing parent is reported, never guessed.
 - **Own time** is a span's duration without the time its children were running, so a caller is not blamed for waiting.
+- If the span of a call that an operation always makes is missing, that trace is left out: waiting would pass for own work.
 - An operation needs 6 calls, and a change of at least 10 ms, before it can be abnormal.
 - It must be slow in 3 calls, so one hiccup is not enough. The exception: a call that added at least 70% of its caller's extra time.
 - A dependency is blamed only if its delay is large enough. If a call takes *k* times as long, its caller takes at most *k* times as long.

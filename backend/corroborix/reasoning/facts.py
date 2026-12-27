@@ -205,7 +205,10 @@ def _current_run(hits: list[int]) -> list[int]:
             runs[-1].append(index)
         else:
             runs.append([index])
-    return next((run for run in reversed(runs) if len(run) >= 2), hits)
+    run = next((run for run in reversed(runs) if len(run) >= 2), hits)
+    if len(run) >= 4 and run[1] - run[0] > 1 and run[3] - run[1] == 2:
+        return run[1:]  # one reading, back to normal, then a lasting change: the first was a blip
+    return run
 
 
 def analyse_derived(series: Series) -> Series:

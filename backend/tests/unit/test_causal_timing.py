@@ -98,3 +98,11 @@ def test_an_error_that_quotes_the_new_value_outweighs_runs_on_older_data() -> No
     assert verdict("column weight_kg is missing, found weight_grams", 1) == "PASS"
     assert verdict("column weight_kg is missing", 1) == "FAIL"  # it does not say what this change did
     assert verdict("column weight_kg is missing, found weight_grams", 120) == "FAIL"  # far too late to be delay
+
+
+def test_a_lone_blip_just_before_a_lasting_change_is_not_its_start() -> None:
+    from corroborix.reasoning.facts import _current_run
+
+    assert _current_run([9, 11, 12, 13, 14]) == [11, 12, 13, 14]
+    assert _current_run([9, 10, 12, 13, 14]) == [9, 10, 12, 13, 14]  # two readings are more than a blip
+    assert _current_run([9, 11, 13, 15]) == [9, 11, 13, 15]  # it keeps coming and going, so all of it counts

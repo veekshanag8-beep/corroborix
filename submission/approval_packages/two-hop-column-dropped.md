@@ -1,6 +1,6 @@
 # Approval package: two-hop-column-dropped-dfc164cbb5, revision 1
 
-**Package:** PKG-269AF1E8A58B  
+**Package:** PKG-6DEE5F8D8A44  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** HIGH (1.00)  
 **Confidence in the cause:** MEDIUM (0.75)  
@@ -192,5 +192,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `ade7151f3a26bb43ffd8e51ca1d9d7424e156d2058bf4fb21bb1ac776581082b`
+- Package SHA-256: `23783ef1eff167cae2aeb4266fe8755b42bb44f6d0d23c4ee32791f083346246`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

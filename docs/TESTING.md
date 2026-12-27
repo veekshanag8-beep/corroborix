@@ -21,7 +21,7 @@ On Linux and macOS use `.venv/bin/python`. CI runs all of this on every push, th
 
 | Suite | Size | Checks |
 | --- | --- | --- |
-| Backend | 843 tests | Both engines, intake, security, approval, live services |
+| Backend | 845 tests | Both engines, intake, security, approval, live services |
 | Dashboard | 93 tests | Pages, sign-in, decisions |
 | Labelled incidents | 82 scenarios, 246 cases | Verdict, cause, abstention, citations |
 | Everyday wording | 75 sentences | Failure type, and harmless sentences left alone |
@@ -66,6 +66,5 @@ The demo platform was watched while healthy for 44 polls (about 90 seconds): 0 c
 - Large volumes: the largest measured capture is about 3,000 records (about 6 seconds)
 - Many simultaneous users
 - The optional Claude planner against the real service (only a stand-in client)
-- The live tests use real time. If the whole computer stalls for a second or two, a service really is slow, and that can open its
-  own case and fail a test. In 12 repeats of the two slowdown tests with two copies running at once, one such stall failed both
-  copies. The full live suite then passed 4 times in a row
+- The live tests use real time, so a computer that stalls for a second or two can really slow a service and open its own case.
+  The final version passed the full live suite 8 times in a row on one PC

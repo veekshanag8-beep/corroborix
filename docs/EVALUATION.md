@@ -22,7 +22,7 @@ All test incidents are simulated.
 | Human approval | 7 | 4.5 | 6.5 | Accounts, sessions and roles held by the server | `test_accounts.py`, `test_review_api.py` | No single sign-on, no second approver |
 | Reliability | 5 | 4 | 4.5 | Retries, duplicates, bad input, repeated evidence | `test_scenarios.py` | One process. A stalled computer can open a slowdown case |
 | Security | 4 | 3 | 3.5 | Password hashing, audit log, throttling | [SECURITY.md](SECURITY.md) | No outside review, no HTTPS of its own |
-| Testing | 4 | 3.5 | 3.7 | 843 backend and 93 dashboard tests, 18 required scenarios | [TESTING.md](TESTING.md) | Only synthetic incidents |
+| Testing | 4 | 3.5 | 3.7 | 845 backend and 93 dashboard tests, 18 required scenarios | [TESTING.md](TESTING.md) | Only synthetic incidents |
 | Scalability | 1 | 0.5 | 0.5 | Unchanged | | One computer, SQLite |
 | Live demo | 4 | 3 | 3.5 | One command, about a minute, stops at the gate | `start.py --demo` | Not yet rehearsed on the presenting computer |
 | Documentation | 2 | 1.5 | 1.8 | This folder, slides and a demo guide | `docs/` | |
@@ -50,4 +50,6 @@ better results on incidents the engine has never seen. The held-out result did n
 - A few successful runs on old data hid a cause that the error itself quoted.
 - One hiccup outweighed the slow database. Typical readings are now compared, not the worst one.
 - A service's own small wobble was reported as damage from the slow database, which also raised the confidence.
+- Spans that arrived late made a waiting service look slow by itself. Such traces are now left out.
+- One blip just before a change made the change look too late.
 - The same evidence, read a second later, counted as a new package.
