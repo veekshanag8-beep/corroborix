@@ -84,10 +84,19 @@ def _monitor(platform: Platform, tmp_path: Path, *, slowdowns: bool = False) -> 
 
 
 def _slowdown_of(monitor: LiveMonitor, component: str) -> dict[str, Any]:
+    others = []
+
     def found() -> dict[str, Any] | None:
         package = monitor.check()
-        return package if package and package["findings"] and package["findings"][0]["component"] == component else None
-    return dict(_until(found))
+        if package and package["findings"] and package["findings"][0]["component"] == component:
+            return package
+        if package:
+            others.append(package["summary"])
+        return None
+    try:
+        return dict(_until(found))
+    except AssertionError as exc:
+        raise AssertionError(f"{exc}: {others} {monitor.state}") from None
 
 
 NOT_FAILING = ("Harmless change", "Slow it down, nothing fails", "Stop indexing: slower every run")
@@ -155,7 +164,7 @@ def test_a_slowdown_no_pattern_covers_is_suspected_not_claimed(platform: Platfor
     _enough_history(platform)
     guilty = platform.change("shipment-ingest", "client.parallel_requests", "1")
     finding = _slowdown_of(monitor, "shipment-ingest")["findings"][0]
-    assert finding["component"] == "shipment-ingest" and finding["root_cause_status"] == "SUSPECTED", finding["root_cause"]
+    assert finding["component"] == "shipment-ingest" and finding["root_cause_status"] == "SUSPECTED", f"{finding['root_cause']}\n{finding['ruled_out']}"
     assert guilty in finding["root_cause"] and finding["recommendation"]["kind"] == "READ_ONLY_CHECKS"
 
 

@@ -404,6 +404,20 @@ def _second_causes(first: Finding, options: list[Candidate], examine: Callable[[
     return found
 
 
+def _clear_minor_delays(alerted: Series, series: list[Series], graph: DependencyGraph) -> None:
+    """A caller's time is its own work plus its calls. If a call takes k times as long, the caller takes at most k times as long.
+
+    So a dependency that slowed down much less than its caller is not what slowed the caller.
+    """
+
+    if alerted.derived or not SLOW.search(alerted.name) or not alerted.baseline or alerted.peak is None or alerted.peak <= alerted.baseline:
+        return
+    for line in series:
+        if line.derived and line.abnormal and line.baseline and line.peak and graph.path(line.component, alerted.component) \
+                and not same_component(line.component, alerted.component) and line.peak / line.baseline < 0.7 * alerted.peak / alerted.baseline:
+            line.abnormal = False
+
+
 def _off_normal(series: list[Series], signals: list[Observation], entry: str) -> list[Candidate]:
     """One candidate per component whose metrics left their normal range and stayed out."""
 
@@ -415,7 +429,10 @@ def _off_normal(series: list[Series], signals: list[Observation], entry: str) ->
         item = found.setdefault(norm(name), Candidate(name, None, strength=0.5))
         item.series.append(line)
         item.strength = 1.0 if same_component(name, entry) else item.strength
-        item.onset = min(filter(None, (item.onset, line.onset)), default=None)
+    for item in found.values():
+        # Times worked out from spans say where a delay is. If the component reports metrics itself, those say since when.
+        told = [line for line in item.series if not line.derived] or item.series
+        item.onset = min((line.onset for line in told if line.onset), default=None)
     return sorted(found.values(), key=lambda item: -item.strength)
 
 
@@ -870,6 +887,7 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
             _forget_older(line, began)
     for line in _alert_metric(signals, series):  # what someone chose to alert on matters, whatever its name
         line.abnormal = line.abnormal or line.moved
+        _clear_minor_delays(line, series, graph)
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
     candidates = _candidates(usable, failures, series, entry, signals, graph, independent)
 

@@ -115,3 +115,26 @@ def test_a_slow_page_is_traced_to_the_database_behind_it(tmp_path: Path, form: A
 def test_a_server_that_refuses_a_request_has_not_failed(kind: Any, code: int, failed: bool) -> None:
     item = parse_source("t.json", "traces.json", json.dumps({"spans": [span("t", "a", "", "partner", "GET /data", 0, 5, kind=kind, http_status=code, status="ERROR")]})).items[0]
     assert is_failure(item) is failed
+
+
+def test_a_noisy_span_does_not_backdate_what_a_metric_measured(tmp_path: Path) -> None:
+    (tmp_path / "in").mkdir()
+    spans = [span(f"t{n}", f"s{n}", "", "loader", "run", n * 10, 100 if n < 10 else 180 if n < 13 else 900) for n in range(20)]
+    metric = {"name": "run_duration_ms", "component": "loader", "samples": [{"timestamp": stamp(n * 10 + 1), "value": 100 if n < 13 else 900} for n in range(20)]}
+    files = {"traces": {"spans": spans}, "metrics": {"series": [metric]}, "alert": {"alert": {"name": "run_duration_ms", "component": "loader", "timestamp": stamp(200)}},
+             "changes": {"changes": [{"change_id": "chg-3", "component": "loader", "timestamp": stamp(125), "change_type": "config", "parameter": "client.parallel_requests", "old_value": 8, "new_value": 1}]}}
+    for name, body in files.items():
+        (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
+    finding = CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]
+    assert "chg-3" in finding["root_cause"] and finding["root_cause_status"] in ("SUSPECTED", "IDENTIFIED"), finding["ruled_out"]
+
+
+@pytest.mark.parametrize("call_ms, blamed", [(700, "rates-db"), (170, "pricing")])
+def test_a_dependency_is_blamed_only_if_its_delay_is_large_enough(tmp_path: Path, call_ms: float, blamed: str) -> None:
+    (tmp_path / "in").mkdir()
+    spans = [span(f"t{n}", f"s{n}", "", "pricing", "SELECT rates", n * 10, 100 if n < 12 else call_ms, peer_service="rates-db") for n in range(20)]
+    metric = {"name": "run_duration_ms", "component": "pricing", "samples": [{"timestamp": stamp(n * 10 + 1), "value": 120 if n < 12 else 720} for n in range(20)]}
+    for name, body in {"traces": {"spans": spans}, "metrics": {"series": [metric]},
+                       "alert": {"alert": {"name": "run_duration_ms", "component": "pricing", "timestamp": stamp(200)}}}.items():
+        (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
+    assert CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]["component"] == blamed

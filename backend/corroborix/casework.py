@@ -31,10 +31,11 @@ def _slug(name: str) -> str:
 
 
 def _content(package: dict[str, Any]) -> str:
-    """Everything a package says, without what only identifies it."""
+    """Everything a package says, without what only identifies it or says when it was made."""
 
-    return json.dumps({key: value for key, value in package.items() if key not in ("revision", "created_at", "package_id", "package_sha256")},
-                      sort_keys=True, default=str)
+    said = {key: value for key, value in package.items() if key not in ("revision", "created_at", "package_id", "package_sha256")}
+    said["sources"] = [{key: value for key, value in source.items() if key != "retrieved_at"} for source in package["sources"]]
+    return json.dumps(said, sort_keys=True, default=str)
 
 
 class CaseService:

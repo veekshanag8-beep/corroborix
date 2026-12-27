@@ -75,3 +75,14 @@ def test_decisions_from_before_accounts_still_verify(tmp_path: Path) -> None:
     db.close()
     store = CaseStore(path)
     assert store.verify_decisions() and store.decisions("c")[0]["username"] is None
+
+
+def test_the_same_evidence_read_later_is_still_the_same_package(tmp_path: Path) -> None:
+    import time
+
+    from corroborix.casework import CaseService
+    service = CaseService(tmp_path / "work")
+    fixture = Path(__file__).resolve().parents[2] / "fixtures" / "mvp_incident"
+    first = service.investigate_path(fixture)
+    time.sleep(1.1)
+    assert service.investigate_path(fixture)["package_sha256"] == first["package_sha256"]
