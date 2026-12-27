@@ -39,8 +39,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   if (mock) {
     telLabel = 'Mock snapshot, not live';
   } else if (telemetry.error) {
-    telLabel = (telemetry.error as Error & { kind?: string }).kind === 'network' ? 'Backend offline' : 'Unavailable';
-    telState = 'critical';
+    telLabel = (telemetry.error as Error & { kind?: string }).kind === 'network' ? 'Backend offline' : 'Not running';
+    telState = telLabel === 'Backend offline' ? 'critical' : 'unknown';
   } else if (telemetry.data) {
     const live = telemetry.source === 'live';
     telLabel = live ? 'Prometheus live' : 'Last known samples';

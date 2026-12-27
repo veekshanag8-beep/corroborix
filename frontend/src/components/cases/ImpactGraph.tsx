@@ -6,7 +6,7 @@ import { COLOR } from '../../theme/tokens';
 
 const same = (a: string, b: string) => a.toLowerCase().replace(/[\s_.]/g, '-') === b.toLowerCase().replace(/[\s_.]/g, '-');
 
-/** Longest distance from a source, so data always flows left to right. */
+/** Longest distance from a source, so data always flows left to right. A source stands right before what it feeds. */
 export function depths(edges: { from: string; to: string }[]): Map<string, number> {
   const depth = new Map<string, number>();
   for (const { from, to } of edges) for (const name of [from, to]) depth.set(name, 0);
@@ -20,6 +20,11 @@ export function depths(edges: { from: string; to: string }[]): Map<string, numbe
       }
     }
     if (!moved) break;
+  }
+  for (const name of depth.keys()) {
+    if (edges.some((e) => e.to === name)) continue;
+    const fed = edges.filter((e) => e.from === name).map((e) => depth.get(e.to) ?? 0);
+    depth.set(name, Math.max(0, Math.min(...fed) - 1));
   }
   return depth;
 }
