@@ -42,6 +42,9 @@ def create_app(settings: DashboardSettings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if password := cases.accounts.first_approver():
+            print(f"\nSign in to decide cases. User name: approver   Password: {password}\nThis is shown once. "
+                  "Add people with: corroborix account add NAME\n", flush=True)
         if monitor:
             monitor.start()
         yield

@@ -58,7 +58,7 @@ def test_a_share_measured_under_another_limit_is_not_used(tmp_path: Path) -> Non
     assert finding.trigger.check("counterfactual").calculation["demand"] == 12.2
 
 
-def test_one_lucky_run_does_not_clear_a_change_proved_by_its_limit() -> None:
+def test_a_few_lucky_runs_do_not_clear_a_change_proved_by_its_limit() -> None:
     from datetime import datetime, timedelta, timezone
 
     from corroborix.intake.model import Observation
@@ -75,4 +75,4 @@ def test_one_lucky_run_does_not_clear_a_change_proved_by_its_limit() -> None:
         bad = Observation("b", "log", "s", start + timedelta(seconds=9), "ingest", "too many requests: 7 in parallel, limit 6",
                           {"level": "ERROR", "message": "too many requests: 7 in parallel, limit 6"})
         return examine_change(change, limited, "ingest", [bad], bad.ts, [change, *good, bad], [], DependencyGraph()).check("order").result
-    assert [verdict(n) for n in (0, 1, 2)] == ["PASS", "PASS", "FAIL"]
+    assert [verdict(n) for n in (0, 1, 3, 4)] == ["PASS", "PASS", "PASS", "FAIL"]

@@ -407,6 +407,10 @@ def same_change(left: Observation, right: Observation) -> bool:
 
 
 # -- the four checks -----------------------------------------------------------
+LUCKY_RUNS = 3  # review policy
+_SIMULTANEOUS = re.compile(r"(?i)parallel|concurren|connection|pool|thread|worker|in.?flight")
+
+
 def examine_change(change: Observation, mechanism: Mechanism, component: str | None, hits: Sequence[Observation],
                    onset: datetime | None, observations: Sequence[Observation], series: Sequence[Series],
                    graph: DependencyGraph) -> Trigger:
@@ -513,9 +517,10 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         else:
             counter = Check("counterfactual", "UNKNOWN", "Nothing retrieved shows how the component behaved before the change.", [change.id])
     checks.append(counter)
-    if hits and between and len(between) == 1 and counter.result == "PASS" and counter.calculation and mechanism.relation == "capacity":
-        # Whether a limit is hit depends on what runs at the same moment, so one run may slip through.
-        checks[0] = Check("order", "PASS", f"The change came {_length(gap)} before the first failure. One run in between still succeeded, "
+    if hits and between and len(between) <= LUCKY_RUNS and counter.result == "PASS" and counter.calculation and mechanism.relation == "capacity" \
+            and _SIMULTANEOUS.search(f"{parameter} {text}"):
+        # Such a limit is hit only when enough work really overlaps, so a few runs may slip through.
+        checks[0] = Check("order", "PASS", f"The change came {_length(gap)} before the first failure. {len(between)} run(s) in between still succeeded, "
                           "which a limit on simultaneous work allows.", [change.id, between[0].id, hits[0].id])
 
     results = {check.name: check.result for check in checks}
