@@ -1,0 +1,3 @@
+examples/incidents/** -text
+backend/fixtures/** -text
+*.zip binary

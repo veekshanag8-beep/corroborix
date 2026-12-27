@@ -73,7 +73,7 @@ class CaseService:
         run = investigate(evidence, planner=self.planner(), budget=budget or self.budget, focus=focus, exclude=exclude, question=question)
         digest = hashlib.sha256("|".join(sorted(f"{s.id}:{s.sha256}" for s in run.sources)).encode()).hexdigest()[:10]
         case_id = case_id or f"{_slug(name.rsplit('.', 1)[0])}-{digest}"
-        note = self._note(question, run, exclude) if question else None
+        note = self._note(question, run, exclude, self.store.package(case_id, self.store.next_revision(case_id) - 1)) if question else None
         self.store.add_case(case_id, sanitize_text(name), evidence.mode, input_path)
         package = build_package(run, case_id=case_id, revision=self.store.next_revision(case_id), input_name=sanitize_text(name),
                                 mode=evidence.mode, reviewer_note=note)
@@ -82,9 +82,17 @@ class CaseService:
         return package
 
     @staticmethod
-    def _note(question: str, run: Investigation, exclude: Sequence[str]) -> dict[str, Any]:
+    def _note(question: str, run: Investigation, exclude: Sequence[str], before: dict[str, Any] | None) -> dict[str, Any]:
         note = answer_question(sanitize_text(question), run.observations, run.assessment.findings)
         note["sources_withdrawn"] = list(exclude)
+        if exclude and before:
+            old = before["findings"][0] if before["findings"] else None
+            now = run.assessment.primary
+            was = f"{old['root_cause_status']}, {old['confidence']['grade']}" if old else before["verdict"]
+            became = f"{now.root_status}, {now.grade}" if now else run.assessment.triage
+            same = bool(old) == bool(now) and was == became and (not old or old["root_cause"] == now.root_cause)  # type: ignore[union-attr]
+            changed = "the cause and its grade stay the same" if same else f"the result changes from {was} to {became}"
+            note["answer"] = f"Without {', '.join(exclude)}, {changed}. {note['answer']}"
         return note
 
     # -- decide ----------------------------------------------------------------------

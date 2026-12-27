@@ -43,3 +43,16 @@ def test_a_change_after_the_first_failure_is_not_its_cause(tmp_path: Path) -> No
     finding = _diagnose(tmp_path, "2027-01-02T10:30:00Z")
     assert finding.trigger is None and finding.root_status != "IDENTIFIED"
     assert any("after the first failure" in check.explanation for item in finding.ruled_out for check in item.checks)
+
+
+def test_a_share_measured_under_another_limit_is_not_used(tmp_path: Path) -> None:
+    _diagnose(tmp_path, "2027-01-02T09:59:50Z")  # writes the files
+    changes = json.loads((tmp_path / "changes.json").read_text(encoding="utf-8"))
+    earlier = {**changes[0], "change_id": "CHG-6", "timestamp": "2027-01-02T09:45:00Z", "old_value": 3, "new_value": 20}
+    (tmp_path / "changes.json").write_text(json.dumps([earlier, *changes]), encoding="utf-8")
+    metrics = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    metrics["series"][0]["samples"][0]["value"] = 100  # 100% of 3, before the limit went back to 20
+    (tmp_path / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    with open_bundle(tmp_path) as evidence:
+        finding = investigate(evidence).assessment.primary
+    assert finding.trigger.check("counterfactual").calculation["demand"] == 12.2

@@ -195,7 +195,7 @@ _QUEUE = re.compile(r"(?i)lag|backlog|undelivered|unacked|queue|oldest|depth")
 
 def demand_estimates(component: str | None, resource: re.Pattern[str], old: float, new: float,
                      changed_at: datetime | None, observations: Sequence[Observation],
-                     series: Sequence[Series]) -> list[dict[str, Any]]:
+                     series: Sequence[Series], since: datetime | None = None) -> list[dict[str, Any]]:
     """Estimate demand in the limit's own units, saying how each number was obtained."""
 
     found: list[dict[str, Any]] = []
@@ -224,7 +224,7 @@ def demand_estimates(component: str | None, resource: re.Pattern[str], old: floa
         if not same_component(line.component, component) or not resource.search(line.name) or _QUEUE.search(line.name):
             continue
         scale = unit_scale(line.name)
-        before = [p for p in line.points if changed_at and p.ts and p.ts <= changed_at]
+        before = [p for p in line.points if changed_at and p.ts and p.ts <= changed_at and (since is None or p.ts > since)]
         after = [p for p in line.points if not (changed_at and p.ts and p.ts <= changed_at)]
         if re.search(r"(?i)util|ratio|percent|pct|saturation", line.name):
             if before:
@@ -265,7 +265,10 @@ def capacity_counterfactual(component: str | None, mechanism: Mechanism, change:
     if new > old:
         return Check("counterfactual", "FAIL",
                      f"{parameter} was raised from {old_raw} to {new_raw}. More capacity does not cause exhaustion.", [change.id])
-    estimates = demand_estimates(component, mechanism.resource, old, new, change.ts, observations, series)
+    # A share of the old limit only means something while that limit was in force.
+    since = max((item.ts for item in observations if item.kind == "change" and item.ts and change.ts and item.ts < change.ts
+                 and same_component(item.component, change.component) and change_values(item)[0] == parameter), default=None)
+    estimates = demand_estimates(component, mechanism.resource, old, new, change.ts, observations, series, since)
     if not estimates:
         return Check("counterfactual", "UNKNOWN",
                      f"{parameter} fell from {old_raw} to {new_raw}, but nothing retrieved shows how much was needed.", [change.id])

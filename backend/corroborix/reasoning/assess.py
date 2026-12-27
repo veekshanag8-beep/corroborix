@@ -7,6 +7,7 @@ after every read, and the stability check calls it again with evidence removed.
 from __future__ import annotations
 
 import re
+import statistics
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
@@ -730,7 +731,7 @@ def _triage(usable: list[Observation], findings: list[Finding], failures: list[O
                                           f"({line.baseline:g} to {line.peak:g})."], line.evidence
     near = [item for item in health if not entry or same_component(item.component, entry) or item.component is None]
     if signals and expected and near:
-        return "FALSE_ALARM", [f"The signal coincides with announced work: {expected[0].text[:160]}", "The affected work completed successfully."], \
+        return "FALSE_ALARM", [f"The signal coincides with announced work: {_quote(expected[0], 160)}.", "The affected work completed successfully."], \
             [expected[0].id, *[item.id for item in near[:3]]]
     calm = [line for line in alerted if not line.moved or not line.sustained]
     moved = [line for line in series if line.moved and line.sustained and (not entry or same_component(line.component, entry))]
@@ -774,10 +775,13 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
         resolved = {id(item) for item in recent if item.kind == "run" and item.ts and any(
             item.ts < at and same_component(name, item.component) for name, at in healthy.items())}
         failures = [item for item in recent if id(item) not in resolved]
-    failures = _current_episode(failures, usable)
+    failures, began = _current_episode(failures, usable)
     health = [item for item in usable if is_health(item)]
     series = metric_series(usable, entry)
     graph = DependencyGraph.build(observations, entry)
+    if began:
+        for line in series:
+            _forget_older(line, began)
     for line in _alert_metric(signals, series):  # what someone chose to alert on matters, whatever its name
         line.abnormal = line.abnormal or line.moved
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
@@ -804,25 +808,63 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited)
 
 
-def _current_episode(failures: list[Observation], usable: list[Observation]) -> list[Observation]:
+_FINISHED = re.compile(r"(?i)\b(?:complet|succe|finish)\w*")
+
+
+def _current_episode(failures: list[Observation], usable: list[Observation]) -> tuple[list[Observation], datetime | None]:
     """Drop failures a component recovered from before it failed again.
 
     A successful run separates two episodes. Without this, an old blip would set the start
-    of the incident and hide the change that caused the current one.
+    of the incident and hide the change that caused the current one. Also returns the
+    last success of whatever is failing now: the incident began after it.
     """
 
     recovered: dict[str, datetime] = {}
     for item in usable:
         if item.kind == "run" and item.ts and is_health(item):
             recovered[item.comp] = max(recovered.get(item.comp, item.ts), item.ts)
+    ran = set(recovered) | {item.comp for item in usable if item.kind == "run"}
+    for item in usable:  # without run records, a log line saying the work finished is the next best thing
+        if item.kind == "log" and item.ts and item.comp and item.comp not in ran and is_health(item) and _FINISHED.search(item.text):
+            recovered[item.comp] = max(recovered.get(item.comp, item.ts), item.ts)
     current = [item for item in failures if item.ts and item.comp in recovered and item.ts >= recovered[item.comp]]
     failing_again = {item.comp for item in current}
     kept = [item for item in failures if item.comp not in failing_again or item.ts is None or item.ts >= recovered[item.comp]]
     if not current:
-        return kept
-    # Elsewhere, a component that has recovered for good is not part of this incident.
-    start = min(item.ts for item in current if item.ts)
-    return [item for item in kept if item.comp in failing_again or item.ts is None or item.comp not in recovered or item.ts >= start]
+        return kept, None
+    # A fault that comes and goes may already have cleared upstream while its effect is still
+    # arriving here. So a recovered component stays in when it failed after that last success.
+    began = min(recovered[name] for name in failing_again)
+    quiet = {name for name in {item.comp for item in kept} - set(recovered) if _paused(name, kept, began)}
+    return [item for item in kept if item.comp in failing_again or item.ts is None or item.ts >= began
+            or (item.comp not in recovered and item.comp not in quiet)], began
+
+
+def _paused(component: str, failures: list[Observation], began: datetime) -> bool:
+    """Did this component's errors stop, clearly longer than their usual spacing, before the incident?"""
+
+    stamps = sorted({item.ts for item in failures if item.comp == component and item.ts})
+    before, after = [at for at in stamps if at < began], [at for at in stamps if at >= began]
+    if len(before) < 4:
+        return False
+    usual = statistics.median((b - a).total_seconds() for a, b in zip(before, before[1:]))
+    return ((after[0] if after else began) - before[-1]).total_seconds() > max(5 * usual, 5)
+
+
+def _forget_older(line: Series, began: datetime) -> None:
+    """A metric that returned to normal before the incident describes an earlier one."""
+
+    stamps = [point.ts for point in line.points]
+    if not line.hits or any(at is None for at in stamps):
+        return
+    now = [index for index in line.hits if stamps[index] >= began]  # type: ignore[operator]
+    if len(now) == len(line.hits):
+        return
+    if not now:
+        if line.hits[-1] < len(stamps) - 1:
+            line.abnormal = line.sustained = line.moved = False
+    elif now[0] - 1 not in line.hits:  # back to normal in between
+        line.onset, line.evidence = stamps[now[0]], [line.points[index].id for index in (now[0] - 1, *now[:4])]
 
 
 def _place(observations: Sequence[Observation]) -> list[Observation]:
@@ -898,6 +940,9 @@ def _gaps(findings: list[Finding], triage: Triage, entry: str, have: set[str], g
             gaps.append(Gap("trigger_origin", "Only one origin records the change. Did it really take effect?", ("config", "code", "log"), place, name))
     if triage != "FALSE_ALARM" and "edge" not in have:
         gaps.append(Gap("impact", "What depends on the failing component?", ("edge", "trace"), entry, "blast radius"))
+    elif triage == "CONFIRMED_INCIDENT":
+        # Dependency maps may be split over several sources, and reach is only known once all are read.
+        gaps.append(Gap("impact", "What else depends on it, directly or further down?", ("edge",), None, "blast radius"))
     return gaps
 
 
