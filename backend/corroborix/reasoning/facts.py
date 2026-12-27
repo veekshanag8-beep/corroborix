@@ -14,6 +14,8 @@ from typing import Any, TypeVar
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
 
+from .wording import only_mentions, plain_matches, reports_failure
+
 T = TypeVar("T")
 BAD_LEVEL = {"ERROR", "SEVERE", "CRITICAL", "FATAL", "ALERT", "EMERGENCY", "PANIC"}
 WARN_LEVEL = {"WARN", "WARNING"}
@@ -85,9 +87,11 @@ def is_failure(item: Observation) -> bool:
             return True
         if _HEALTHY.search(item.text) and not _NOT_HEALTHY.search(item.text):
             return False
+        if only_mentions(item.text) and not _BAD_STATUS.match(status_of(item)):
+            return False
         if level in WARN_LEVEL:
-            return bool(_FAIL_WORD.search(item.text)) or bool(re.search(r"(?i)slow|waiter|retry|high|lag", item.text))
-        return not level and (bool(_BAD_STATUS.match(status_of(item))) or bool(_FAIL_WORD.search(item.text)))
+            return bool(_FAIL_WORD.search(item.text)) or bool(plain_matches(item.text)) or bool(re.search(r"(?i)slow|waiter|retry|high|lag", item.text))
+        return not level and (bool(_BAD_STATUS.match(status_of(item))) or reports_failure(item.text))
     return False
 
 

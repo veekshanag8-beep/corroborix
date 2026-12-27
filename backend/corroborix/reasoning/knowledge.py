@@ -38,6 +38,8 @@ class Mechanism:
     metric_after: str
     checks: tuple[str, ...]
     if_unresolved: str
+    plain: tuple[tuple[re.Pattern[str], ...], ...] = ()  # everyday wording, see wording.py
+    plain_weight: int = 0
 
 
 def _compile(text: str) -> re.Pattern[str]:
@@ -69,7 +71,9 @@ def load_mechanisms(folder: str = str(KNOWLEDGE_DIR)) -> tuple[Mechanism, ...]:
                 self_rooted=item.get("self_rooted", ""), self_when=item.get("self_when", ""),
                 demand_root=bool(item.get("demand_root")), remedy=item["remedy"],
                 metric_after=item["metric_after"], checks=tuple(item["checks"]),
-                if_unresolved=item["if_unresolved"]))
+                if_unresolved=item["if_unresolved"],
+                plain=tuple(tuple(_compile(group) for group in rule) for rule in item.get("plain", [])),
+                plain_weight=int(item.get("plain_weight", 1))))
     if len({item.id for item in found}) != len(found):
         raise ValueError("mechanism ids must be unique")
     return tuple(found)

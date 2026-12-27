@@ -6,6 +6,9 @@ mechanisms:
     evidence:
       - 'permission.?denied|PERMISSION_DENIED|access ?denied|AccessDenied|not authori[sz]ed to|forbidden|(?<![\w-])403(?![\w-])|does not have .{0,80}(?:permission|access|role)|insufficient (?:privileges?|permissions?|scopes?)|lacks? .{0,60}(?:permission|privilege|role)'
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\b(?:allowed|allow|permitted|permission|rights?|roles?|access|authori[sz]\w+|privileges?)\b', '\bnot\b|n''t\b|no longer|\blacks?\b|refus|denied|turned (?:down|away)|block|\blost\b|without|taken away|\bremoved\b|revok']
     triggers: {terms: ['iam|role|permission|grant|revok|polic|acl|binding|privileg|scope|service.?account|access'], relation: identifier}
     remedy: restore_grant
     metric_after: permission-denied errors
@@ -19,6 +22,9 @@ mechanisms:
     specificity: 3
     self_rooted: The evidence states that the credential itself expired or was rejected.
     self_when: 'expired|expir(?:y|es)|revoked|x509|not after'
+    plain_weight: 3
+    plain:
+      - ['\b(?:log.?ins?|passwords?|credentials?|tokens?|certificates?|certs?|keys?|secrets?|sign.?ins?|identity)\b', 'expir|r[au]n out|no longer (?:valid|work|accept)|turned (?:down|away)|refus|reject|stopped working|not (?:accepted|valid|recogni[sz]ed)|out of date|lapsed|\brevoked']
     triggers: {terms: ['rotat|secret|credential|key|token|cert|password|auth'], relation: identifier}
     remedy: renew_credential
     metric_after: authentication failures
@@ -29,6 +35,9 @@ mechanisms:
     evidence:
       - 'connection refused|ECONNREFUSED|no route to host|network is unreachable|host unreachable|name or service not known|(?:dns|name) resolution|NXDOMAIN|getaddrinfo|could not resolve|firewall|connection reset by peer|ssl handshake|tls handshake|connect(?:ion)? timed? ?out'
     specificity: 2
+    plain_weight: 2
+    plain:
+      - ['\b(?:reach\w*|connect(?:ion|ions|ing)?|sessions?|sockets?|handshake|network|host ?names?|resolves?|dns)\b', '\b(?:cannot|can''t|could ?n[o'']t|unable|never|not|no longer|n''t|fail\w*|stopp\w+)\b|tim(?:ed?|ing) ?out|timeout|refus|unreachable|\blost\b|dropp']
     triggers: {terms: ['firewall|vpc|network|subnet|route|dns|proxy|ingress|egress|port|host|endpoint|peering|allow.?list|security.?group'], relation: identifier}
     remedy: revert_change
     metric_after: connection failures

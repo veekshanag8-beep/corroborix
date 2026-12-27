@@ -24,6 +24,7 @@ from .causal import RANK, Trigger, describe_change, examine_change, same_change
 from .facts import (BAD_LEVEL, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
                     schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
+from .wording import plain_matches
 
 Triage = Literal["CONFIRMED_INCIDENT", "FALSE_ALARM", "INSUFFICIENT_EVIDENCE"]
 RootStatus = Literal["IDENTIFIED", "SUSPECTED", "AMBIGUOUS", "MECHANISM_ONLY", "UNDETERMINED"]
@@ -212,6 +213,7 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
         if item.kind == "quality":
             check = " ".join(str(item.data.get(k, "")) for k in ("check", "check_name", "expectation", "rule", "name", "type"))
             matches += [(m.specificity + 1, m) for m in mechanisms if m.quality_check and m.quality_check.search(check)]
+        matches = matches or list(plain_matches(text))
         if not matches:
             unmatched[component].append(item)
             continue
@@ -430,7 +432,8 @@ def _finding(root: Candidate, effects: list[Candidate], alternatives: list[Candi
 
     self_reason, growth = "", None
     evidence_text = " ".join(error_text(hit) for hit in chosen.hits)
-    condition = None if (lead and lead.rank[0] == RANK["PASS"]) or chosen.schema else _condition(chosen, usable, graph)
+    # A change that names what the error names explains more than a neighbour that also looks unwell.
+    condition = None if (lead and (lead.rank[0] == RANK["PASS"] or lead.shared)) or chosen.schema else _condition(chosen, usable, graph)
     if mechanism and condition is None and (lead is None or (lead.rank[0] < RANK["SUPPORTED"] and not lead.shared)):
         if mechanism.self_rooted and (
                 (mechanism.self_when == "schema_diff" and chosen.schema)
