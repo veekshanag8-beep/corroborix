@@ -179,7 +179,7 @@ CI also scores the labelled incidents, builds the dashboard, starts the whole Do
 - **Evidence is synthetic.** No production system has been connected.
 - **It misses causes.** On unseen incidents it named about two thirds of the causes that could be named, and abstained on the rest.
 - **Known patterns only.** Failure wording comes from rules. An unfamiliar error is reported as unknown with the evidence, not explained.
-- **English text only.**
+- **English text only**
 - **Independence is recorded, not verified.** Two services that report the same upstream error count as two origins if the evidence does not say otherwise.
 - **Confidence is not a probability** and has not been calibrated.
 - **Live watching opens one case at a time.** A second fault that starts before the first is repaired needs "Investigate now".
