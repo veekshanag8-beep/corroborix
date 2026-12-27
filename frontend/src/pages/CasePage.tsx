@@ -140,7 +140,7 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
             <Sub>Steps for the engineer</Sub><List items={r.action.steps} />
           </>
         ) : (
-          <><p className="text-sm">No change is recommended. {r.reason}</p>{r.safe_checks && <><Sub>Safe checks to run next</Sub><List items={r.safe_checks} /></>}</>
+          <><p className="text-sm">No change is recommended. {r.reason}</p>{r.checks && <><Sub>Safe checks to run next</Sub><List items={r.checks} /></>}</>
         )}
         <Sub>If you act</Sub><p className="text-[13px] text-muted">{r.impact.if_applied}</p>
         <Sub>If you do not</Sub><p className="text-[13px] text-muted">{r.impact.if_not_applied}</p>

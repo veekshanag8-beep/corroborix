@@ -37,6 +37,10 @@ _COMMON = {
 }
 
 
+def _length(seconds: float) -> str:
+    return f"{seconds:.0f} s" if seconds < 90 else f"{seconds / 60:.0f} min"
+
+
 @dataclass
 class Check:
     name: str
@@ -404,7 +408,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     elif change.ts is None or onset is None:
         checks.append(Check("order", "UNKNOWN", "The change or the first failure has no timestamp.", [change.id]))
     elif gap < 0:
-        checks.append(Check("order", "FAIL", f"The change came {abs(gap) / 60:.0f} min after the first failure.",
+        checks.append(Check("order", "FAIL", f"The change came {_length(abs(gap))} after the first failure.",
                             [change.id, *[item.id for item in hits[:1]]]))
     elif gap > LOOKBACK.total_seconds():
         checks.append(Check("order", "FAIL", f"The change came {gap / 3600:.0f} h before the first failure, outside the "
@@ -419,7 +423,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
             checks.append(Check("order", "FAIL", f"{len(between)} run(s) succeeded after the change and before the first failure.",
                                 [change.id, between[-1].id]))
         else:
-            checks.append(Check("order", "PASS", f"The change came {gap / 60:.0f} min before the first failure.",
+            checks.append(Check("order", "PASS", f"The change came {_length(gap)} before the first failure.",
                                 [change.id, *[item.id for item in hits[:1]]]))
 
     same = same_component(change.component, component)

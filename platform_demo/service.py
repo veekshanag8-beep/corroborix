@@ -25,7 +25,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from .stages import CONTRACT, SETTINGS, UPSTREAM, WORK, Feed, HTTPStatus, StageError, coerce
+from .stages import CONTRACT, SETTINGS, UPSTREAM, WORK, Feed, HTTPStatus, StageError, coerce, fetch
 
 
 def now() -> str:
@@ -80,7 +80,16 @@ class Stage:
         self.runs.append({"run_id": f"{self.name}-{self.number}", "job": self.name, "started_at": started, "ended_at": now(),
                           "status": "FAILED" if error else "SUCCESS", **({"error_message": error} if error else {})})
 
+    def upstream_ready(self) -> bool:
+        try:
+            return bool(fetch(f"{self.upstream}/health", 2)["ready"])
+        except StageError:
+            return False
+
     def loop(self) -> None:
+        # Starting up is not an incident: the first run waits until there is something to read.
+        while not self.stop.is_set() and not self.upstream_ready():
+            self.stop.wait(0.2)
         while not self.stop.is_set():
             self.run_once()
             self.stop.wait(self.interval)
@@ -119,7 +128,7 @@ def create_app(stage: Stage, token: str) -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, Any]:
         """The process is up. Whether its work succeeds is a separate question."""
-        return {"service": stage.name, "status": "up", "last_run": stage.runs[-1]["status"] if stage.runs else None, "error": stage.error}
+        return {"service": stage.name, "status": "up", "ready": stage.name not in WORK or stage.output is not None, "last_run": stage.runs[-1]["status"] if stage.runs else None, "error": stage.error}
 
     @app.get("/data")
     def data(role: str = "", page: int = 0) -> dict[str, Any]:

@@ -51,6 +51,10 @@ class Gap:
     strict: bool = False
 
 
+# Review policy: this much quiet between two failures makes them separate episodes.
+EPISODE_GAP = timedelta(hours=1)
+
+
 @dataclass
 class Candidate:
     component: str
@@ -301,7 +305,8 @@ def _explains(cause: Candidate, effect: Candidate, graph: DependencyGraph) -> bo
 
     if same_component(cause.component, effect.component):
         return False
-    if cause.onset and effect.onset and effect.onset + timedelta(minutes=2) < cause.onset:
+    began = _latest_episode(effect)
+    if cause.onset and began and began + timedelta(minutes=2) < cause.onset:
         return False
     generic = effect.mechanism is None or effect.mechanism.id in _GENERIC
     if graph.path(cause.component, effect.component):
@@ -309,6 +314,20 @@ def _explains(cause: Candidate, effect: Candidate, graph: DependencyGraph) -> bo
                            and cause.mechanism.id == effect.mechanism.id)
     names = any(re.search(rf"(?i)(?<![\w-]){re.escape(cause.component)}(?![\w-])", error_text(hit)) for hit in effect.hits)
     return generic and names and cause.mechanism is not None
+
+
+def _latest_episode(item: Candidate) -> datetime | None:
+    """When the current run of failures began. An hour of quiet separates it from an older one."""
+
+    stamps = sorted(at for hit in item.hits if (at := failed_at(hit)))
+    if item.series or len(stamps) < 2:
+        return item.onset
+    began = stamps[-1]
+    for earlier in reversed(stamps[:-1]):
+        if began - earlier > EPISODE_GAP:
+            break
+        began = earlier
+    return began
 
 
 def _group(candidates: list[Candidate], graph: DependencyGraph) -> list[tuple[Candidate, list[Candidate], list[Candidate]]]:
@@ -425,8 +444,8 @@ def _finding(root: Candidate, effects: list[Candidate], alternatives: list[Candi
         "IDENTIFIED" if lead or self_reason or growth else "MECHANISM_ONLY"
     finding = Finding(chosen.component, mechanism, status, "", [], trigger=lead, self_rooted=self_reason, demand_growth=growth, condition=condition,
                       rivals=rivals, ruled_out=ruled_out, alternatives=[o for o in options if o is not chosen],
-                      explains=effects, candidate=chosen)
-    _build_chain(finding, chosen, effects, signals, series, graph)
+                      explains=_after(lead, effects), candidate=chosen)
+    _build_chain(finding, chosen, finding.explains, signals, series, graph)
     _grade(finding, chosen, usable, independent)
     if finding.root_status == "IDENTIFIED" and finding.grade == "LOW":
         # Weak support never becomes a claim, only something to check.
@@ -444,6 +463,21 @@ def _condition(item: Candidate, usable: list[Observation], graph: DependencyGrap
                 and (record.ts is None or item.onset is None or timedelta(0) <= item.onset - record.ts + timedelta(minutes=5) < timedelta(hours=6)):
             return record
     return None
+
+
+def _after(trigger: Trigger | None, effects: list[Candidate]) -> list[Candidate]:
+    """What a change set off cannot have happened before it, so older failures are not its impact."""
+
+    moment = trigger.change.ts if trigger else None
+    if moment is None:
+        return effects
+    kept = []
+    for item in effects:
+        hits = [hit for hit in item.hits if (at := failed_at(hit)) is None or at >= moment]
+        if hits or not item.hits:
+            stamps = [at for hit in hits if (at := failed_at(hit))]
+            kept.append(replace(item, hits=hits, onset=min(stamps) if stamps else item.onset))
+    return kept
 
 
 def _build_chain(finding: Finding, chosen: Candidate, effects: list[Candidate], signals: list[Observation],
