@@ -105,6 +105,33 @@ def test_impact_follows_several_hops(service: CaseService, tmp_path: Path) -> No
     assert impact["blast_radius"] == 2
 
 
+def test_limits_are_compared_and_shown_in_the_same_unit(service: CaseService, tmp_path: Path) -> None:
+    w = World(6)
+    a = w.names[0]
+    bundle = Bundle().json("alert.json", w.signal("job_failed", a, 33)).lines("logs/a.jsonl", [
+        w.log(1, "INFO", a, "run completed successfully"), w.log(30, "ERROR", a, "out of memory: batch needs 8 KB of memory, limit 2 KB")])
+    bundle.json("changes.json", {"changes": [w.change("CHG-1", a, 25, "Resize", parameter="worker.memory_limit_kb", old_value=512, new_value=2)]})
+    check = service.investigate_path(bundle.write(tmp_path / "in"))["findings"][0]["cause_checks"][3]
+    assert check["result"] == "PASS"
+    assert "8 KB" in check["explanation"] and "512 KB" in check["explanation"] and "2 KB" in check["explanation"]
+
+
+def test_a_recovered_blip_does_not_hide_the_current_cause(service: CaseService, tmp_path: Path) -> None:
+    w = World(6)
+    a, b, *_ = w.names
+    bundle = Bundle().json("alert.json", w.signal("runs_failing", b, 33))
+    bundle.json("runs.json", {"runs": [
+        w.run("a0", a, 0, "FAILED", 1, error_message="could not connect"), w.run("a1", a, 5, "SUCCESS", 1),
+        w.run("a2", a, 28, "FAILED", 1, error_message="TypeError: bad operand"), w.run("b0", b, 0, "FAILED", 1, error_message="no input"),
+        w.run("b1", b, 6, "SUCCESS", 1), w.run("b2", b, 29, "FAILED", 1, error_message=f"HTTP 503: {a} has no current output")]})
+    bundle.json("changes.json", {"changes": [w.change("REL-2", a, 25, "Deploy release 2", change_type="deployment")]})
+    bundle.json("topology.json", {"edges": [{"from": a, "to": b}]})
+    package = service.investigate_path(bundle.write(tmp_path / "in"))
+    assert len(package["findings"]) == 1
+    finding = package["findings"][0]
+    assert finding["component"] == a and "REL-2" in finding["root_cause"]
+
+
 # -- independence ------------------------------------------------------------------------
 def test_repeated_lines_from_one_source_stay_one_witness(tmp_path: Path) -> None:
     path = development.SCENARIOS["one_witness_repeated"](World(3))[0].write(tmp_path)

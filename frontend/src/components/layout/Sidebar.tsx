@@ -9,7 +9,7 @@ import { HealthDot } from '../common/Badges';
 import type { HealthState } from '../../types/corroborix';
 import { NAV } from './nav';
 
-const SECTION_LABEL = { monitor: 'Monitor', analyse: 'Analyse', system: 'System' } as const;
+const SECTION_LABEL = { cases: 'Investigate and decide', monitor: 'Level 1 demo service', analyse: 'Level 1 analysis', system: 'System' } as const;
 
 export function Logo() {
   return (
@@ -47,7 +47,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
     telState = live ? 'healthy' : 'degraded';
   }
 
-  const sections = ['monitor', 'analyse', 'system'] as const;
+  const sections = ['cases', 'monitor', 'analyse', 'system'] as const;
 
   return (
     <>
@@ -116,7 +116,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
           <div className="flex items-center gap-1.5 pt-1 text-faint">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            Read-only · no remediation controls
+            Never changes the systems it reads
           </div>
         </div>
       </aside>

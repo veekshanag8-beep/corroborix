@@ -261,7 +261,8 @@ def _validation(finding: Finding, result: Assessment, action: dict[str, Any], ob
     after: list[dict[str, Any]] = []
     counter = finding.trigger.check("counterfactual") if finding.trigger else None
     if counter and counter.calculation and finding.mechanism.relation == "capacity":
-        share = counter.calculation["share_of_old_limit"]
+        numbers = counter.calculation
+        share = numbers["share_of_old_limit"] if "share_of_old_limit" in numbers else numbers["old_demand"] / numbers["limit"]
         after.append({"measure": finding.mechanism.metric_after, "expect": f"about {share:.0%} at the same demand",
                       "pass_if": "below 85%", "source": "Calculated: observed demand divided by the proposed limit.", "evidence": counter.evidence})
     for line in result.series:

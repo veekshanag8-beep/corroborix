@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from corroborix.intake.model import EvidenceStore, Observation, Source
+from corroborix.intake.model import EvidenceStore, Observation, Source, norm
 from corroborix.reasoning.assess import Assessment, Gap, assess
 from corroborix.reasoning.causal import describe_change
 from corroborix.reasoning.stability import stability
@@ -87,7 +87,7 @@ def _effect(before: Assessment, after: Assessment) -> str:
         return "A first explanation was formed." if new else "The earlier explanation was withdrawn."
     if old is None or new is None:
         return "No change to the verdict."
-    if old.key[:2] == new.key[:2] and not old.key[2]:
+    if old.key[:2] == new.key[:2] and new.key[2] and not old.key[2]:
         return "Found what set off the failure."
     if old.key != new.key:
         return "The leading explanation changed."
@@ -101,7 +101,12 @@ def _effect(before: Assessment, after: Assessment) -> str:
     return "Consistent with the explanation; no change to its grade."
 
 
-def _next_gaps(result: Assessment, tested: dict[str, Any], unread: Sequence[Source], read_kinds: set[str]) -> list[Gap]:
+def _basis(result: Assessment) -> tuple[object, ...]:
+    primary = result.primary
+    return (result.triage, primary.key, primary.grade, tuple(sorted(primary.cited()))) if primary else (result.triage,)
+
+
+def _next_gaps(result: Assessment, tested: dict[str, Any], names: Sequence[str]) -> list[Gap]:
     """Weakest link first, then whatever the stability test shows, then attempts to disprove."""
 
     gaps = list(result.gaps)
@@ -110,8 +115,12 @@ def _next_gaps(result: Assessment, tested: dict[str, Any], unread: Sequence[Sour
     if primary and tested.get("load_bearing"):
         gaps.append(Gap("fragile", f"The diagnosis rests on {', '.join(tested['load_bearing'][:3])}. Does anything else agree?",
                         ("config", "code", "metric", "run", "log", "trace"), place, "stability of the leading explanation"))
+    # Where sources are split by component, a question about one is answered by its own.
+    for gap in gaps:
+        if gap.component and gap.id not in ("impact", "failure") and any(norm(gap.component) in norm(name) for name in names):
+            gap.strict = True
     settled = primary is not None and primary.grade == "HIGH" and result.triage == "CONFIRMED_INCIDENT"
-    doubtful = ("change", "log", "run", "quality") if settled else _KNOWN[:-1]
+    doubtful = ("change", "log", "run", "quality") if settled or (primary and primary.trigger) else _KNOWN[:-1]
     gaps.append(Gap("refute", "Could an unread source hold a rival cause or contradict this?", doubtful, None, "every competing explanation"))
     gaps.append(Gap("precedent", "Has this happened before? (Context for the reviewer, never proof.)", ("context",), place, "none"))
     return gaps
@@ -139,7 +148,7 @@ def investigate(store: EvidenceStore, *, planner: Planner | None = None, budget:
         if len(steps) >= budget:
             stopped = f"The read budget of {budget} was used up."
             break
-        gaps = _next_gaps(result, tested, unread, {item.kind for item in observations})
+        gaps = _next_gaps(result, tested, [item.id for item in store.sources()])
         if focus and not any(step.hypothesis == "reviewer question" for step in steps):
             gaps.insert(0, focus)
         state = {"origins_read": sorted({item.origin for item in observations if item.origin}), "summary": _summary(result),
@@ -158,10 +167,12 @@ def investigate(store: EvidenceStore, *, planner: Planner | None = None, budget:
         before = result
         observations.extend(items)
         result = assess(observations, independent=independent)
-        tested = stability(observations, result, independent=independent)
+        if _basis(result) != _basis(before):  # otherwise the replay would remove the same evidence again
+            tested = stability(observations, result, independent=independent)
         source = next(item for item in store.sources() if item.id == choice.source.id)
         steps.append(Step(len(steps) + 1, choice.gap.question, choice.why, choice.gap.hypothesis or "none yet", choice.source.id,
                           choice.planner, _found(items, result) if items else f"Not usable: {source.status}. {source.detail}".strip(),
                           _effect(before, result), _summary(before), _summary(result), len(items),
                           sum(1 for item in items if item.flagged)))
+    tested = stability(observations, result, independent=independent)
     return Investigation(result, observations, steps, tested, store.sources(), stopped, budget, planner.usage(), question)

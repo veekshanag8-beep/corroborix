@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import cached_property, lru_cache
 from typing import Any, Literal, Protocol
 
 from corroborix.security import SanitizeReport
@@ -15,6 +16,7 @@ Kind = Literal[
 ]
 
 
+@lru_cache(maxsize=16_384)
 def norm(name: str | None) -> str:
     """Comparable component name: case and separators do not matter."""
 
@@ -37,7 +39,7 @@ class Observation:
     # Who produced the record. Records with one origin are one witness.
     origin: str = ""
 
-    @property
+    @cached_property
     def comp(self) -> str:
         return norm(self.component)
 

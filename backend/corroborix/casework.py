@@ -5,12 +5,13 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from corroborix.agent import Investigation, Planner, investigate
 from corroborix.agent.loop import DEFAULT_BUDGET
+from corroborix.agent.model_planner import planner_from_env
 from corroborix.approval import CaseStore, DecisionError, build_package, render_markdown
 from corroborix.approval.package import answer_question
 from corroborix.intake import EvidenceStore, IntakeError, open_bundle
@@ -29,10 +30,10 @@ def _slug(name: str) -> str:
 class CaseService:
     """Investigates evidence, stores packages and records human decisions."""
 
-    def __init__(self, root: str | Path, *, planner: Planner | None = None, budget: int = DEFAULT_BUDGET) -> None:
+    def __init__(self, root: str | Path, *, planner: Callable[[], Planner] = planner_from_env, budget: int = DEFAULT_BUDGET) -> None:
         self.root = Path(root)
         self.store = CaseStore(self.root / "corroborix.sqlite3")
-        self.planner = planner
+        self.planner = planner  # a new one per investigation, so token counts never mix
         self.budget = budget
 
     # -- investigate ------------------------------------------------------------------
@@ -56,9 +57,12 @@ class CaseService:
             target.write_bytes(data)
         return self.investigate_path(target)
 
-    def investigate_store(self, evidence: EvidenceStore, *, name: str, snapshot: str | None = None,
-                          budget: int | None = None) -> dict[str, Any]:
-        return self._run(evidence, name=name, input_path=snapshot, budget=budget)
+    def investigate_capture(self, folder: Path) -> dict[str, Any]:
+        """Investigate a frozen, sanitised capture of live services."""
+
+        with open_bundle(folder) as evidence:
+            evidence.mode = "LIVE"
+            return self._run(evidence, name=folder.name, input_path=str(folder.resolve()))
 
     def _run(self, evidence: EvidenceStore, *, name: str, input_path: str | None, budget: int | None = None, case_id: str | None = None,
              question: str = "", exclude: Sequence[str] = ()) -> dict[str, Any]:
@@ -66,7 +70,7 @@ class CaseService:
         if question:
             kinds = kind_hints(question) or ("log", "metric", "change", "config", "run")
             focus = Gap("reviewer", question, tuple(kinds), None, "reviewer question")
-        run = investigate(evidence, planner=self.planner, budget=budget or self.budget, focus=focus, exclude=exclude, question=question)
+        run = investigate(evidence, planner=self.planner(), budget=budget or self.budget, focus=focus, exclude=exclude, question=question)
         digest = hashlib.sha256("|".join(sorted(f"{s.id}:{s.sha256}" for s in run.sources)).encode()).hexdigest()[:10]
         case_id = case_id or f"{_slug(name.rsplit('.', 1)[0])}-{digest}"
         note = self._note(question, run, exclude) if question else None

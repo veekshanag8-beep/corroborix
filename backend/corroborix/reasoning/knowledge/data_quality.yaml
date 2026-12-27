@@ -8,8 +8,8 @@ mechanisms:
     metrics: [{name: 'null|invalid|reject|malformed|quarantin|bad.?rec', change: up, factor: 3}]
     specificity: 2
     quality_check: 'null|complete|valid|range|accepted|regex|format|between'
-    self_rooted: The source data itself failed its checks, and no change inside the platform explains it.
-    triggers: {terms: ['null|default|column|field|mapping|source|vendor|producer|form|valid|filter|coalesce|pars|enum|currency|unit|format'], relation: identifier}
+    self_rooted: The source data itself failed its checks, and none of the changes retrieved explains it.
+    triggers: {terms: ['null|missing|empty|complete|default|column|field|mapping|source|vendor|producer|form|valid|filter|coalesce|pars|enum|currency|unit|format'], relation: identifier}
     remedy: quarantine_data
     metric_after: share of invalid values
     checks: [Profile the failing column by source and by load time., Compare with the last load that passed.]
@@ -20,7 +20,7 @@ mechanisms:
     metrics: [{name: 'duplicat', change: up, factor: 3}]
     specificity: 2
     quality_check: 'uniq|duplic|distinct|primary'
-    self_rooted: The records themselves are duplicated, and no change inside the platform explains it.
+    self_rooted: The records themselves are duplicated, and none of the changes retrieved explains it.
     triggers: {terms: ['dedup|key|merge|idempot|retry|replay|backfill|ack|window|unique|distinct|insert'], relation: identifier}
     remedy: quarantine_data
     metric_after: duplicate rate
@@ -32,7 +32,7 @@ mechanisms:
     metrics: [{name: 'rows?.?in|records?.?(?:in|received|read)|ingest\w*.?(?:rows|count|records)|volume|input', change: either, factor: 2}]
     specificity: 1
     quality_check: 'volume|row.?count|count|freshness'
-    self_rooted: The source sent an abnormal volume, and no change inside the platform explains it.
+    self_rooted: The source sent an abnormal volume, and none of the changes retrieved explains it.
     triggers: {terms: ['filter|source|partition|schedule|extract|region|query|limit|window|sampling|export'], relation: identifier}
     remedy: quarantine_data
     metric_after: input row count against its normal range
