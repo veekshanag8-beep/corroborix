@@ -34,7 +34,7 @@ Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, ME
 | compatibility | PASS | A change to 'max\_conn' can lead to this failure. |
 | counterfactual | PASS | Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. |
 
-## Changes ruled out
+## Changes that do not explain this failure
 
 - chg-1039 changed retry.max\_attempts on notifications-worker from 3 to 5: notifications-worker has no known link to orders-api.; This kind of change does not lead to this failure. (`changes.json#1`)
 
@@ -139,5 +139,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `492fc86a5189332c5d359bf182a139a27a3582bc8e143b24c12f4f6101dedd73`
+- Package SHA-256: `c8ea2d3f97b4d4d5d201bc10d21f8a07a6ed9df3c0ad9cad10236eab35cd5820`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

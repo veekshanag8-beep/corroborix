@@ -32,7 +32,7 @@ flowchart LR
 
 Failures are matched to mechanisms, such as "ran out of database connections". The nine failure classes are YAML files listing the signals, compatible changes, checks and consequences of each mechanism. A new class is a new file, not new code.
 
-Failures are then grouped with the dependency map. A failure explained by one further up becomes its effect. Unrelated failures become separate incidents. Failures from before the last successful run belong to an earlier episode.
+Failures are then grouped with the dependency map. A failure explained by one further up becomes its effect. Unrelated failures become separate incidents. Two kinds of failure in one component become two findings when different changes caused them. A slowdown without errors is an incident too, found by comparing each metric with its own earlier values. Failures from before the last successful run belong to an earlier episode.
 
 Each retrieved change takes four tests:
 
@@ -117,4 +117,4 @@ Counting every record as its own witness raised the grade in 6 of 246 cases. The
 
 ## 10. Limitations and next steps
 
-No production system has been connected. Everyday wording is often not recognised: on 27 outage summaries written by others, the failure type was right for 10 and wrong for 3. Confidence is not calibrated. Reviewer names are not authenticated. Live watching opens one case at a time. Next: evidence from real incidents, login for reviewers, connectors for common monitoring tools, and a check for hidden shared origins.
+No production system has been connected. Everyday wording is often not recognised: on 27 outage summaries written by others, the failure type was right for 10 and wrong for 3. Confidence is not calibrated. Reviewer names are not authenticated. Live watching opens one case at a time, and learns what is normal from recent readings, so a daily busy hour can look like an incident. Next: evidence from real incidents, login for reviewers, connectors for common monitoring tools, and a check for hidden shared origins.

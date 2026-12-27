@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "two-incidents-67fb568fa7",
  "revision": 1,
- "created_at": "2026-12-27T07:17:03Z",
+ "created_at": "2026-12-27T07:52:42Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -23,7 +23,7 @@
   "runs.json#2",
   "runs.json#4"
  ],
- "summary": "CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered.",
+ "summary": "CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered. Separate problems were also found: invoice_ingest (framework or application-code defect).",
  "signal": [
   {
    "component": "depot_worker",
@@ -867,7 +867,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:03Z",
+   "retrieved_at": "2026-12-27T07:52:42Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -884,7 +884,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:03Z",
+   "retrieved_at": "2026-12-27T07:52:42Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -901,7 +901,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:03Z",
+   "retrieved_at": "2026-12-27T07:52:42Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -918,7 +918,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:03Z",
+   "retrieved_at": "2026-12-27T07:52:42Z",
    "records": 4,
    "masked": {},
    "instruction_like_records": 0
@@ -1014,5 +1014,5 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "ab3a2e27862b3ead805108385fcda31a3c8aec3bb6a94ce2d4200d1ba14aa125"
+ "package_sha256": "65f04b16b75527998cc2def59f67c7f92334eec8d20fed06119bcd61e37f46d5"
 }

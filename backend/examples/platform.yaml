@@ -4,6 +4,8 @@ name: shipment-platform
 poll_interval_s: 2
 # Consecutive failed runs before an incident is opened.
 failures_to_open: 2
+# Consecutive readings of a metric outside its normal range before a slowdown opens one.
+slow_readings_to_open: 3
 paths:
   logs: /evidence/logs
   runs: /evidence/runs

@@ -57,7 +57,7 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
         <p className="mt-1 text-[13px] text-muted">{[finding?.severity, finding?.failure_domain_title, fmtDateTime(pkg.created_at)].filter(Boolean).join(', ')}</p>
         {pkg.findings.length > 1 && (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Incidents in this case">
-            {pkg.findings.map((f, i) => <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cx('rounded-md px-3 py-1 text-[13px] ring-1', i === index ? 'bg-raised text-fg ring-accent' : 'text-muted ring-line')}>{f.component}</button>)}
+            {pkg.findings.map((f, i) => <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cx('rounded-md px-3 py-1 text-[13px] ring-1', i === index ? 'bg-raised text-fg ring-accent' : 'text-muted ring-line')}>{f.component}{pkg.findings.some((o) => o !== f && o.component === f.component) ? `: ${f.failure_domain_title}` : ''}</button>)}
           </div>
         )}
       </header>
@@ -97,7 +97,7 @@ const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 mt-
 
 function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; open: (id: string) => void }) {
   const r = finding.recommendation;
-  const others: [string, OtherCause[]][] = [['Fits equally well', finding.competing_causes], ['Ruled out', finding.ruled_out]];
+  const others: [string, OtherCause[]][] = [['Fits equally well', finding.competing_causes], ['Does not explain this failure', finding.ruled_out]];
   return (
     <>
       <Card title={TITLE[finding.root_cause_status] ?? 'Finding'}>

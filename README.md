@@ -84,7 +84,7 @@ After the first build nothing needs the internet. No API key is needed.
 ### Live demo
 
 1. Open the control page and choose a fault, such as "Cut the connection pool". It changes a real setting, and the pipeline fails by itself.
-2. Corroborix notices repeated failed runs and opens a case, usually within 10 to 20 seconds.
+2. Corroborix notices repeated failed runs, or a slowdown that lasts, and opens a case, usually within 10 to 20 seconds. Choose "Slow it down, nothing fails" to see the second kind.
 3. Open the case. Check the cause, its tests and the reach, then approve, reject or send it back with a question.
 4. Put the setting back on the control page. Corroborix cannot do that for you.
 
@@ -183,7 +183,10 @@ CI also scores the labelled incidents, builds the dashboard, starts the whole Do
 - **English text only**
 - **Independence is recorded, not verified.** Two services that report the same upstream error count as two origins if the evidence does not say otherwise.
 - **Confidence is not a probability** and has not been calibrated.
-- **Live watching opens one case at a time.** A second fault that starts before the first is repaired needs "Investigate now".
+- **Live watching opens one case at a time.** A second fault that starts before the first is repaired needs "Investigate now". The exception is a slowdown that turns into a failure, which opens a new case.
+- **"Normal" is learned from recent readings only.** A metric is compared with its own earlier values, so a busy hour that comes every day can look like an incident.
+- **A metric alone rarely proves a cause.** A slowdown with no known pattern is reported with the affected component, and a recent change is at most suspected.
+- **Two causes of the same kind in one component are listed as rivals,** not separated.
 - **Reach depends on the dependency maps found.** If one is missing, the package says so.
 - **The decision log detects edits but does not prevent them.** Someone with full access to the file could rebuild it.
 - **One computer, one process, SQLite.** It is not built for many users or large log volumes. A capture of about 3,000 records takes about 6 seconds.

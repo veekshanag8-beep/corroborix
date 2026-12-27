@@ -23,7 +23,7 @@ SEC-8 changed db.password\_version on depot\_worker from 3 to 4. As a result, de
 | compatibility | PASS | A change to 'password' can lead to this failure. |
 | counterfactual | SUPPORTED | depot\_worker worked before the change and failed after it. |
 
-## Changes ruled out
+## Changes that do not explain this failure
 
 - CHG-9 on invoice\_ingest: Release 7: invoice\_ingest has no known link to depot\_worker.; This kind of change does not lead to this failure. (`changes.json#2`)
 
@@ -131,5 +131,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `813246801125638c5fac2e1e6025333b19e4ff37a3b951e64e580425c2519f05`
+- Package SHA-256: `46e47c04cdc0e61ac41c79603431607a83aa332ec7bf6c7a69e2ff0e9234740a`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

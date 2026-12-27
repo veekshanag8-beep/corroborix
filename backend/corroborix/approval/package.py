@@ -107,6 +107,9 @@ def build_package(run: Investigation, *, case_id: str, revision: int = 1, input_
         "CONFIRMED_INCIDENT": primary["root_cause"] if primary else "An incident is confirmed.",
         "FALSE_ALARM": f"False alarm. {' '.join(result.reasons)}",
         "INSUFFICIENT_EVIDENCE": f"Not enough evidence to decide. {' '.join(result.reasons)}"}[result.triage]
+    if len(findings) > 1:
+        more = ", ".join(f"{item['component']} ({item['failure_domain_title'].lower()})" for item in findings[1:4])
+        summary = f"{summary.rstrip()} Separate problems were also found: {more}."
     package: dict[str, Any] = {
         "schema_version": SCHEMA, "case_id": case_id, "revision": revision, "created_at": _stamp(now or datetime.now(timezone.utc)),
         "engine": {"name": "corroborix", "version": __version__, "seed": ENGINE_SEED, "read_budget": run.budget},

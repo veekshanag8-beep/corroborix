@@ -39,6 +39,7 @@ function Cases() {
 
   const failing = live.data?.failing ?? {};
   const silent = live.data?.silent ?? [];
+  const slow = live.data?.slow ?? {};
   const rows = cases.data?.cases ?? [];
   return (
     <>
@@ -62,14 +63,14 @@ function Cases() {
               const bad = failing[name] || silent.includes(name);
               return (
                 <li key={name} className="flex items-center gap-2">
-                  <HealthDot state={bad ? 'critical' : 'healthy'} />
+                  <HealthDot state={bad ? 'critical' : slow[name] ? 'degraded' : 'healthy'} />
                   <span>{name}</span>
-                  {bad ? <span className="text-xs text-danger">{silent.includes(name) ? 'no answer' : `${failing[name]} failed run${failing[name] === 1 ? '' : 's'}`}</span> : null}
+                  {bad ? <span className="text-xs text-danger">{silent.includes(name) ? 'no answer' : `${failing[name]} failed run${failing[name] === 1 ? '' : 's'}`}</span> : slow[name] ? <span className="text-xs text-warn">{slow[name]}</span> : null}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-3 text-xs text-faint">{live.data.error ? `The last check failed: ${live.data.error}.` : `Checked with GET requests, ${live.data.checked_at ? fmtDateTime(live.data.checked_at) : 'not yet'}. A case opens by itself after repeated failures.`}</p>
+          <p className="mt-3 text-xs text-faint">{live.data.error ? `The last check failed: ${live.data.error}.` : `Checked with GET requests, ${live.data.checked_at ? fmtDateTime(live.data.checked_at) : 'not yet'}. A case opens by itself after repeated failures or a lasting slowdown.`}</p>
         </Card>
       )}
 

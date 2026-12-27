@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "mvp-incident-ece58a3200",
  "revision": 1,
- "created_at": "2026-12-27T07:17:03Z",
+ "created_at": "2026-12-27T07:52:41Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -838,7 +838,7 @@
    "lineage": "change-tracker-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:02Z",
+   "retrieved_at": "2026-12-27T07:52:41Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -855,7 +855,7 @@
    "lineage": "orders-api-config",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:03Z",
+   "retrieved_at": "2026-12-27T07:52:41Z",
    "records": 8,
    "masked": {},
    "instruction_like_records": 0
@@ -872,7 +872,7 @@
    "lineage": "orders-api-instance-1",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:02Z",
+   "retrieved_at": "2026-12-27T07:52:41Z",
    "records": 10,
    "masked": {},
    "instruction_like_records": 0
@@ -904,7 +904,7 @@
    "lineage": "metrics-collector-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:02Z",
+   "retrieved_at": "2026-12-27T07:52:41Z",
    "records": 36,
    "masked": {},
    "instruction_like_records": 0
@@ -921,7 +921,7 @@
    "lineage": "monitoring-feed-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:17:02Z",
+   "retrieved_at": "2026-12-27T07:52:41Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1032,5 +1032,5 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "827fa2661f53a64f48c721608d936e6869e2c2cf559b03fb2c40128aa84b9bd3"
+ "package_sha256": "d6267ba3e32722ed7d90c8324650c2ad9ec77ac6396216db17379e88bdeb5bae"
 }
