@@ -11,7 +11,7 @@ import pytest
 
 from corroborix.casework import CaseService
 from corroborix.intake.parse import parse_source
-from corroborix.topology.traces import TraceStudy, study
+from corroborix.reasoning.traces import TraceStudy, study
 
 START = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
 

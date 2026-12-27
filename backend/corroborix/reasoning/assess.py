@@ -19,12 +19,12 @@ from corroborix.independence import IndependenceConfig, classify_origins
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
-from corroborix.topology.traces import TraceStudy, study
 
 from .causal import RANK, Trigger, describe_change, examine_change, same_change
 from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
                     schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
+from .traces import TraceStudy, study
 from .wording import plain_matches
 
 Triage = Literal["CONFIRMED_INCIDENT", "FALSE_ALARM", "INSUFFICIENT_EVIDENCE"]
