@@ -17,6 +17,8 @@ from corroborix.intake.parse import number, parse_time
 from .wording import only_mentions, plain_matches, reports_failure
 
 T = TypeVar("T")
+# A fault that comes and goes: this many separate failures among this many runs.
+FLAKY_WINDOW, FLAKY_SPELLS = 10, 3
 BAD_LEVEL = {"ERROR", "SEVERE", "CRITICAL", "FATAL", "ALERT", "EMERGENCY", "PANIC"}
 WARN_LEVEL = {"WARN", "WARNING"}
 _HEALTHY = re.compile(
@@ -34,6 +36,8 @@ UP_IS_BAD = re.compile(r"(?i)err|fail|latenc|duration|timeout|lag|backlog|5xx|4x
                        r"stale|delay|lateness|throttl|drop|undeliver|pending|in_?flight|waiter|queue|util|usage|dead|unacked|restart|oom")
 DOWN_IS_BAD = re.compile(r"(?i)success|availab|uptime|throughput|row|record|complete|fresh(?!ness)|healthy|volume|written")
 
+# How much work arrives. A sudden fall is a fault nobody logs; a rise is only context.
+TRAFFIC = re.compile(r"(?i)requests?_?(?:per|rate|count|total)|\b(?:rps|qps)\b|traffic|calls_?per|messages?_?(?:in|per)")
 SLOW = re.compile(r"(?i)duration|latenc|elapsed|response_?time")
 # The run time of a batch step jitters by milliseconds. Below a tenth of a second it is noise.
 _STEP_TIME = re.compile(r"(?i)(?:run|job|task|step|batch)_?duration_?(s|sec|seconds|ms|millis\w*)$")
@@ -137,6 +141,11 @@ class Series:
     onset: datetime | None = None
     evidence: list[str] = field(default_factory=list)
     hits: list[int] = field(default_factory=list)  # which points were out of range
+    current: list[int] = field(default_factory=list)  # the unbroken run of hits that is the incident
+    threshold: float | None = None  # the edge of the normal range that was crossed
+    margin: float = 0.0
+    limit_given: bool = False  # the threshold is stated in the evidence, not learned
+    derived: str = ""  # how the values were calculated, when they are not readings
 
     @property
     def values(self) -> list[float]:
@@ -170,6 +179,22 @@ def metric_series(observations: list[Observation], default_component: str) -> li
     return list(grouped.values())
 
 
+def _current_run(hits: list[int]) -> list[int]:
+    """The run of abnormal readings that is the incident. A blip well before it is not its start.
+
+    One or two normal readings do not end a run. Single readings scattered over time are one
+    flapping problem, so then every one counts.
+    """
+
+    runs: list[list[int]] = []
+    for index in hits:
+        if runs and index - runs[-1][-1] <= 3:
+            runs[-1].append(index)
+        else:
+            runs.append([index])
+    return next((run for run in reversed(runs) if len(run) >= 2), hits)
+
+
 def _analyse(series: Series) -> None:
     if all(item.ts for item in series.points):
         series.points.sort(key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
@@ -196,19 +221,25 @@ def _analyse(series: Series) -> None:
             if limit is not None and not breach:
                 continue
             hits.append(index)
-    series.peak = max(values, key=lambda value: abs(value - base)) if hits else values[-1]
-    if bad_up and hits:
-        series.peak = max(values[index] for index in hits)
+    series.margin = margin
     if not hits:
+        series.peak = values[-1]
         return
-    named_bad = bad_up or bad_down
+    series.current = now = _current_run(hits)
+    series.peak = max((values[index] for index in now), key=lambda value: abs(value - base))
+    if bad_up:
+        series.peak = max(values[index] for index in now)
+    named_bad = bad_up or bad_down or (bool(TRAFFIC.search(series.name)) and series.peak < base)
     series.moved, series.hits = True, hits
     series.abnormal = named_bad or any(limits)
     tail = len(values) - 1
     series.sustained = len(hits) >= 2 or hits[-1] == tail
     series.direction = "up" if series.peak > base else "down"
-    series.onset = series.points[hits[0]].ts
-    series.evidence = [series.points[index].id for index in hits[:4]]
+    stated = limits[now[0]]
+    series.limit_given = stated is not None
+    series.threshold = stated if stated is not None else base + margin if series.direction == "up" else base - margin
+    series.onset = series.points[now[0]].ts
+    series.evidence = [series.points[index].id for index in now[:4]]
     if start and series.points[start - 1].id not in series.evidence:
         series.evidence.insert(0, series.points[start - 1].id)
 

@@ -21,7 +21,7 @@ from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
 
 from .causal import RANK, Trigger, describe_change, examine_change, same_change
-from .facts import (BAD_LEVEL, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
+from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
                     schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
 from .wording import plain_matches
@@ -822,17 +822,19 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     entry = next((item.component for item in [*signals, *(i for i in usable if i.kind == "signal")] if item.component), None) or (
         Counter(item.component for item in failures if item.component).most_common(1) or [("", 0)])[0][0] or ""
     # The latest moment before the alert matters: old, recovered failures are history.
+    flaky = _comes_and_goes(usable)
     alert_at = max((item.ts for item in signals if item.ts), default=None)
     if alert_at:
         recent = [item for item in failures if item.ts is None or item.ts >= alert_at - timedelta(hours=24)]
         healthy: dict[str, datetime] = {}  # last success well before the alert, per component
         for item in usable:
-            if item.kind == "run" and item.component and item.ts and item.ts <= alert_at - timedelta(minutes=1) and is_health(item):
+            if item.kind == "run" and item.component and item.ts and item.ts <= alert_at - timedelta(minutes=1) and is_health(item) \
+                    and item.comp not in flaky:
                 healthy[item.component] = max(healthy.get(item.component, item.ts), item.ts)
         resolved = {id(item) for item in recent if item.kind == "run" and item.ts and any(
             item.ts < at and same_component(name, item.component) for name, at in healthy.items())}
         failures = [item for item in recent if id(item) not in resolved]
-    failures, began = _current_episode(failures, usable)
+    failures, began = _current_episode(failures, usable, flaky)
     health = [item for item in usable if is_health(item)]
     series = metric_series(usable, entry)
     graph = DependencyGraph.build(observations, entry)
@@ -878,7 +880,32 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
 _FINISHED = re.compile(r"(?i)\b(?:complet|succe|finish)\w*")
 
 
-def _current_episode(failures: list[Observation], usable: list[Observation]) -> tuple[list[Observation], datetime | None]:
+def _comes_and_goes(usable: list[Observation]) -> dict[str, datetime]:
+    """Components that fail and recover again and again, with the last success before it began."""
+
+    runs: dict[str, list[Observation]] = defaultdict(list)
+    for item in usable:
+        if item.kind == "run" and item.ts and item.comp and (is_failure(item) or is_health(item)):
+            runs[item.comp].append(item)
+    found: dict[str, datetime] = {}
+    for name, items in runs.items():
+        items.sort(key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
+        bad = [is_failure(item) for item in items]
+        starts = [i for i, failed in enumerate(bad) if failed and (i == 0 or not bad[i - 1])]
+        recent = [i for i in starts if i >= len(items) - FLAKY_WINDOW]
+        if len(recent) < FLAKY_SPELLS or not any(bad[-4:]):
+            continue
+        first = recent[0]
+        for start in reversed(starts):  # follow it back while the pauses stay short
+            if start < first and first - start <= FLAKY_WINDOW // 2:
+                first = start
+        if first:
+            found[name] = items[first - 1].ts  # type: ignore[assignment]
+    return found
+
+
+def _current_episode(failures: list[Observation], usable: list[Observation],
+                     flaky: dict[str, datetime]) -> tuple[list[Observation], datetime | None]:
     """Drop failures a component recovered from before it failed again.
 
     A successful run separates two episodes. Without this, an old blip would set the start
@@ -890,6 +917,7 @@ def _current_episode(failures: list[Observation], usable: list[Observation]) -> 
     for item in usable:
         if item.kind == "run" and item.ts and is_health(item):
             recovered[item.comp] = max(recovered.get(item.comp, item.ts), item.ts)
+    recovered.update(flaky)  # a success between two failures of a flaky step is not a recovery
     ran = set(recovered) | {item.comp for item in usable if item.kind == "run"}
     for item in usable:  # without run records, a log line saying the work finished is the next best thing
         if item.kind == "log" and item.ts and item.comp and item.comp not in ran and is_health(item) and _FINISHED.search(item.text):
@@ -931,7 +959,8 @@ def _forget_older(line: Series, began: datetime) -> None:
         if line.hits[-1] < len(stamps) - 1:
             line.abnormal = line.sustained = line.moved = False
     elif now[0] - 1 not in line.hits:  # back to normal in between
-        line.onset, line.evidence = stamps[now[0]], [line.points[index].id for index in (now[0] - 1, *now[:4])]
+        now = [index for index in line.current if index in now] or now
+        line.onset, line.current, line.evidence = stamps[now[0]], now, [line.points[index].id for index in (now[0] - 1, *now[:4])]
 
 
 def _place(observations: Sequence[Observation]) -> list[Observation]:

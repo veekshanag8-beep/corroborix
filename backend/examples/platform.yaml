@@ -6,6 +6,10 @@ poll_interval_s: 2
 failures_to_open: 2
 # Consecutive readings of a metric outside its normal range before a slowdown opens one.
 slow_readings_to_open: 3
+# Separate failures among the last 10 runs before a fault that comes and goes opens one.
+flaky_failures_to_open: 3
+# Polls in a row without an answer before a service counts as down.
+silent_polls_to_open: 2
 paths:
   logs: /evidence/logs
   runs: /evidence/runs
