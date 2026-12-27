@@ -2,7 +2,7 @@
 
 **Corroborix doesn't just identify what might have failed. It investigates why, challenges its own conclusions, proves what the evidence supports, and knows when it cannot be certain.**
 
-Built by Team Cocobutter for SHAASTRA 2027, IIT Madras: Self-Healing Platform (FedEx SMART Center), Level 2.
+Built by Team Cocobutter for SHAASTRA 2027, IIT Madras: Self-Healing Platform (FedEx SMART Center).
 
 [Run it](#run-it) · [Example](#example) · [Benchmarks](#benchmarks) · [Limitations](#limitations) · [Design document](submission/DESIGN_DOCUMENT.md)
 
