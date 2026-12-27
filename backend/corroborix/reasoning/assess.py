@@ -19,6 +19,7 @@ from corroborix.independence import IndependenceConfig, classify_origins
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
+from corroborix.topology.traces import TraceStudy, study
 
 from .causal import RANK, Trigger, describe_change, examine_change, same_change
 from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
@@ -51,6 +52,8 @@ class Gap:
     hypothesis: str = ""
     # Only sources that name the component can answer it.
     strict: bool = False
+    # Who reported on the component. They may also hold its records when it keeps none itself.
+    witnesses: tuple[str, ...] = ()
 
 
 # Review policy: this much quiet between two failures makes them separate episodes.
@@ -140,6 +143,7 @@ class Assessment:
     failures: list[Observation]
     series: list[Series]
     evidence: list[str] = field(default_factory=list)
+    traces: TraceStudy = field(default_factory=TraceStudy)
 
     @property
     def primary(self) -> Finding | None:
@@ -185,6 +189,8 @@ def _series_hits(line: Series, mechanism: Mechanism) -> float:
         return 3.0
     if not line.abnormal or not line.sustained:
         return 0.0
+    if line.derived:  # the time of a call, whatever words its name contains
+        return 2.0 if mechanism.slow_call and mechanism.slow_call.search(line.derived) else 0.0
     for pattern, change, factor in mechanism.metrics:
         if pattern.search(line.name) and line.peak is not None and line.baseline is not None \
                 and (change == "either" or change == line.direction):
@@ -836,8 +842,9 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
         failures = [item for item in recent if id(item) not in resolved]
     failures, began = _current_episode(failures, usable, flaky)
     health = [item for item in usable if is_health(item)]
-    series = metric_series(usable, entry)
-    graph = DependencyGraph.build(observations, entry)
+    traces = study(usable)
+    series = [*metric_series(usable, entry), *traces.series]
+    graph = DependencyGraph.build(observations, entry, traces.edges)
     if began:
         for line in series:
             _forget_older(line, began)
@@ -845,6 +852,12 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
         line.abnormal = line.abnormal or line.moved
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
     candidates = _candidates(usable, failures, series, entry, signals, graph, independent)
+
+    if candidates and not failures:
+        # Nothing failed. A caller that became slow as well shows how far the slowdown reached.
+        candidates += [item for item in _off_normal(series, signals, entry)
+                       if not any(same_component(item.component, known.component) for known in candidates)
+                       and any(graph.path(known.component, item.component) for known in candidates)]
 
     def examine(found: list[Candidate]) -> list[Finding]:
         results: list[Finding] = []
@@ -874,7 +887,7 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
             finding.grade, finding.root_status = "NONE", "UNDETERMINED" if finding.mechanism is None else "MECHANISM_ONLY"
     gaps = _gaps(findings, triage, entry, have, graph, usable)
     missing = _missing(findings, triage, have, usable, entry)
-    return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited)
+    return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited, traces)
 
 
 _FINISHED = re.compile(r"(?i)\b(?:complet|succe|finish)\w*")
@@ -989,7 +1002,9 @@ def _gaps(findings: list[Finding], triage: Triage, entry: str, have: set[str], g
     if "signal" not in have:
         gaps.append(Gap("signal", "What was reported as abnormal?", ("signal",)))
     if primary is None or triage == "INSUFFICIENT_EVIDENCE":
-        gaps.append(Gap("failure", f"Did {entry or 'anything'} actually fail?", ("log", "run", "quality", "metric", "trace"), entry,
+        measured = any(item.kind == "signal" and number(item.data.get("value")) is not None and item.data.get("name") for item in usable)
+        gaps.append(Gap("failure", f"Did {entry or 'anything'} actually fail?",
+                        ("metric", "trace", "log", "run", "quality") if measured else ("log", "run", "quality", "metric", "trace"), entry,
                         "real incident against false alarm"))
     else:
         name = primary.mechanism.id if primary.mechanism else "unknown mechanism"
@@ -1010,7 +1025,9 @@ def _gaps(findings: list[Finding], triage: Triage, entry: str, have: set[str], g
             if primary.candidate and primary.candidate.hits:  # its own error is known, so look upstream first
                 gaps[:] = gaps[late:] + gaps[:late]
         if primary.trigger is None and not primary.self_rooted and not primary.demand_growth:
-            gaps.append(Gap("trigger", f"What set off the failure in {place}?", ("change", "code", "config", "schema"), place, name))
+            told = primary.candidate.series[:1] if primary.candidate else []
+            gaps.append(Gap("trigger", f"What set off the failure in {place}?", ("change", "code", "config", "schema"), place, name,
+                            witnesses=tuple({line.points[-1].origin for line in told if line.points[-1].origin})))
             if not graph.parents(place):
                 gaps.append(Gap("upstream_map", f"What does {place} depend on?", ("edge",), place, name))
             for name_ in graph.ancestors(place):
@@ -1034,6 +1051,10 @@ def _gaps(findings: list[Finding], triage: Triage, entry: str, have: set[str], g
                             ("metric", "run", "log", "trace", "quality", "schema"), place, name))
         if primary.trigger and len(primary.origins.get("trigger", [])) < 2:
             gaps.append(Gap("trigger_origin", "Only one origin records the change. Did it really take effect?", ("config", "code", "log"), place, name))
+    if primary is not None and triage == "CONFIRMED_INCIDENT" and "trace" not in have and primary.candidate and not primary.candidate.hits:
+        # Everything that waits looks slow. Only the call path shows where the time goes.
+        gaps.insert(0, Gap("call_path", f"Is {primary.component} slow itself, or waiting for something it calls?", ("trace",), primary.component,
+                           "the delay is passed on by a dependency"))
     if triage != "FALSE_ALARM" and "edge" not in have:
         gaps.append(Gap("impact", "What depends on the failing component?", ("edge", "trace"), entry, "blast radius"))
     elif triage == "CONFIRMED_INCIDENT":

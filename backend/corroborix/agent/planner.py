@@ -64,6 +64,8 @@ class RulePlanner:
                         if kind in gap.kinds), default=99.0)
         if gap.component and norm(gap.component) and norm(gap.component) in norm(source.id):
             position -= 0.5
+        elif any(name and name in norm(source.id) for name in gap.witnesses):
+            position -= 0.4
         if gap.id in ("second_origin", "trigger_origin", "fragile") and source.emitter and norm(source.emitter) in seen:
             position += 2
         return position, source.size

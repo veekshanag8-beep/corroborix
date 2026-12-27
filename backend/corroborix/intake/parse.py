@@ -47,7 +47,7 @@ _TS_KEYS = ("timestamp", "ts", "time", "@timestamp", "datetime", "occurred_at", 
             "applied_at", "changed_at", "created_at", "checked_at", "fired_at", "triggered_at",
             "detected_at", "date", "startsAt", "logged_at", "run_at", "recorded_at", "captured_at")
 _END_KEYS = ("ended_at", "end_time", "finished_at", "completed_at", "end")
-_COMP_KEYS = ("component", "service", "service_name", "job_name", "job", "pipeline", "dag_id", "task",
+_COMP_KEYS = ("component", "service", "service_name", "servicename", "job_name", "job", "pipeline", "dag_id", "task",
               "application", "app", "system", "resource", "resource_name", "target", "table",
               "dataset", "asset", "node", "host", "source_system", "repository")
 _LEVELS = "TRACE|DEBUG|INFO|NOTICE|WARNING|WARN|ERROR|SEVERE|CRITICAL|FATAL|ALERT|EMERGENCY|PANIC"
@@ -263,6 +263,10 @@ class Parser:
         own = _component(record) or _component(shared) or component
         if hint == "edge" and self._adjacency(record):
             return
+        if isinstance(resources := _pick(record, ("resourceSpans", "resource_spans")), list):
+            for resource in resources:
+                self._otlp(resource)
+            return
         if isinstance(record.get("result"), list) and "resultType" in record:  # Prometheus API
             for series in record["result"]:
                 labels = series.get("metric", {}) if isinstance(series, dict) else {}
@@ -333,6 +337,33 @@ class Parser:
                 continue
             self.add("metric", {**shared, "name": name, "value": number(value)},
                      ts=parse_time(stamp), component=component or _component(record), text=f"{name}={value}")
+
+    def _otlp(self, resource: Any) -> None:
+        """OpenTelemetry JSON: one group of spans per service."""
+
+        if not isinstance(resource, dict):
+            return
+        service = str(_attributes(resource.get("resource")).get("service.name") or "") or None
+        for scope in _pick(resource, ("scopeSpans", "scope_spans", "instrumentationLibrarySpans")) or []:
+            for span in (scope.get("spans") or []) if isinstance(scope, dict) else []:
+                if not isinstance(span, dict):
+                    continue
+                facts = _attributes(span)
+                status = span.get("status") if isinstance(span.get("status"), dict) else {}
+                code = str(status.get("code", "")).upper()
+                start, end = parse_time(_pick(span, ("startTimeUnixNano", "start_time_unix_nano"))), parse_time(_pick(span, ("endTimeUnixNano", "end_time_unix_nano")))
+                events = [_attributes(event) for event in span.get("events") or [] if isinstance(event, dict)]
+                error = next((str(event["exception.message"]) for event in events if event.get("exception.message")), "") or str(status.get("message") or "")
+                record = {
+                    "trace_id": _pick(span, ("traceId", "trace_id")), "span_id": _pick(span, ("spanId", "span_id")),
+                    "parent_span_id": _pick(span, ("parentSpanId", "parent_span_id")), "service": service, "operation": span.get("name"), "kind": span.get("kind"),
+                    "duration_ms": round((end - start).total_seconds() * 1e3, 3) if start and end else None,
+                    "status": "ERROR" if code in ("2", "ERROR", "STATUS_CODE_ERROR") else "OK" if code in ("1", "OK", "STATUS_CODE_OK") else "UNSET",
+                    "http_status": facts.get("http.response.status_code") or facts.get("http.status_code"),
+                    "peer_service": facts.get("peer.service") or facts.get("db.namespace") or facts.get("db.name"), "message": error or None}
+                record = {key: value for key, value in record.items() if value not in (None, "")}
+                self.add("trace", record, ts=start, component=service, text=" ".join(filter(None, (
+                    str(span.get("name") or "span"), f"took {record['duration_ms']:g} ms" if "duration_ms" in record else "", error))))
 
     def _wide(self, record: dict[str, Any], component: str | None) -> None:
         stamp = parse_time(_pick(record, _TS_KEYS))
@@ -467,6 +498,19 @@ class Parser:
         record["level"] = level.group(1).upper() if level else ""
         self.add("log" if hint != "context" else "context", record, component=component,
                  ts=parse_time(stamp.group()) if stamp else None, text=line)
+
+
+def _attributes(holder: Any) -> dict[str, Any]:
+    """OpenTelemetry attributes, a list of typed values, as a plain mapping."""
+
+    listed = holder.get("attributes") if isinstance(holder, dict) else None
+    if isinstance(listed, dict):
+        return listed
+    found: dict[str, Any] = {}
+    for item in listed if isinstance(listed, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("value"), dict) and item["value"]:
+            found[str(item.get("key"))] = next(iter(item["value"].values()))
+    return found
 
 
 def _is_record(record: dict[str, Any], kind: Kind) -> bool:

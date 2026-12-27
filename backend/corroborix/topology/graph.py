@@ -29,7 +29,8 @@ class DependencyGraph:
     names: dict[str, str] = field(default_factory=dict)
 
     @classmethod
-    def build(cls, observations: Iterable[Observation], entry: str = "") -> "DependencyGraph":
+    def build(cls, observations: Iterable[Observation], entry: str = "",
+              calls: dict[tuple[str, str], str] | None = None) -> "DependencyGraph":
         graph = cls()
         for item in observations:
             if item.kind == "edge" and not item.flagged and item.data.get("from") and item.data.get("to"):
@@ -39,6 +40,9 @@ class DependencyGraph:
                 caller = item.data.get("caller") or item.data.get("parent_service")
                 if isinstance(caller, str) and item.component and not same_component(caller, item.component):
                     graph.add(item.component, caller, item.id)
+        for (called, by), citation in (calls or {}).items():  # proved by parent and child spans
+            if not same_component(called, by):
+                graph.add(called, by, citation)
         return graph
 
     def add(self, upstream: str, downstream: str, citation: str) -> None:

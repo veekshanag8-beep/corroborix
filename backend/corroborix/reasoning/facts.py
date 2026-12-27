@@ -7,7 +7,7 @@ import statistics
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from typing import Any, TypeVar
 
@@ -122,6 +122,8 @@ def failed_at(item: Observation) -> datetime | None:
 
     if item.kind == "run" and is_failure(item):
         return parse_time(item.data.get("ended_at") or item.data.get("end_time") or item.data.get("finished_at")) or item.ts
+    if item.kind == "trace" and item.ts:  # a span is stamped with its start, and fails at its end
+        return item.ts + timedelta(milliseconds=max(0.0, number(item.data.get("duration_ms")) or 0.0))
     return item.ts
 
 
@@ -154,7 +156,7 @@ class Series:
     def ratio(self) -> float | None:
         """Peak as a 0-1 share, only for metrics that are named as one."""
 
-        if self.peak is None or not re.search(r"(?i)util|ratio|percent|pct|share|saturation|usage", self.name):
+        if self.peak is None or self.derived or not re.search(r"(?i)util|ratio|percent|pct|share|saturation|usage", self.name):
             return None
         percent = re.search(r"(?i)pct|percent", self.name) or self.peak > 1.5
         return self.peak / 100 if percent else self.peak
@@ -195,13 +197,23 @@ def _current_run(hits: list[int]) -> list[int]:
     return next((run for run in reversed(runs) if len(run) >= 2), hits)
 
 
+def analyse_derived(series: Series) -> Series:
+    """The same test for durations calculated from spans."""
+
+    _analyse(series)
+    return series
+
+
 def _analyse(series: Series) -> None:
     if all(item.ts for item in series.points):
         series.points.sort(key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
     values = series.values
     bad_up, bad_down = bool(UP_IS_BAD.search(series.name)), bool(DOWN_IS_BAD.search(series.name))
-    limits = [number(item.data.get("threshold") or item.data.get("limit") or item.data.get("max")) for item in series.points]
-    base_given = number(series.points[0].data.get("baseline") or series.points[0].data.get("expected"))
+    if series.derived:  # a duration, whatever words the operation's name contains
+        bad_up, bad_down = True, False
+    limits = [number(item.data.get("threshold") or item.data.get("limit") or item.data.get("max")) if not series.derived else None
+              for item in series.points]
+    base_given = None if series.derived else number(series.points[0].data.get("baseline") or series.points[0].data.get("expected"))
     head = values[:max(1, len(values) // 3)]
     series.baseline = base = base_given if base_given is not None else statistics.median(head)
     spread = 1.4826 * statistics.median(abs(value - base) for value in head)
@@ -211,6 +223,8 @@ def _analyse(series: Series) -> None:
         margin = max(margin, 0.05 * (100 if max(map(abs, values)) > 1.5 else 1))
     if step := _STEP_TIME.search(series.name):
         margin = max(margin, 100 if step.group(1).lower().startswith("m") else 0.1)
+    if series.derived:
+        margin = max(margin, 10.0)  # milliseconds: below this, scheduling noise
     hits: list[int] = []
     start = 0 if base_given is not None else len(head)
     for index, value in enumerate(values):

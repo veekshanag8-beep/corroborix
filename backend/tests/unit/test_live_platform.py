@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from platform_demo import control, service, stages  # noqa: E402
 
 NAMES = list(stages.SETTINGS)
-PATHS = {kind: f"/evidence/{kind}" for kind in ("logs", "runs", "changes", "metrics", "config", "dependencies")}
+PATHS = {kind: f"/evidence/{kind}" for kind in ("logs", "runs", "changes", "metrics", "config", "traces", "dependencies")}
 
 
 @dataclass
@@ -90,7 +90,7 @@ def _slowdown_of(monitor: LiveMonitor, component: str) -> dict[str, Any]:
     return dict(_until(found))
 
 
-NOT_FAILING = ("Harmless change", "Slow it down, nothing fails")
+NOT_FAILING = ("Harmless change", "Slow it down, nothing fails", "Stop indexing: slower every run")
 FAULTS = [item for item in control.IDEAS if item[0] not in NOT_FAILING]
 
 
@@ -134,6 +134,20 @@ def test_a_slowdown_is_found_while_every_run_still_succeeds(platform: Platform, 
     assert guilty in finding["root_cause"] and decoy not in finding["root_cause"]
     platform.change("charge-pricing", "db.max_connections", "20")
     _until(lambda: monitor.check() is None and monitor.state["open_case"] is None)
+
+
+def test_a_database_that_slows_down_is_found_before_anything_fails(platform: Platform, tmp_path: Path) -> None:
+    monitor = _monitor(platform, tmp_path, slowdowns=True)
+    _enough_history(platform)
+    decoy = platform.change("charge-pricing", "log.retention_days", "30")
+    guilty = platform.change("charge-pricing", "rates-db.index_new_rows", "false")
+    package = _slowdown_of(monitor, "rates-db")
+    assert not any(run["status"] == "FAILED" for stage in platform.stage.values() for run in stage.runs)
+    finding = package["findings"][0]
+    steps = "\n".join(f"{s['source']}: {s['question']} {s['effect']}" for s in package["investigation"]["steps"])
+    assert finding["component"] == "rates-db" and finding["root_cause_status"] == "IDENTIFIED", f"{finding['root_cause']}\n{steps}\n{finding['ruled_out']}"
+    assert guilty in finding["root_cause"] and decoy not in finding["root_cause"]
+    assert "charge-pricing" in {item["component"] for item in finding["recommendation"]["impact"]["failing_downstream"]}
 
 
 def test_a_slowdown_no_pattern_covers_is_suspected_not_claimed(platform: Platform, tmp_path: Path) -> None:
