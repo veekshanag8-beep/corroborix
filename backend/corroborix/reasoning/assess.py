@@ -20,7 +20,7 @@ from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
 
-from .causal import RANK, Trigger, describe_change, examine_change, same_change
+from .causal import RANK, Trigger, change_label, change_values, describe_change, examine_change, same_change
 from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
                     schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
@@ -700,6 +700,9 @@ def _grade(finding: Finding, chosen: Candidate, usable: list[Observation], indep
     if healthy and not own_runs and chosen.hits:  # a slow run still succeeds, so success does not contradict a metric
         finding.conflicts.append({"statement": f"{len(healthy)} run(s) of {finding.component} are recorded as successful at the same time.",
                                   "evidence": [item.id for item in healthy[:3]]})
+    if trigger and (stale := _still_old(trigger.change, usable)):
+        finding.conflicts.append({"statement": f"The configuration of {trigger.change.component} still shows {stale.text}, the value from before "
+                                  f"{change_label(trigger.change)}. The change may not be in force, or this copy is old.", "evidence": [stale.id]})
     clear = not finding.rivals and not finding.conflicts
     award("no rival or conflicting evidence", 0.05 if clear else 0, 0.05,
           "none found" if clear else f"{len(finding.rivals)} rival change(s), {len(finding.conflicts)} conflict(s)")
@@ -715,6 +718,23 @@ def _grade(finding: Finding, chosen: Candidate, usable: list[Observation], indep
         finding.grade = "MEDIUM"
     elif finding.score > 0:
         finding.grade = "LOW"
+
+
+def _still_old(change: Observation, usable: Sequence[Observation]) -> Observation | None:
+    """A configuration record that disagrees with the change: it shows the old value and nothing shows the new one."""
+
+    parameter, old, new = change_values(change)
+    leaf = re.split(r"[.\[\]]", parameter)[-1].lower()
+    if not leaf or old is None or new is None or str(old).lower() == str(new).lower():
+        return None
+    seen = [item for item in usable if item.kind == "config"
+            and same_component(item.component or str(item.data.get("parameter", "")).split(".")[0], change.component)
+            and re.split(r"[.\[\]]", str(item.data.get("parameter", "")))[-1].lower() == leaf and "value" in item.data
+            and not (item.ts and change.ts and item.ts < change.ts)
+            and not re.search(r"(?i)before|previous|prior|baseline|default|\bold\b", f"{item.source_id} {item.data.get('parameter')}")]
+    if any(str(item.data["value"]).lower() == str(new).lower() for item in seen):
+        return None
+    return next((item for item in seen if str(item.data["value"]).lower() == str(old).lower()), None)
 
 
 def _covers(run: Observation, moment: datetime) -> bool:

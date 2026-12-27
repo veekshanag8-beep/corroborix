@@ -197,6 +197,8 @@ class Parser:
         self.report = SanitizeReport()
         self.items: list[Observation] = []
         self.warnings: list[str] = []
+        self.repeated = 0
+        self._seen: set[tuple[str, str, str]] = set()
 
     # -- output ----------------------------------------------------------------
     def add(self, kind: Kind, record: dict[str, Any], *, ts: datetime | None = None,
@@ -208,6 +210,14 @@ class Parser:
         if kind == "log" and isinstance(record.get("message"), str):
             pairs = re.findall(r"([A-Za-z_][\w.\-]*)=([^\s,;\"']+)", record["message"])
             record = {**{key: value for key, value in pairs if key not in record}, **record}
+        moment = ts if ts is not None else _time_of(record)
+        if kind in ("metric", "run", "change") and moment is not None:
+            # Delivered twice, happened once. Log lines may honestly repeat, and repeated spans are reported with the trace.
+            key = (kind, moment.isoformat(), json.dumps([component, record], sort_keys=True, default=str))
+            if key in self._seen:
+                self.repeated += 1
+                return
+            self._seen.add(key)
         clean = sanitize_value(record, self.report)
         body = sanitize_text(text, SanitizeReport()) if text is not None else _describe(clean)
         flagged = scan_injection(body) or any(
@@ -216,7 +226,7 @@ class Parser:
         name = sanitize_text(component, SanitizeReport()) if component else _component(clean)
         self.items.append(Observation(
             id=f"{self.source_id}#{len(self.items) + 1}", kind=kind, source_id=self.source_id,
-            ts=ts if ts is not None else _time_of(record), component=name,
+            ts=moment, component=name,
             text=body, data=clean, flagged=flagged,
             origin=self._origin(kind, clean, name)))
 

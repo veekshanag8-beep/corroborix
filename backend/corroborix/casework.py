@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,7 @@ from corroborix.intake.parse import kind_hints
 from corroborix.reasoning.assess import Gap
 from corroborix.security import sanitize_text
 
+log = logging.getLogger("corroborix.cases")
 MAX_UPLOAD = min(50 * 1024 * 1024, MAX_TOTAL_BYTES)
 
 
@@ -78,6 +81,7 @@ class CaseService:
         if question:
             kinds = kind_hints(question) or ("log", "metric", "change", "config", "run")
             focus = Gap("reviewer", question, tuple(kinds), None, "reviewer question")
+        began = time.monotonic()
         run = investigate(evidence, planner=self.planner(), budget=budget or self.budget, focus=focus, exclude=exclude, question=question)
         digest = hashlib.sha256("|".join(sorted(f"{s.id}:{s.sha256}" for s in run.sources)).encode()).hexdigest()[:10]
         case_id = case_id or f"{_slug(name.rsplit('.', 1)[0])}-{digest}"
@@ -89,6 +93,8 @@ class CaseService:
             return before  # the same evidence led to the same result, so the package and any decision on it stand
         self.store.add_package(package)
         self._write(package)
+        log.info("package sealed", extra={"event": "package_sealed", "case_id": case_id, "revision": package["revision"], "package_id": package["package_id"],
+                                          "verdict": package["verdict"], "sources": len(run.steps), "seconds": round(time.monotonic() - began, 2)})
         return package
 
     @staticmethod
@@ -120,6 +126,8 @@ class CaseService:
         record = self.store.decide(case_id, revision, decision=decision, username=username, reason=sanitize_text(reason),
                                    package_sha256=package_sha256)
         self._write(package, record)
+        log.info("decision recorded", extra={"event": "decision", "case_id": case_id, "revision": revision, "package_id": package.get("package_id"),
+                                             "decision": decision, "actor": username})
         outcome: dict[str, Any] = {"decision": record, "next_package": None, "next_error": None}
         if decision == "SENT_BACK":
             path = case["input_path"]
