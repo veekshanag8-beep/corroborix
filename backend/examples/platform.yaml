@@ -1,0 +1,22 @@
+# Where Corroborix may look. It sends GET requests to these paths and nothing else.
+# ${NAME:-default} is replaced from the environment.
+name: shipment-platform
+poll_interval_s: 2
+# Consecutive failed runs before an incident is opened.
+failures_to_open: 2
+paths:
+  logs: /evidence/logs
+  runs: /evidence/runs
+  changes: /evidence/changes
+  metrics: /evidence/metrics
+  config: /evidence/config
+  dependencies: /evidence/dependencies
+services:
+  carrier-feed: ${CARRIER_FEED_URL:-http://127.0.0.1:8201}
+  shipment-ingest: ${SHIPMENT_INGEST_URL:-http://127.0.0.1:8202}
+  shipment-transform: ${SHIPMENT_TRANSFORM_URL:-http://127.0.0.1:8203}
+  charge-pricing: ${CHARGE_PRICING_URL:-http://127.0.0.1:8204}
+  revenue-warehouse: ${REVENUE_WAREHOUSE_URL:-http://127.0.0.1:8205}
+  ops-dashboard: ${OPS_DASHBOARD_URL:-http://127.0.0.1:8206}
+# Optional second route to the metrics. Not an independent witness: it relays the same processes.
+prometheus: ${PROMETHEUS_URL:-}

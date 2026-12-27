@@ -1,0 +1,70 @@
+# Failure domain playbook. Patterns match evidence text, never incident ids or service names.
+domain: infrastructure_config
+title: Infrastructure or configuration change
+mechanisms:
+  - id: connection_pool_exhaustion
+    title: ran out of database connections
+    evidence:
+      - (?:connection )?pool\b.{0,60}\b(?:exhaust|full|timed? ?out|waiters?|no (?:free|available))
+      - (?:too many|remaining) (?:clients|connections)|connection_pool_exhausted|QueuePool limit
+      - (?:connection acquisition|acquir\w+ (?:a )?connection|connection checkout|checkout)\b.{0,40}\b(?:timed? ?out|slow|fail)
+      - no connection (?:became )?available|waiting for a connection
+    saturation: {name: 'pool|connections?', threshold: 0.85}
+    triggers: {terms: ['max_?conn|pool|connections?\b'], relation: capacity, resource: 'pool|conn'}
+    remedy: revert_parameter
+    metric_after: connection pool utilisation
+    checks:
+      - Compare connections in use with the configured limit, per instance.
+      - List configuration changes to pool size, instance count and database limits.
+    if_unresolved: Requests keep queueing for a connection and time out.
+  - id: memory_exhaustion
+    title: ran out of memory
+    evidence:
+      - '\bOOM|out of memory|OutOfMemory|MemoryError|exit code 137|memory limit exceeded|heap space'
+      - 'container killed.{0,40}memory|evicted.{0,30}memory|Resources exceeded during query execution'
+    saturation: {name: 'mem|heap|rss', threshold: 0.92}
+    triggers: {terms: ['mem|heap|xmx|executor|worker.?type|machine.?type|resources?\b|batch.?size'], relation: capacity, resource: 'mem|heap|rss|working.?set'}
+    remedy: revert_parameter
+    metric_after: memory utilisation
+    checks:
+      - Compare peak memory with the configured limit before and after the first failure.
+      - Check whether input volume or batch size grew.
+    if_unresolved: Workers are killed again whenever the same volume is processed.
+  - id: storage_exhaustion
+    title: ran out of storage
+    evidence: ['no space left on device|disk (?:is )?full|ENOSPC|disk quota exceeded|storage (?:quota|limit) (?:reached|exceeded)']
+    saturation: {name: 'disk|storage|volume.?us|inode', threshold: 0.95}
+    triggers: {terms: ['disk|storage|volume|retention|ttl|log.?level|cleanup'], relation: capacity, resource: 'disk|storage|volume'}
+    remedy: revert_parameter
+    metric_after: storage utilisation
+    checks: ["Find what grew: data, logs or temporary files.", Check retention and cleanup jobs.]
+    if_unresolved: Writes keep failing and buffered data may be lost.
+  - id: compute_saturation
+    title: did not have enough compute capacity
+    evidence: ['cpu throttl|throttled for|(?:thread|worker|executor|slot)s? (?:pool )?(?:exhaust|saturat|starv)|no (?:free|available) (?:slots?|workers?|executors?)|all \d+ workers? (?:busy|in use)']
+    saturation: {name: 'cpu|slot|worker|thread|concurren', threshold: 0.95}
+    triggers: {terms: ['cpu|replica|worker|slot|thread|concurren|parallel|autoscal|max.?instances|machine.?type'], relation: capacity, resource: 'cpu|slot|worker|thread|concurren|replica'}
+    remedy: revert_parameter
+    metric_after: compute utilisation
+    checks: [Compare requested work with available workers over time., Check scaling limits and recent resizing.]
+    if_unresolved: Work queues up and downstream data arrives late.
+  - id: timeout_misconfigured
+    title: gave up before normal work could finish
+    evidence: ['(?:timed? ?out|deadline|timeout)\b.{0,30}\b(?:after|of|exceeded|=)\s*[\d.]+ ?(?:ms|s|sec|m)|deadline exceeded|DEADLINE_EXCEEDED|timeout_ms=\d+']
+    specificity: 1
+    triggers: {terms: ['time_?out|deadline|ttl'], relation: duration, resource: 'latency|duration|elapsed|time', required: true}
+    remedy: revert_parameter
+    metric_after: operation duration against the timeout
+    checks: [Compare normal operation duration with the configured timeout.]
+    if_unresolved: Healthy operations keep being cancelled.
+  - id: wrong_configuration_value
+    title: was given a configuration value it could not use
+    evidence:
+      - '(?:invalid|unknown|unrecogni[sz]ed|unsupported|missing|bad) (?:config\w*|setting|parameter|option|environment variable|env var|property|value for)'
+      - '(?:config\w*|environment variable|setting|property) .{0,50}(?:not set|is missing|not found|invalid|undefined)|failed to (?:load|parse) config'
+      - '(?:bucket|topic|queue|path|directory|endpoint|table|dataset|secret|host) .{0,80}(?:does not exist|not found|no such)|NoSuchBucket|FileNotFoundError'
+    triggers: {terms: ['.'], relation: identifier, kinds: [config, parameter, env, setting, infra, terraform, feature, flag, path, endpoint, variable]}
+    remedy: revert_parameter
+    metric_after: successful starts and runs
+    checks: [Compare the running configuration with the last version that worked.]
+    if_unresolved: The component keeps failing at the same step.

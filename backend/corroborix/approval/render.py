@@ -1,0 +1,186 @@
+"""Human-readable form of an approval package."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def _cite(items: list[str] | None, limit: int = 5) -> str:
+    if not items:
+        return ""
+    shown = ", ".join(f"`{item}`" for item in items[:limit])
+    return f" ({shown}{f' and {len(items) - limit} more' if len(items) > limit else ''})"
+
+
+def _clean(text: Any) -> str:
+    """Evidence text is untrusted: keep it on one line and inert in Markdown."""
+
+    out = str(text).replace("\n", " ").replace("\r", " ")
+    for char in "\\`*_[]<>|#":
+        out = out.replace(char, "\\" + char)
+    return out
+
+
+def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = None) -> str:
+    lines: list[str] = []
+    add = lines.append
+    add(f"# Approval package: {_clean(package['case_id'])}, revision {package['revision']}\n")
+    add(f"**Verdict:** {package['verdict'].replace('_', ' ').lower()}  ")
+    first = package["findings"][0] if package["findings"] else None
+    if first:
+        add(f"**Confidence:** {first['confidence']['grade']} ({first['confidence']['score']:.2f})  ")
+        add(f"**Severity:** {first['severity']} ({_clean('; '.join(first['severity_reasons']))})  ")
+        add(f"**Failure domain:** {_clean(first['failure_domain_title'])}  ")
+    state = f"{decision['decision']} by {_clean(decision['reviewer'])} at {decision['decided_at']}: {_clean(decision['reason'])}" if decision else "PENDING"
+    add(f"**Decision:** {state}\n")
+    add(f"{_clean(package['summary'])}\n")
+    if package.get("reviewer_question"):
+        note = package["reviewer_question"]
+        add("## Your question\n")
+        add(f"> {_clean(note['question'])}\n")
+        add(f"{_clean(note['answer'])}\n")
+        for item in note["records"][:5]:
+            add(f"- {_clean(item['text'])}{_cite(item['evidence'])}")
+        add("")
+    for number, finding in enumerate(package["findings"], 1):
+        if len(package["findings"]) > 1:
+            add(f"# Incident {number}: {_clean(finding['component'])}\n")
+        add("## Causal chain\n")
+        for index, link in enumerate(finding["causal_chain"], 1):
+            when = f"{link['at']}: " if link["at"] else ""
+            add(f"{index}. **{link['role'].capitalize()}.** {when}{_clean(link['statement'])}{_cite(link['evidence'])}")
+        add("")
+        if finding["cause_checks"]:
+            add("## Is this really the cause?\n")
+            add("| Check | Result | Why |\n|---|---|---|")
+            for check in finding["cause_checks"]:
+                add(f"| {check['name']} | {check['result']} | {_clean(check['explanation'])} |")
+            add("")
+        if finding["competing_causes"]:
+            add("## Causes that remain possible\n")
+            for item in finding["competing_causes"]:
+                add(f"- {_clean(item['change'])}{_cite(item['evidence'])}")
+            add("")
+        if finding["ruled_out"]:
+            add("## Changes ruled out\n")
+            for item in finding["ruled_out"][:6]:
+                add(f"- {_clean(item['change'])}: {_clean(item['reason'])}{_cite(item['evidence'])}")
+            add("")
+        if finding["contradicting_evidence"]:
+            add("## Evidence against this\n")
+            for item in finding["contradicting_evidence"]:
+                add(f"- {_clean(item['statement'])}{_cite(item['evidence'])}")
+            add("")
+        _recommendation(add, finding["recommendation"])
+        add("## How the confidence was scored\n")
+        add("| Criterion | Points | Reason |\n|---|---|---|")
+        for row in finding["confidence"]["rubric"]:
+            add(f"| {row['criterion']} | {row['earned']:.2f} of {row['possible']:.2f} | {_clean(row['reason'])} |")
+        add(f"\n{finding['confidence']['note']}\n")
+    if not package["findings"]:
+        add("## Why\n")
+        for reason in package["verdict_reasons"]:
+            add(f"- {_clean(reason)}")
+        add(f"\nEvidence:{_cite(package['verdict_evidence'])}\n" if package["verdict_evidence"] else "")
+    tested = package["stability"]
+    add("## What the answer depends on\n")
+    if tested.get("tested"):
+        add("Each origin was removed in turn and the diagnosis repeated.\n")
+        add("| Without | Result | Detail |\n|---|---|---|")
+        for item in tested["removals"]:
+            add(f"| {_clean(item['origin'])} | {item['effect'].lower()} | {_clean(item['detail'])} |")
+        add("")
+    else:
+        add(f"{tested.get('reason', 'Not tested.')}\n")
+    if package["missing_evidence"]:
+        add("## Missing evidence\n")
+        lines.extend(f"- {_clean(item)}" for item in package["missing_evidence"])
+        add("")
+    unusable = [item for item in package["sources"] if item["status"] in ("missing", "unreadable", "unsupported", "empty")]
+    if unusable:
+        add("## Sources that could not be used\n")
+        lines.extend(f"- `{_clean(item['locator'])}`: {item['status']}. {_clean(item['detail'])}" for item in unusable)
+        add("")
+    if package["untrusted_instructions"]:
+        add("## Instructions found in the evidence\n")
+        add("These records try to direct the reader. They were kept as data, not followed, and not used as support.\n")
+        lines.extend(f"- {_clean(item['text'])}{_cite(item['evidence'])}" for item in package["untrusted_instructions"])
+        add("")
+    if package["precedents"]:
+        add("## Similar past notes (context only)\n")
+        lines.extend(f"- {_clean(item['text'])}{_cite(item['evidence'])}" for item in package["precedents"])
+        add("")
+    add("## Investigation steps\n")
+    for step in package["investigation"]["steps"]:
+        add(f"{step['step']}. Read `{_clean(step['source'])}`. {_clean(step['question'])} {_clean(step['found'])} {_clean(step['effect'])}")
+    add(f"\n{package['investigation']['stopped_because']}\n")
+    add("## Record\n")
+    masked = ", ".join(f"{count} {name}" for name, count in sorted(package["masking"]["by_class"].items())) or "none found"
+    add(f"- Masked values: {masked}")
+    model = package["investigation"]["model_usage"]
+    add(f"- Model used: {model.get('model') or 'none'} ({model.get('calls', 0)} calls, "
+        f"{model.get('input_tokens', 0) + model.get('output_tokens', 0)} tokens)")
+    add(f"- Package SHA-256: `{package['package_sha256']}`")
+    add("- Nothing was executed. Corroborix has no means of changing the investigated system.")
+    return "\n".join(lines) + "\n"
+
+
+def _recommendation(add: Any, item: dict[str, Any]) -> None:
+    add("## Recommendation\n")
+    if item["kind"] == "READ_ONLY_CHECKS":
+        add(f"No change is recommended. {_clean(item['reason'])}\n")
+        for index, check in enumerate(item["checks"], 1):
+            add(f"{index}. {_clean(check)}")
+        add("")
+    else:
+        action = item["action"]
+        add(f"**{_clean(action['summary'])}**{_cite(action['evidence'])}\n")
+        if action["parameter"]:
+            add(f"- Setting: {_clean(action['parameter'])} on {_clean(action['component'])}")
+        if action["current_value"] is not None:
+            add(f"- Now: {_clean(action['current_value'])}")
+        if action["proposed_value"] is not None:
+            add(f"- Proposed: {_clean(action['proposed_value'])}")
+        add(f"- Basis: {_clean(action['value_source'])}\n")
+        for index, step in enumerate(action["steps"], 1):
+            add(f"{index}. {_clean(step)}")
+        if action["open_decisions"]:
+            add("\nYou need to decide:\n")
+            for decision in action["open_decisions"]:
+                add(f"- {_clean(decision)}")
+        add("")
+    risk, impact = item["risk"], item["impact"]
+    add(f"### Risk: {risk['level'].lower()}\n")
+    for factor in risk["factors"]:
+        add(f"- {factor['factor'].capitalize()}, {factor['level'].lower()}: {_clean(factor['reason'])}{_cite(factor['evidence'], 3)}")
+    add("\n### Impact\n")
+    add(f"- If applied: {_clean(impact['if_applied'])}")
+    add(f"- If not: {_clean(impact['if_not_applied'])}")
+    add(f"- Components downstream: {impact['blast_radius']}" if impact["dependency_map"] == "available"
+        else "- Components downstream: unknown. The evidence has no dependency map.")
+    for entry in impact["failing_downstream"]:
+        add(f"- Already failing: {_clean(entry['component'])}{_cite(entry['evidence'], 3)}")
+    for entry in impact["at_risk_downstream"][:8]:
+        add(f"- At risk: {_clean(' to '.join(entry['path']))}{_cite(entry['evidence'], 3)}")
+    add("")
+    if item["validation"]:
+        check = item["validation"]
+        add("### Validation\n")
+        add("Before:\n")
+        for text in check["before"]:
+            add(f"- {_clean(text)}")
+        add("\nAfter:\n")
+        add("| Measure | Expect | Pass if | Basis |\n|---|---|---|---|")
+        for row in check["after"]:
+            add(f"| {_clean(row['measure'])} | {_clean(row['expect'])} | {_clean(row['pass_if'])} | {_clean(row['source'])} |")
+        add(f"\nWatch for {check['watch_for']}. {check['watch_source']}\n")
+    if item["rollback"]:
+        back = item["rollback"]
+        add("### Rollback\n")
+        add("Roll back if any of these happens:\n")
+        for text in back["when"]:
+            add(f"- {_clean(text)}")
+        add("")
+        for index, step in enumerate(back["steps"], 1):
+            add(f"{index}. {_clean(step)}")
+        add(f"\nThen check: {_clean(back['verify'])}\n")

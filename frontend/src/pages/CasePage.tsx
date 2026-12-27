@@ -1,0 +1,228 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { DATA_MODE } from '../services/api';
+import { review, type CaseView, type Check, type Finding, type OtherCause, type Package } from '../services/api/review';
+import { usePoll } from '../hooks/usePoll';
+import { Card, CONTROL_CLS } from '../components/common/Card';
+import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
+import { ConfidenceBadge } from '../components/common/Badges';
+import { Cite, ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
+import { DecisionPanel } from '../components/cases/DecisionPanel';
+import { ImpactGraph } from '../components/cases/ImpactGraph';
+import { cx, fmtDateTime } from '../utils/format';
+
+const ROLE = { trigger: ['Trigger', 'bg-accent'], mechanism: ['Mechanism', 'bg-danger'], symptom: ['Symptom', 'bg-warn'], impact: ['Impact', 'bg-info'] } as const;
+const CHECK: Record<string, string> = { order: 'Did it come first?', place: 'Is it in the right place?', compatibility: 'Can it cause this kind of failure?', counterfactual: 'Would it have failed anyway?' };
+const RESULT: Record<Check['result'], [string, string]> = { PASS: ['Passed', 'text-ok'], SUPPORTED: ['Supported', 'text-info'], UNKNOWN: ['Unknown', 'text-warn'], FAIL: ['Failed', 'text-danger'] };
+const TITLE: Record<string, string> = {
+  IDENTIFIED: 'Root cause', SUSPECTED: 'Suspected cause, not proved', AMBIGUOUS: 'Several causes fit', MECHANISM_ONLY: 'What failed. The cause is not established', UNDETERMINED: 'The cause is not established',
+};
+const show = (v: unknown) => (v === undefined || v === null ? 'not recorded' : String(v));
+
+export function CasePage() {
+  const { caseId = '' } = useParams();
+  const [query, setQuery] = useSearchParams();
+  const revision = Number(query.get('revision')) || undefined;
+  const view = usePoll(() => review.one(caseId, revision), `${caseId}:${revision}`, 0);
+  const list = usePoll(review.cases, 'token', 0);
+  if (DATA_MODE === 'mock') return <EmptyState title="Cases need the backend" description="Mock mode has no case records." />;
+  if (view.error) return <ErrorState error={view.error} what="this case" />;
+  if (!view.data) return <LoadingState label="Loading the case…" />;
+  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => setQuery({ revision: String(r) })} />;
+}
+
+function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequired: boolean; reload: () => void; pick: (r: number) => void }) {
+  const pkg = view.package;
+  const [index, setIndex] = useState(0);
+  const [record, setRecord] = useState<string | null>(null);
+  const finding = pkg.findings[index] as Finding | undefined;
+  const confirmed = pkg.verdict === 'CONFIRMED_INCIDENT';
+  return (
+    <>
+      <Link to="/cases" className="text-[13px] text-muted hover:text-fg">All cases</Link>
+      <header className="mb-6 mt-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <VerdictBadge value={pkg.verdict} />
+          {confirmed && finding && <ConfidenceBadge grade={finding.confidence.grade} />}
+          <ModeBadge mode={pkg.input.mode} />
+          <StateBadge value={view.state} />
+          {view.latest_revision > 1 && (
+            <select aria-label="Revision" className={CONTROL_CLS} value={pkg.revision} onChange={(e) => pick(Number(e.target.value))}>
+              {Array.from({ length: view.latest_revision }, (_, i) => <option key={i} value={i + 1}>Revision {i + 1}</option>)}
+            </select>
+          )}
+          <a href={review.reportUrl(pkg)} target="_blank" rel="noreferrer" className="ml-auto text-[13px] text-accent hover:underline">Open the full report</a>
+        </div>
+        <h1 className="ui-page-title mt-3 break-words">{finding ? finding.component : pkg.input.name}</h1>
+        <p className="mt-1 text-[13px] text-muted">{[finding?.severity, finding?.failure_domain_title, fmtDateTime(pkg.created_at)].filter(Boolean).join(', ')}</p>
+        {pkg.findings.length > 1 && (
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Incidents in this case">
+            {pkg.findings.map((f, i) => <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cx('rounded-md px-3 py-1 text-[13px] ring-1', i === index ? 'bg-raised text-fg ring-accent' : 'text-muted ring-line')}>{f.component}</button>)}
+          </div>
+        )}
+      </header>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          {pkg.reviewer_question && (
+            <Card title="Answer to the reviewer">
+              <p className="text-[13px] text-muted">{pkg.reviewer_question.question}</p>
+              <p className="mt-2 text-sm leading-relaxed">{pkg.reviewer_question.answer}</p>
+              {pkg.reviewer_question.sources_withdrawn.length > 0 && <p className="mt-2 text-xs text-faint">Left out: {pkg.reviewer_question.sources_withdrawn.join(', ')}</p>}
+            </Card>
+          )}
+          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : <Card title="Verdict"><p className="text-sm leading-relaxed">{pkg.summary}</p></Card>}
+          <Investigation pkg={pkg} />
+        </div>
+        <aside className="min-w-0 space-y-5">
+          <DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} />
+          {finding && confirmed && <Confidence pkg={pkg} finding={finding} />}
+          {pkg.missing_evidence.length > 0 && <Card title="Missing evidence"><List items={pkg.missing_evidence} /></Card>}
+          {pkg.untrusted_instructions.length > 0 && (
+            <Card title="Instructions found in the evidence">
+              <p className="mb-2 text-[13px] text-muted">Kept as data, not followed, and not used as support.</p>
+              {pkg.untrusted_instructions.map((u, i) => <p key={i} className="mb-2 break-words border-l-2 border-warn pl-2 font-mono text-xs text-muted">{u.text}</p>)}
+            </Card>
+          )}
+          {Object.keys(pkg.masking.by_class).length > 0 && <Card title="Masked before analysis"><p className="text-[13px] text-muted">{Object.entries(pkg.masking.by_class).map(([k, n]) => `${k.replace(/_/g, ' ')}: ${n}`).join(', ')}</p></Card>}
+        </aside>
+      </div>
+      {record && <Evidence pkg={pkg} id={record} close={() => setRecord(null)} />}
+    </>
+  );
+}
+
+const List = ({ items }: { items: ReactNode[] }) => <ul className="list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-muted">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
+const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 mt-4 text-[13px] font-medium">{children}</h3>;
+
+function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; open: (id: string) => void }) {
+  const r = finding.recommendation;
+  const others: [string, OtherCause[]][] = [['Fits equally well', finding.competing_causes], ['Ruled out', finding.ruled_out]];
+  return (
+    <>
+      <Card title={TITLE[finding.root_cause_status] ?? 'Finding'}>
+        <p className="break-words text-[15px] leading-relaxed">{finding.root_cause}</p>
+        {finding.contradicting_evidence.map((c, i) => <div key={i} className="mt-3 text-[13px] text-warn">{c.statement}<Cite ids={c.evidence} onOpen={open} /></div>)}
+      </Card>
+      <Card title="Causal chain">
+        <ol className="space-y-4">
+          {finding.causal_chain.map((link, i) => (
+            <li key={i} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3">
+              <div><span className="flex items-center gap-1.5 text-[13px] font-medium"><span className={cx('h-2 w-2 rounded-full', ROLE[link.role][1])} aria-hidden />{ROLE[link.role][0]}</span><span className="ui-ts text-[11px] text-faint">{link.at?.slice(11, 19)}</span></div>
+              <div className="min-w-0 break-words text-[13.5px] leading-relaxed">{link.statement}<Cite ids={link.evidence} onOpen={open} /></div>
+            </li>
+          ))}
+        </ol>
+      </Card>
+      {finding.cause_checks.length > 0 && (
+        <Card title="Tests of the cause">
+          <dl className="space-y-3">
+            {finding.cause_checks.map((c) => (
+              <div key={c.name} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 text-[13px]">
+                <dt className={RESULT[c.result][1]}>{RESULT[c.result][0]}</dt>
+                <dd className="min-w-0 break-words"><span className="font-medium">{CHECK[c.name] ?? c.name}</span> <span className="text-muted">{c.explanation}</span></dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
+      <Card title="Impact"><ImpactGraph pkg={pkg} finding={finding} /></Card>
+      <Card title="Recommendation" actions={<span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span>}>
+        {r.action ? (
+          <>
+            <p className="break-words text-[15px]">{r.action.summary}</p>
+            {r.action.parameter && (
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                {[['Now', r.action.current_value], ['Proposed', r.action.proposed_value]].map(([k, v]) => <div key={String(k)} className="min-w-0 rounded-md bg-raised px-3 py-2"><dt className="text-xs text-faint">{String(k)}</dt><dd className="break-words font-mono text-sm">{show(v)}</dd></div>)}
+              </dl>
+            )}
+            <p className="mt-2 text-xs text-faint">{r.action.value_source}</p>
+            <Sub>Steps for the engineer</Sub><List items={r.action.steps} />
+          </>
+        ) : (
+          <><p className="text-sm">No change is recommended. {r.reason}</p>{r.checks && <><Sub>Safe checks to run next</Sub><List items={r.checks} /></>}</>
+        )}
+        <Sub>If you act</Sub><p className="text-[13px] text-muted">{r.impact.if_applied}</p>
+        <Sub>If you do not</Sub><p className="text-[13px] text-muted">{r.impact.if_not_applied}</p>
+        {r.validation && (
+          <>
+            <Sub>How to check it worked</Sub>
+            <List items={r.validation.after.map((a) => <>{a.measure}: {a.pass_if}</>)} />
+            <p className="mt-1 text-xs text-faint">Watch for {r.validation.watch_for}</p>
+          </>
+        )}
+        {r.rollback && <><Sub>Roll back when</Sub><List items={r.rollback.when} /><Sub>How to roll back</Sub><List items={r.rollback.steps} /></>}
+        {r.risk.factors && <details className="mt-4 text-[13px]"><summary className="cursor-pointer text-muted">Why the risk is {r.risk.level.toLowerCase()}</summary><div className="mt-2"><List items={r.risk.factors.map((f) => <>{f.factor}: {f.level.toLowerCase()}. {f.reason}</>)} /></div></details>}
+      </Card>
+      {others.some(([, items]) => items.length) && (
+        <Card title="Other changes considered">
+          {others.map(([title, items]) => items.length > 0 && (
+            <div key={title} className="mb-3 last:mb-0">
+              <h3 className="mb-1.5 text-[13px] font-medium">{title}</h3>
+              <ul className="space-y-2 text-[13px]">{items.slice(0, 8).map((o, i) => <li key={i} className="break-words">{o.change}<span className="block text-muted">{o.reason}</span></li>)}</ul>
+            </div>
+          ))}
+        </Card>
+      )}
+    </>
+  );
+}
+
+function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
+  const { grade, score, rubric, note } = finding.confidence;
+  const origins = [...new Set(Object.values(finding.origins).flat())];
+  return (
+    <Card title={`Confidence: ${grade.toLowerCase()}`} actions={<span className="font-mono text-[13px]">{score.toFixed(2)}</span>}>
+      <ul className="space-y-1.5 text-[13px]">
+        {rubric.map((p) => <li key={p.criterion} title={p.reason} className="flex justify-between gap-3"><span className={p.earned ? '' : 'text-faint'}>{p.criterion}</span><span className={cx('font-mono text-xs', p.earned < p.possible ? 'text-warn' : 'text-muted')}>{p.earned} / {p.possible}</span></li>)}
+      </ul>
+      <p className="mt-3 text-[13px] text-muted">{origins.length === 1 ? `Every key record comes from one origin, ${origins[0]}. Repeats of it do not raise the grade.` : `Supported by ${origins.length} separate origins: ${origins.join(', ')}.`}</p>
+      {finding === pkg.findings[0] && pkg.stability.load_bearing.length > 0 && <p className="mt-2 text-[13px] text-muted">The diagnosis changes if {pkg.stability.load_bearing.join(' or ')} is wrong.</p>}
+      <p className="mt-2 text-xs text-faint">{note}</p>
+    </Card>
+  );
+}
+
+function Investigation({ pkg }: { pkg: Package }) {
+  const run = pkg.investigation;
+  const unusable = pkg.sources.filter((s) => !['read', 'unread'].includes(s.status));
+  return (
+    <Card title="Investigation" subtitle={`${run.reads_used} of ${run.sources_available} sources read. ${run.model_usage.calls ? `${run.model_usage.calls} model calls.` : 'No AI model used.'}`}>
+      <ol className="space-y-4">
+        {run.steps.map((s) => (
+          <li key={s.step} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2 text-[13px]">
+            <span className="font-mono text-faint">{s.step}</span>
+            <div className="min-w-0 break-words">
+              <p className="font-medium">{s.question}</p>
+              <p className="text-muted">Read <span className="font-mono text-xs text-info">{s.source}</span>. {s.why}</p>
+              <p className="text-muted">{s.found} <span className="text-fg">{s.effect}</span></p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 text-[13px] text-muted">{run.stopped_because}</p>
+      {unusable.length > 0 && <><Sub>Could not be used</Sub><List items={unusable.map((s) => `${s.source_id}: ${s.status}. ${s.detail}`)} /></>}
+    </Card>
+  );
+}
+
+function Evidence({ pkg, id, close }: { pkg: Package; id: string; close: () => void }) {
+  const item = pkg.evidence.find((e) => e.id === id);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [close]);
+  return (
+    <div role="dialog" aria-label="Evidence record" className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-2xl rounded-lg border border-line-strong bg-raised p-4 shadow-2xl">
+      <div className="flex items-start justify-between gap-3"><h2 className="break-all font-mono text-[13px] text-info">{id}</h2><button type="button" autoFocus onClick={close} className="text-[13px] text-muted hover:text-fg">Close</button></div>
+      {item ? (
+        <>
+          <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">{item.text}</p>
+          <p className="mt-3 text-xs text-muted">{[item.kind, item.component, item.at && fmtDateTime(item.at), `recorded by ${item.origin}`].filter(Boolean).join(', ')}</p>
+          <p className="mt-1 break-all font-mono text-[11px] text-faint">Source SHA-256 {item.source_sha256}</p>
+        </>
+      ) : <p className="mt-2 text-sm text-muted">This record is not in the package.</p>}
+    </div>
+  );
+}

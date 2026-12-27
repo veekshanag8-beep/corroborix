@@ -1,0 +1,36 @@
+domain: auth_connectivity
+title: Authentication, permissions or connectivity
+mechanisms:
+  - id: permission_denied
+    title: lost a permission it needs
+    evidence:
+      - 'permission.?denied|PERMISSION_DENIED|access ?denied|AccessDenied|not authori[sz]ed to|forbidden|(?<![\w-])403(?![\w-])|does not have .{0,80}(?:permission|access|role)|insufficient (?:privileges?|permissions?|scopes?)|lacks? .{0,60}(?:permission|privilege|role)'
+    specificity: 3
+    triggers: {terms: ['iam|role|permission|grant|revok|polic|acl|binding|privileg|scope|service.?account|access'], relation: identifier}
+    remedy: restore_grant
+    metric_after: permission-denied errors
+    checks: ["Compare the identity's current roles with those at the last successful run.", Check access audit logs for removals.]
+    if_unresolved: Every operation needing this permission keeps failing.
+  - id: credential_invalid
+    title: used a credential that no longer works
+    evidence:
+      - '(?:token|credential|certificate|cert|key|secret|password|login|session)s?\b.{0,50}\b(?:expired|revoked|invalid|disabled|rejected|has been rotated)|(?:expired|revoked|invalid) (?:token|credential|certificate|cert|key|api key|secret|password|grant)'
+      - 'invalid_grant|UNAUTHENTICATED|(?<![\w-])401(?![\w-])|authentication failed|unauthori[sz]ed|x509'
+    specificity: 3
+    self_rooted: The evidence states that the credential itself expired or was rejected.
+    self_when: 'expired|expir(?:y|es)|revoked|x509|not after'
+    triggers: {terms: ['rotat|secret|credential|key|token|cert|password|auth'], relation: identifier}
+    remedy: renew_credential
+    metric_after: authentication failures
+    checks: ["Check the credential's expiry and last rotation time.", Confirm which secret version the component reads.]
+    if_unresolved: The component stays locked out of the service it calls.
+  - id: network_unreachable
+    title: could not reach a service over the network
+    evidence:
+      - 'connection refused|ECONNREFUSED|no route to host|network is unreachable|host unreachable|name or service not known|(?:dns|name) resolution|NXDOMAIN|getaddrinfo|could not resolve|firewall|connection reset by peer|ssl handshake|tls handshake|connect(?:ion)? timed? ?out'
+    specificity: 2
+    triggers: {terms: ['firewall|vpc|network|subnet|route|dns|proxy|ingress|egress|port|host|endpoint|peering|allow.?list|security.?group'], relation: identifier}
+    remedy: revert_change
+    metric_after: connection failures
+    checks: [Test name resolution and the port from the same network., Review firewall and routing changes.]
+    if_unresolved: Calls to the unreachable service keep failing.

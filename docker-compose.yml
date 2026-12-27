@@ -1,0 +1,122 @@
+# Start everything:  docker compose up --build
+#   Corroborix        http://localhost:8000
+#   Platform control  http://localhost:8200
+#   Prometheus        http://localhost:9090
+# After the first build nothing here needs the internet.
+name: corroborix
+
+x-stage: &stage
+  image: corroborix-platform:2.0.0
+  build: {context: ., dockerfile: platform_demo/Dockerfile}
+  networks: [observed, control]
+  environment:
+    PLATFORM_CONTROL_TOKEN: ${PLATFORM_CONTROL_TOKEN:-local-demo}
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
+    interval: 5s
+    timeout: 3s
+    start_period: 10s
+    retries: 6
+
+services:
+  corroborix:
+    image: corroborix:2.0.0
+    build: .
+    ports: ["127.0.0.1:${CORROBORIX_PORT:-8000}:8000"]
+    # Not on the control network, and holds no control token.
+    networks: [observed]
+    environment:
+      CORROBORIX_LIVE_SOURCES: /app/examples/platform.yaml
+      CORROBORIX_REVIEW_TOKEN: ${CORROBORIX_REVIEW_TOKEN:-}
+      CORROBORIX_PLANNER: ${CORROBORIX_PLANNER:-rules}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CARRIER_FEED_URL: http://carrier-feed:8000
+      SHIPMENT_INGEST_URL: http://shipment-ingest:8000
+      SHIPMENT_TRANSFORM_URL: http://shipment-transform:8000
+      CHARGE_PRICING_URL: http://charge-pricing:8000
+      REVENUE_WAREHOUSE_URL: http://revenue-warehouse:8000
+      OPS_DASHBOARD_URL: http://ops-dashboard:8000
+      PROMETHEUS_URL: http://prometheus:9090
+    volumes: ["cases:/data"]
+    tmpfs: [/tmp]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    depends_on:
+      ops-dashboard: {condition: service_healthy}
+      prometheus: {condition: service_healthy}
+
+  carrier-feed:
+    <<: *stage
+    command: [platform_demo.service, carrier-feed, --host, 0.0.0.0, --port, "8000", --data, /tmp]
+    tmpfs: [/tmp]
+  shipment-ingest:
+    <<: *stage
+    command: [platform_demo.service, shipment-ingest, --host, 0.0.0.0, --port, "8000", --data, /tmp, --upstream, "http://carrier-feed:8000"]
+    tmpfs: [/tmp]
+    depends_on: {carrier-feed: {condition: service_healthy}}
+  shipment-transform:
+    <<: *stage
+    command: [platform_demo.service, shipment-transform, --host, 0.0.0.0, --port, "8000", --data, /tmp, --upstream, "http://shipment-ingest:8000"]
+    tmpfs: [/tmp]
+    depends_on: {shipment-ingest: {condition: service_healthy}}
+  charge-pricing:
+    <<: *stage
+    command: [platform_demo.service, charge-pricing, --host, 0.0.0.0, --port, "8000", --data, /tmp, --upstream, "http://shipment-transform:8000"]
+    tmpfs: [/tmp]
+    depends_on: {shipment-transform: {condition: service_healthy}}
+  revenue-warehouse:
+    <<: *stage
+    command: [platform_demo.service, revenue-warehouse, --host, 0.0.0.0, --port, "8000", --data, /data, --upstream, "http://charge-pricing:8000"]
+    volumes: ["warehouse:/data"]
+    tmpfs: [/tmp]
+    depends_on: {charge-pricing: {condition: service_healthy}}
+  ops-dashboard:
+    <<: *stage
+    command: [platform_demo.service, ops-dashboard, --host, 0.0.0.0, --port, "8000", --data, /tmp, --upstream, "http://revenue-warehouse:8000"]
+    tmpfs: [/tmp]
+    depends_on: {revenue-warehouse: {condition: service_healthy}}
+
+  platform-control:
+    <<: *stage
+    networks: [control]
+    ports: ["127.0.0.1:${CONTROL_PORT:-8200}:8000"]
+    command:
+      - platform_demo.control
+      - --host=0.0.0.0
+      - --port=8000
+      - --stage=carrier-feed=http://carrier-feed:8000
+      - --stage=shipment-ingest=http://shipment-ingest:8000
+      - --stage=shipment-transform=http://shipment-transform:8000
+      - --stage=charge-pricing=http://charge-pricing:8000
+      - --stage=revenue-warehouse=http://revenue-warehouse:8000
+      - --stage=ops-dashboard=http://ops-dashboard:8000
+    tmpfs: [/tmp]
+    depends_on: {ops-dashboard: {condition: service_healthy}}
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    networks: [observed]
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  observed:
+  control:
+volumes:
+  cases:
+  warehouse:
+  prometheus:

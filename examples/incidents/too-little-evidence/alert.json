@@ -1,0 +1,8 @@
+{
+ "alert": {
+  "name": "numbers_off",
+  "component": "depot_worker",
+  "timestamp": "2027-03-04T13:09:00Z",
+  "severity": "high"
+ }
+}

@@ -1,0 +1,2 @@
+{"timestamp": "2027-03-04T13:07:00Z", "level": "ERROR", "service": "depot_worker", "message": "permission denied: missing role on dataset yard_mart"}
+{"timestamp": "2027-03-04T13:06:00Z", "level": "ERROR", "service": "invoice_ingest", "message": "NullPointerException in build_label"}

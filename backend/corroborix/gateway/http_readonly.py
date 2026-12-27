@@ -32,7 +32,7 @@ from .gateway import (
     ReadOnlyGateway,
 )
 
-USER_AGENT = "corroborix-readonly-gateway/0.0.1"
+USER_AGENT = "corroborix-readonly-gateway/2.0"
 # The only gateway operation this adapter can serve with an HTTP GET.
 HTTP_OPERATIONS = frozenset({"read_text"})
 

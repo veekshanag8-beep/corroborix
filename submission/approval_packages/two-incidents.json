@@ -1,0 +1,1018 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "two-incidents-67fb568fa7",
+ "revision": 1,
+ "created_at": "2026-12-27T05:43:26Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "two-incidents",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 2 log record(s), 2 run record(s)."
+ ],
+ "verdict_evidence": [
+  "logs/all.jsonl#1",
+  "logs/all.jsonl#2",
+  "runs.json#2",
+  "runs.json#4"
+ ],
+ "summary": "CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "at": "2027-03-04T13:12:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "auth_connectivity",
+   "failure_domain_title": "Authentication, permissions or connectivity",
+   "mechanism": "permission_denied",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered.",
+   "confidence": {
+    "grade": "HIGH",
+    "score": 0.9,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "lost a permission it needs"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "2 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-11 on depot_worker: Revoked role on yard_mart"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "depot_worker worked before the change. The failure names yard_mart, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "runs are failing outright"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T12:59:00Z",
+     "statement": "CHG-11 on depot_worker: Revoked role on yard_mart.",
+     "evidence": [
+      "changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:07:00Z",
+     "statement": "depot_worker lost a permission it needs: permission denied: missing role on dataset yard_mart",
+     "evidence": [
+      "logs/all.jsonl#1",
+      "runs.json#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:12:00Z",
+     "statement": "The alert load_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 8 min before the first failure.",
+     "evidence": [
+      "changes.json#1",
+      "logs/all.jsonl#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name yard_mart.",
+     "evidence": [
+      "changes.json#1",
+      "logs/all.jsonl#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "depot_worker worked before the change. The failure names yard_mart, which this change altered.",
+     "evidence": [
+      "changes.json#1",
+      "runs.json#1",
+      "logs/all.jsonl#1"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker",
+     "file:runs.json"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-12 on invoice_ingest: Release 3.0: rewrite build_label",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T12:58:00Z",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 9 min before the first failure.",
+       "evidence": [
+        "changes.json#2",
+        "logs/all.jsonl#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "invoice_ingest has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#2",
+        "runs.json#1",
+        "logs/all.jsonl#1"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "invoice_ingest has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "changes.json#1",
+      "runs.json#1",
+      "logs/all.jsonl#1"
+     ],
+     "open_decisions": [
+      "Find the last version of depot_worker that worked before CHG-11."
+     ],
+     "summary": "Restore the access that CHG-11 removed from depot_worker.",
+     "value_source": "The earlier version is not in the evidence.",
+     "steps": [
+      "Review what CHG-11 changed: Revoked role on yard_mart",
+      "Restore the access that CHG-11 removed from depot_worker.",
+      "Rerun depot_worker on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "LOW",
+       "reason": "The diagnosis is graded HIGH (0.90).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:changes.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "changes.json#1"
+       ]
+      },
+      {
+       "factor": "security",
+       "level": "MEDIUM",
+       "reason": "Access is being widened or replaced. Confirm that the removal was not deliberate.",
+       "evidence": []
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "depot_worker should work as it did before CHG-11.",
+     "if_not_applied": "Every operation needing this permission keeps failing."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: permission-denied errors.",
+      "Compare the identity's current roles with those at the last successful run.",
+      "Check access audit logs for removals."
+     ],
+     "after": [
+      {
+       "measure": "runs of depot_worker",
+       "expect": "success",
+       "pass_if": "the next 2 runs succeed",
+       "source": "Run history was used in the diagnosis.",
+       "evidence": [
+        "runs.json#2"
+       ]
+      },
+      {
+       "measure": "the original error",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "logs/all.jsonl#1"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "when": [
+      "runs of depot_worker: not met (the next 2 runs succeed)",
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  },
+  {
+   "component": "invoice_ingest",
+   "failure_domain": "application_defect",
+   "failure_domain_title": "Framework or application-code defect",
+   "mechanism": "code_exception",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-12 on invoice_ingest: Release 3.0: rewrite build_label. As a result, invoice_ingest crashed on an unhandled code error. invoice_ingest worked before the change. The failure names build_label, which this change altered.",
+   "confidence": {
+    "grade": "HIGH",
+    "score": 0.9,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "crashed on an unhandled code error"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "2 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-12 on invoice_ingest: Release 3.0: rewrite build_label"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "invoice_ingest worked before the change. The failure names build_label, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "runs are failing outright"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T12:58:00Z",
+     "statement": "CHG-12 on invoice_ingest: Release 3.0: rewrite build_label.",
+     "evidence": [
+      "changes.json#2"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:06:00Z",
+     "statement": "invoice_ingest crashed on an unhandled code error: NullPointerException in build_label",
+     "evidence": [
+      "logs/all.jsonl#2",
+      "runs.json#4"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:12:00Z",
+     "statement": "The alert load_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 8 min before the first failure.",
+     "evidence": [
+      "changes.json#2",
+      "logs/all.jsonl#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to invoice_ingest itself.",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name build_label.",
+     "evidence": [
+      "changes.json#2",
+      "logs/all.jsonl#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "invoice_ingest worked before the change. The failure names build_label, which this change altered.",
+     "evidence": [
+      "changes.json#2",
+      "runs.json#3",
+      "logs/all.jsonl#2"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "invoice-ingest",
+     "file:runs.json"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-11 on depot_worker: Revoked role on yard_mart",
+     "component": "depot_worker",
+     "at": "2027-03-04T12:59:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 7 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "logs/all.jsonl#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "depot_worker has no known link to invoice_ingest.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "invoice_ingest worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#1",
+        "runs.json#3",
+        "logs/all.jsonl#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "depot_worker has no known link to invoice_ingest.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "invoice_ingest",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "changes.json#2",
+      "runs.json#3",
+      "logs/all.jsonl#2"
+     ],
+     "open_decisions": [
+      "Find the last version of invoice_ingest that worked before CHG-12."
+     ],
+     "summary": "Roll back CHG-12 on invoice_ingest.",
+     "value_source": "The earlier version is not in the evidence.",
+     "steps": [
+      "Review what CHG-12 changed: Release 3.0: rewrite build_label",
+      "Prepare a rollback through the normal release process.",
+      "Rerun invoice_ingest on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "LOW",
+       "reason": "The diagnosis is graded HIGH (0.90).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "LOW",
+       "reason": "No single origin decides the answer.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "changes.json#2"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "affected_component": "invoice_ingest",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "invoice_ingest should work as it did before CHG-12.",
+     "if_not_applied": "The same input keeps crashing the component."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: unhandled exceptions.",
+      "Compare the failing function with the last release that worked.",
+      "Reproduce with a masked copy of the failing input."
+     ],
+     "after": [
+      {
+       "measure": "runs of invoice_ingest",
+       "expect": "success",
+       "pass_if": "the next 2 runs succeed",
+       "source": "Run history was used in the diagnosis.",
+       "evidence": [
+        "runs.json#4"
+       ]
+      },
+      {
+       "measure": "the original error",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "logs/all.jsonl#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "when": [
+      "runs of invoice_ingest: not met (the next 2 runs succeed)",
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:changes.json",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:runs.json",
+    "records_removed": 4,
+    "effect": "WEAKER",
+    "detail": "Same cause, HIGH to MEDIUM."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:changes.json"
+  ]
+ },
+ "missing_evidence": [
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:39:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=A1, job=depot_worker, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS",
+   "evidence": "runs.json#1"
+  },
+  {
+   "at": "2027-03-04T12:39:00Z",
+   "kind": "run",
+   "component": "invoice_ingest",
+   "text": "run_id=B1, job=invoice_ingest, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS",
+   "evidence": "runs.json#3"
+  },
+  {
+   "at": "2027-03-04T12:58:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Release 3.0: rewrite build_label",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T12:59:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Revoked role on yard_mart",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:05:00Z",
+   "kind": "run",
+   "component": "invoice_ingest",
+   "text": "run_id=B2, job=invoice_ingest, started_at=2027-03-04T13:05:00Z, ended_at=2027-03-04T13:08:00Z, status=FAILED",
+   "evidence": "runs.json#4"
+  },
+  {
+   "at": "2027-03-04T13:06:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "NullPointerException in build_label",
+   "evidence": "logs/all.jsonl#2"
+  },
+  {
+   "at": "2027-03-04T13:06:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=A2, job=depot_worker, started_at=2027-03-04T13:06:00Z, ended_at=2027-03-04T13:09:00Z, status=FAILED",
+   "evidence": "runs.json#2"
+  },
+  {
+   "at": "2027-03-04T13:07:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "permission denied: missing role on dataset yard_mart",
+   "evidence": "logs/all.jsonl#1"
+  },
+  {
+   "at": "2027-03-04T13:12:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:12:00Z",
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "source_sha256": "3f424b9d871009df66853adeb8f9301fd41dd1636bd540c497851ab0674c9743"
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T12:59:00Z",
+   "component": "depot_worker",
+   "text": "Revoked role on yard_mart",
+   "source_sha256": "09a6f4a2e39ea4d27d4ec905d83ac2edc9cac63d8cc1d33ba8eb3dc06571f79a"
+  },
+  {
+   "id": "changes.json#2",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T12:58:00Z",
+   "component": "invoice_ingest",
+   "text": "Release 3.0: rewrite build_label",
+   "source_sha256": "09a6f4a2e39ea4d27d4ec905d83ac2edc9cac63d8cc1d33ba8eb3dc06571f79a"
+  },
+  {
+   "id": "logs/all.jsonl#1",
+   "kind": "log",
+   "source": "logs/all.jsonl",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:07:00Z",
+   "component": "depot_worker",
+   "text": "permission denied: missing role on dataset yard_mart",
+   "source_sha256": "bb2a8a74baced011f0fe7795b42a82f4af277e0fcd5ac7ce15359ccbaf68ab21"
+  },
+  {
+   "id": "logs/all.jsonl#2",
+   "kind": "log",
+   "source": "logs/all.jsonl",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T13:06:00Z",
+   "component": "invoice_ingest",
+   "text": "NullPointerException in build_label",
+   "source_sha256": "bb2a8a74baced011f0fe7795b42a82f4af277e0fcd5ac7ce15359ccbaf68ab21"
+  },
+  {
+   "id": "runs.json#1",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T12:39:00Z",
+   "component": "depot_worker",
+   "text": "run_id=A1, job=depot_worker, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS",
+   "source_sha256": "76252307fc71f7f395c6d370b59c8f46bdf190aa9fc6be1711badc729f3d69cb"
+  },
+  {
+   "id": "runs.json#2",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T13:06:00Z",
+   "component": "depot_worker",
+   "text": "run_id=A2, job=depot_worker, started_at=2027-03-04T13:06:00Z, ended_at=2027-03-04T13:09:00Z, status=FAILED",
+   "source_sha256": "76252307fc71f7f395c6d370b59c8f46bdf190aa9fc6be1711badc729f3d69cb"
+  },
+  {
+   "id": "runs.json#3",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T12:39:00Z",
+   "component": "invoice_ingest",
+   "text": "run_id=B1, job=invoice_ingest, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS",
+   "source_sha256": "76252307fc71f7f395c6d370b59c8f46bdf190aa9fc6be1711badc729f3d69cb"
+  },
+  {
+   "id": "runs.json#4",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T13:05:00Z",
+   "component": "invoice_ingest",
+   "text": "run_id=B2, job=invoice_ingest, started_at=2027-03-04T13:05:00Z, ended_at=2027-03-04T13:08:00Z, status=FAILED",
+   "source_sha256": "76252307fc71f7f395c6d370b59c8f46bdf190aa9fc6be1711badc729f3d69cb"
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "3f424b9d871009df66853adeb8f9301fd41dd1636bd540c497851ab0674c9743",
+   "size_bytes": 134,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "09a6f4a2e39ea4d27d4ec905d83ac2edc9cac63d8cc1d33ba8eb3dc06571f79a",
+   "size_bytes": 383,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "logs/all.jsonl",
+   "locator": "logs/all.jsonl",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "bb2a8a74baced011f0fe7795b42a82f4af277e0fcd5ac7ce15359ccbaf68ab21",
+   "size_bytes": 285,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "runs.json",
+   "locator": "runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "76252307fc71f7f395c6d370b59c8f46bdf190aa9fc6be1711badc729f3d69cb",
+   "size_bytes": 646,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 4,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "logs/all.jsonl",
+    "question": "Did depot_worker actually fail?",
+    "why": "logs/all.jsonl should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 2 showing failure; 2 now cited (logs/all.jsonl#1, logs/all.jsonl#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: permission_denied [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "permission_denied",
+    "found": "2 record(s); 2 now cited (changes.json#1, changes.json#2).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: permission_denied [LOW 0.40]",
+    "after": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.65]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "runs.json",
+    "question": "Would it have failed without this change?",
+    "why": "runs.json should hold run history.",
+    "hypothesis": "permission_denied",
+    "found": "4 record(s), 2 showing failure; 2 now cited (runs.json#2, runs.json#4).",
+    "effect": "Supports the explanation: mechanism seen by a second origin, failure would not have happened otherwise.",
+    "before": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.65]",
+    "after": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [HIGH 0.90]",
+    "records": 4,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_sha256": "e9e535048750a2cea3898ba678cf7fe243af6636d557435a4d611df4619f174b"
+}

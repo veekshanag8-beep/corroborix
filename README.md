@@ -1,352 +1,200 @@
-# Corroborix: independence-aware root cause analysis
+# Corroborix
 
-Corroborix is a read-only root cause analysis (RCA) prototype for SHAASTRA 2027, IIT Madras,
-Self-Healing Platform (FedEx SMART Center), Level 1. It observes telemetry, detects anomalies,
-gathers evidence, tests competing hypotheses, and reports a likely cause with an ordinal
-confidence grade, or abstains.
+**Corroborix doesn't just identify what might have failed. It investigates why, challenges its own conclusions, proves what the evidence supports, and knows when it cannot be certain.**
 
-**This is a local, live telemetry prototype. It is not a production monitoring platform.**
+Built by Team Cocobutter for SHAASTRA 2027, IIT Madras: Self-Healing Platform (FedEx SMART Center), Level 2.
 
-- [Quick start](#quick-start-windows-powershell)
-- [How it works](#how-it-works)
-- [API](#dashboard-api)
-- [Tests](#tests)
-- [Known limitations](#known-limitations)
+[Run it](#run-it) · [Example](#example) · [Benchmarks](#benchmarks) · [Limitations](#limitations) · [Design document](submission/DESIGN_DOCUMENT.md)
 
-**Submission documents**
+## Overview
 
-- [Design document](submission/DESIGN_DOCUMENT.md)
-- [Approval packages](submission/approval_packages): one for each recorded run, waiting for a human decision
-- [Reasoning traces](submission/reasoning_traces): how each recorded run reached its result
-- [Usage declaration](submission/USAGE_DECLARATION.md): AI tools and third-party software
+Give Corroborix an incident: a folder, a ZIP, a JSON file, or a set of live services. It returns a verdict, the root cause with proof, the reach, a specific fix with validation and rollback steps, and a package for a human to approve, reject or send back.
+
+It only reads. It has no code that can change an investigated system, even after approval.
 
 ## Problem
 
-During an incident, many alerts, metrics and log lines often repeat one underlying observation.
-Counting them as separate confirmations makes a diagnosis look stronger than it is. Tools that
-always name a cause also hide the cases where the evidence does not support one.
+During an incident, dozens of alerts and log lines often repeat one observation. Tools that count them become confident without learning anything. Tools that blame the most recent change are often wrong. Tools that must always answer hide the cases where nobody can know yet.
 
-## Solution
-
-Corroborix records where every piece of evidence came from, groups evidence that shares an
-origin, and lets that limit the confidence grade. It keeps contradicting and missing evidence
-next to supporting evidence, and it abstains when no hypothesis is supported well enough.
-
-**What is different:** three observations from one origin count as one confirmation, not three.
-Afterwards, Corroborix removes evidence piece by piece and reports whether the diagnosis would
-have survived.
-
-## Quick start (Windows PowerShell)
-
-You need:
-
-| Tool | Version | Get it |
-| --- | --- | --- |
-| uv | current | https://docs.astral.sh/uv/ (it can also install Python 3.11) |
-| Node.js | 20 or newer | https://nodejs.org |
-| Prometheus | Windows build (tested: 3.17.0) | https://prometheus.io/download/ (extract the ZIP) |
-
-Without uv, `setup.ps1` uses Python 3.11 or newer with pip.
-
-Run everything from the `Corroborix_Final` folder. If Windows blocks the scripts, allow them for
-the current window only:
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-```
-
-**1. Install** (once):
-
-```powershell
-.\scripts\setup.ps1
-```
-
-**2. Start** the demo telemetry service, Prometheus, the dashboard API and the dashboard:
-
-```powershell
-.\scripts\start.ps1 -PrometheusPath "C:\path\to\prometheus.exe"
-```
-
-**3. Open** http://127.0.0.1:5173. With no recorded run, the dashboard shows live telemetry and
-an empty incident list. Starting the services never triggers a fault.
-
-**4. Run the demonstration** in the same or another window:
-
-```powershell
-.\scripts\demo.ps1
-```
-
-This waits until no detection rule is firing, triggers `pool_exhaustion`, waits 25 seconds, runs
-detection, investigation and diagnosis, writes the artifact and a report, and clears the fault. The dashboard refreshes every 15 seconds.
-
-**5. See an abstention.** The script first waits for the metrics to recover:
-
-```powershell
-.\scripts\demo.ps1 -Scenario error_burst
-```
-
-**6. Stop** what `start.ps1` started:
-
-```powershell
-.\scripts\stop.ps1
-```
-
-| Scenario | Expected result |
-| --- | --- |
-| `pool_exhaustion` | `DIAGNOSED`, confidence `LOW`, `resource_saturation`, stability `UNSTABLE` |
-| `error_burst` | `INSUFFICIENT_EVIDENCE` (abstained), stability `UNTESTED` |
-
-`LOW` is the correct grade here, not a defect: every demo stream comes from one process, and two
-alternatives cannot be examined.
-
-### Look at the dashboard without a live run
-
-A recorded sample of both scenarios is included. It is labelled as recorded data, never as live:
-
-```powershell
-.\scripts\start.ps1 -PrometheusPath "C:\path\to\prometheus.exe" -ArtifactDir backend\examples\sample_run
-```
-
-If the services already run, stop them first, because the API reads this setting when it starts.
-
-### Start each part by hand
-
-Use one terminal per service. All backend commands run from `backend`, because paths in the
-configuration are relative to it.
-
-```powershell
-# Install
-cd backend
-uv sync --locked --extra dev
-cd ..\frontend
-npm ci
-Copy-Item .env.example .env
-
-# Terminal 1 (backend): demo telemetry on port 8100
-uv run python -m corroborix.cli start-demo --config examples/live.yaml
-
-# Terminal 2 (backend): Prometheus on port 9090
-& "C:\path\to\prometheus.exe" --config.file=examples/prometheus.yml --web.listen-address=127.0.0.1:9090 --storage.tsdb.path="$env:TEMP\corroborix-prometheus"
-
-# Terminal 3 (backend): dashboard API on port 8000
-uv run python -m uvicorn corroborix.api.app:app --host 127.0.0.1 --port 8000
-
-# Terminal 4 (frontend): dashboard on port 5173
-npm run dev
-
-# Terminal 5 (backend): trigger, wait, diagnose, report, clear
-uv run python -m corroborix.cli fault-trigger --config examples/live.yaml --scenario pool_exhaustion
-Start-Sleep -Seconds 25
-uv run python -m corroborix.cli run --config examples/live.yaml --polls 8 --interval 1
-uv run python -m corroborix.cli report-export --config examples/live.yaml --output-dir runs/live/reports
-uv run python -m corroborix.cli fault-trigger --config examples/live.yaml --scenario pool_exhaustion --disable
-```
-
-`run` keeps its state in `backend\runs\live\state.json`. While a condition stays active, later
-runs report `NO_NEW_INCIDENT` instead of opening it again. One run investigates only the first
-new incident it finds.
-
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Demo["Local demo"]
-    D["Demo service :8100"] --> P["Prometheus :9090"]
+  subgraph Sources["Evidence, read only"]
+    B["Folder, ZIP or JSON"]
+    L["Live services and Prometheus (GET)"]
   end
-  subgraph CLI["RCA engine (CLI run)"]
-    T["Detect"] --> I["Investigate"] --> H["Diagnose"] --> F["Stability analysis"]
+  B --> IN["Intake: SHA-256, mask secrets,<br/>flag injected instructions"]
+  L --> IN
+  IN --> LOOP
+  subgraph LOOP["Investigation, at most 20 reads"]
+    P["Planner: what would<br/>change the answer?"] --> R["Read one source"] --> D["Diagnose"] --> C["Challenge: remove<br/>each origin"] --> P
   end
-  P -- "GET metrics" --> T
-  D -- "GET logs, config, changes" --> I
-  F --> A[("Run artifacts<br/>runs/live/*.json")]
-  A --> API["Dashboard API :8000"]
-  P -- "GET metrics" --> API
-  API -- "GET only" --> UI["Dashboard :5173"]
+  LOOP --> PK["Approval package<br/>+ SHA-256"]
+  PK --> H{"Human"}
+  H -- "send back" --> LOOP
+  H -- "approve or reject" --> DB[("SQLite decision log")]
 ```
 
-The engine runs only when you call the CLI. The API and the dashboard read its artifacts and
-Prometheus. They never run a diagnosis and never write anything.
-
-### Evidence and provenance
-
-1. **Detection** evaluates the configured rules on Prometheus samples and opens an incident.
-2. **Retrieval** reads logs, configuration, changes and metrics through a gateway that allows
-   HTTP GET on listed paths only. Each retrieval records its source, emitter, lineage, time and
-   SHA-256 hash.
-3. **Facts** are extracted from each retrieval and keep a link to it.
-4. **Hypotheses** are tested against the facts. Each one collects supporting, contradicting and
-   missing evidence. Evidence that could not be read is unavailable, never "absent".
-5. **Diagnosis** applies the grading policy, or abstains with reasons.
-
-### Independence
-
-Evidence with the same source, emitter or lineage is `DEPENDENT` and counts as one origin.
-Different names prove nothing, so the default is `UNKNOWN`. An operator can declare independence,
-but only `VERIFIED_INDEPENDENT` evidence can support `HIGH`, and no verifier exists in this
-version. `HIGH` is therefore unreachable by design.
-
-### Fragility (stability)
-
-After a diagnosis, Corroborix removes each fact, retrieval, source, lineage, emitter and origin in
-turn and diagnoses again offline. `UNSTABLE` means at least one removal changed the leading
-hypothesis or its grade; "load-bearing" evidence is what caused it.
-
-The analysis is **report-only**: it never changes the diagnosis or grade. "74 of 76 removals
-changed nothing" is an observed count, **not a probability** that the diagnosis is right.
-
-## Project structure
-
-```
-Corroborix_Final/
-  backend/                 Python: RCA engine, CLI and dashboard API
-    corroborix/            engine packages; dashboard/ is the read-only API adapter
-    examples/              live and rule configuration, prometheus.yml, sample_run/
-    tests/                 unit, specification and integration tests
-    docs/                  design documents (they also describe parts that are not built)
-  frontend/                React dashboard
-    src/services/api/      the only code that calls the API; mappers.ts maps its schemas
-  scripts/                 setup, start, demo, stop (PowerShell)
-  submission/              design document, approval packages, reasoning traces, usage declaration
-  .github/workflows/ci.yml
-```
-
-**Backend:** Python 3.11+, FastAPI, Uvicorn, PyYAML, Pydantic; pytest and Ruff.
-**Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Recharts, React Flow; Vitest.
-**Telemetry:** Prometheus.
-
-The dashboard was added to the existing engine as a separate package,
-`backend/corroborix/dashboard`. The only existing backend source file that changed is
-`corroborix/api/app.py`, which now also serves these routes. Detection, diagnosis, grading,
-provenance and fragility code is unchanged. See [backend/README.md](backend/README.md) for the
-engine's policies and [frontend/README.md](frontend/README.md) for the dashboard.
-
-## Environment variables
-
-Templates: `backend/.env.example` and `frontend/.env.example`. The backend reads real environment
-variables, not a `.env` file. No secrets are needed.
-
-| Variable | Used by | Default | Meaning |
-| --- | --- | --- | --- |
-| `CORROBORIX_CONFIG` | API | `examples/live.yaml` | Live configuration |
-| `CORROBORIX_ARTIFACT_DIR` | API | `runs/live` | Folder with run artifacts |
-| `CORROBORIX_CORS_ORIGINS` | API | `http://localhost:5173,http://127.0.0.1:5173` | Browser origins that may read the API |
-| `PROMETHEUS_BIN` | `start.ps1`, tests | none | Path to `prometheus.exe` |
-| `VITE_DATA_MODE` | Dashboard | `mock` if unset; `.env.example` sets `api` | `api` or `mock` |
-| `VITE_API_BASE_URL` | Dashboard | `http://127.0.0.1:8000` | Dashboard API address |
-
-In `api` mode a failed request is shown as an error and is **never** replaced by mock data. Mock
-mode needs no backend and labels every page:
-
-```powershell
-cd frontend
-$env:VITE_DATA_MODE = "mock"; npm run dev
-```
-
-## Dashboard API
-
-All routes are `GET`. Interactive documentation: http://127.0.0.1:8000/docs.
-
-| Route | Returns |
+| Part | Location |
 | --- | --- |
-| `/health` | Service health |
-| `/api/telemetry?window=60m` | Metric series from Prometheus, or the last recorded samples; rules firing |
-| `/api/incidents` | Incidents found in the run artifacts |
-| `/api/activity` | Events recorded by the runs |
-| `/api/incidents/{id}/investigation` | Timeline, evidence, provenance, facts |
-| `/api/incidents/{id}/diagnosis` | Diagnosis or abstention, with the grading reasons |
-| `/api/incidents/{id}/fragility` | Report-only stability analysis |
-| `/api/audit` | Gateway reads and refused operations |
-| `/api/system` | Configuration in use, service status, artifact status |
+| Intake, masking, injection checks | `backend/corroborix/intake`, `security` |
+| Causal reasoning, and the nine failure classes as data | `backend/corroborix/reasoning`, `reasoning/knowledge/*.yaml` |
+| Investigation loop and planners | `backend/corroborix/agent` |
+| Dependency map and reach | `backend/corroborix/topology` |
+| Recommendation, approval, reports | `backend/corroborix/remediation`, `approval` |
+| Watching live services | `backend/corroborix/live/monitor.py`, `intake/live.py` |
+| Dashboard | `frontend` |
+| Demo platform that really fails | `platform_demo` (shares no code with the engine) |
+| Labelled incidents and scoring | `evaluation` |
 
-Each `/api` answer says where its data came from:
+## What is different
 
-| `state` | Meaning |
-| --- | --- |
-| `live` | Current samples from Prometheus |
-| `artifact` | Read from a recorded run; `as_of` gives the time |
-| `last_known` | Real samples that are not current |
-| `not_run` | The incident is recorded, but this analysis was not run |
-| `unavailable` | No data; `notice` gives the reason |
+- **A cause must pass four tests.** Did the change come first? Is it in the right place? Can it cause this kind of failure? Would it have failed anyway? Being recent is never enough.
+- **It calculates the last one when it can.** "22 connections were needed. That fits the old limit of 50, but not the new limit of 10."
+- **It counts origins, not records.** Fifteen log lines from one process are one witness.
+- **It attacks its own answer.** Each origin is removed in turn and the diagnosis repeated. If the answer depends on one source, the package says which.
+- **It can say no.** `CONFIRMED_INCIDENT`, `FALSE_ALARM` and `INSUFFICIENT_EVIDENCE` are separate verdicts. A confirmed failure can still have "the cause is not established".
+- **A recommended value comes from the evidence** or from arithmetic on it. If there is none, it recommends read-only checks instead.
 
-An unknown incident returns 404 and an invalid window returns 422.
+It covers all nine failure classes of the brief: data pipeline, data quality, schema, SQL, API or dependency, application defect, infrastructure or configuration, authentication or connectivity, and Google Cloud services. Anything else is reported as unknown.
 
-## Tests
+## Run it
 
-```powershell
-# Backend
-cd backend
-uv run python -m pytest -q
-uv run ruff check .
+**With Docker** (needs only Docker):
 
-# Real Prometheus integration (skipped unless PROMETHEUS_BIN is set)
-$env:PROMETHEUS_BIN = "C:\path\to\prometheus.exe"
-uv run python -m pytest tests/integration/test_real_prometheus.py -v
-
-# Frontend
-cd ..\frontend
-npm run typecheck
-npm test
-npm run build
+```
+docker compose up --build
 ```
 
-Results of the final source on 2026-12-24 (Windows 10, Python 3.11.18, Prometheus 3.17.0,
-Node.js 26.15.1):
+**Without Docker** (needs Python 3.11 or newer, and Node.js 20 or newer for the dashboard):
 
-| Check | Result |
+```
+python start.py
+```
+
+The first run installs what is missing. Then open:
+
+- http://localhost:8000: Corroborix
+- http://localhost:8200: the control page of the demo platform
+- http://localhost:9090: Prometheus (Docker only)
+
+After the first build nothing needs the internet. No API key is needed.
+
+### Live demo
+
+1. Open the control page and choose a fault, such as "Cut the connection pool". It changes a real setting, and the pipeline fails by itself.
+2. Corroborix notices repeated failed runs and opens a case, usually within 10 to 20 seconds.
+3. Open the case. Check the cause, its tests and the reach, then approve, reject or send it back with a question.
+4. Put the setting back on the control page. Corroborix cannot do that for you.
+
+You can set any setting to any valid value, not only the listed faults.
+
+## Example
+
+Install the command line tool with `python start.py` or `pip install -e backend`, then:
+
+```
+corroborix investigate backend/fixtures/mvp_incident
+corroborix investigate examples/incidents/two-hop-column-dropped.zip
+corroborix cases
+corroborix decide <case-id> --help
+```
+
+If the command is not found, use `backend/.venv/Scripts/python -m corroborix.cli` on Windows, or `backend/.venv/bin/python -m corroborix.cli` elsewhere.
+
+Your own incident can use any mix of JSON, JSON Lines, YAML and log files. File names help but are not required.
+
+## Sample output
+
+> **Verdict:** confirmed incident. **Confidence:** HIGH.
+>
+> chg-1042 changed database.max_connections on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.
+>
+> **Ruled out:** chg-1039 (retry.max_attempts on notifications-worker). No known link to orders-api.
+>
+> **Recommendation:** set database.max_connections back from 10 to 50. 2 instances x 50 = 100, against a limit of 200 on orders-db.
+
+Full output: [approval packages](submission/approval_packages) (JSON and readable) and [reasoning traces](submission/reasoning_traces), rebuilt by `python submission/build.py`.
+
+## Benchmarks
+
+On 20 synthetic incidents the engine had never seen (three variants each), scored once:
+
+| Measure | Result |
 | --- | --- |
-| Backend tests (run in parallel groups) | 632 passed, 2 skipped (this account may not create symbolic links) |
-| Real Prometheus tests | 2 passed |
-| Ruff | clean |
-| Frontend type check and production build | passed |
-| Frontend tests | 81 passed |
-| End to end | Both demo scenarios run with the scripts above and checked in the browser |
+| Verdict correct | 60/60 |
+| Named causes that were right | 27/27 |
+| Causes named, where one can be named | 27/39 |
+| Abstained when no cause can be named | 21/21 |
 
-`npm ci` may warn that the esbuild install script was not run. The build and tests worked without
-it.
+We wrote these incidents ourselves, so real ones will be harder. [All results](evaluation/RESULTS.md), including earlier and worse first runs. Repeat them with `python -m evaluation.run`, using the backend's Python.
 
 ## Security and read-only design
 
-- The engine reads the investigated systems with HTTP GET on allow-listed paths. The API has only
-  GET routes, and the dashboard has no control that changes anything.
-- The demo service has unauthenticated `POST /_demo/...` routes that switch faults on and off. They
-  exist only in the demo service, are called only by the `fault-trigger` command, and are not
-  reachable through the API or dashboard. Keep the demo on `127.0.0.1`.
-- API requests cannot name a file. Artifacts are read only from the configured folder, with checks
-  on name, size and content. Invalid files are reported and skipped.
-- The API has no login. Keep it on `127.0.0.1`. It is meant for one person on one computer.
-- "Read-only verified" in the audit view is the gateway's own record, not an outside check.
+- **No way to execute.** Live evidence is read with HTTP GET only. The approval store records decisions and starts nothing. In Docker, Corroborix is not on the network that can change the demo platform, and holds no token for it.
+- **Masked first.** Passwords, keys, tokens, emails, phone numbers and card numbers are masked before analysis, storage or display. Pattern matching can miss unusual formats.
+- **Evidence is data.** Text that tries to give instructions is flagged, shown to the reviewer and never used as support.
+- **Safe intake.** ZIP path tricks, links, encrypted entries, oversized files and decompression bombs are refused. Unreadable files are listed.
+- **Decisions are tied to one exact package.** A decision needs the package's SHA-256. A changed or already decided package is refused, and each decision record is chained to the one before.
+- **Local by default.** There are no user accounts, so a reviewer's name is what they typed. Set `CORROBORIX_REVIEW_TOKEN` to require a shared token for uploads and decisions.
 
-## Known limitations
+### Optional: let Claude plan
 
-- **Telemetry is a scripted local demo.** It shows that the pipeline works, not that it can find
-  unknown causes in real systems. No production monitoring platform is integrated.
-- **No independence verification.** Nothing can reach `VERIFIED_INDEPENDENT`, so `HIGH` is
-  unreachable. All demo evidence shares one origin.
-- **Confidence is not calibrated.** Grades come from rules and are not probabilities.
-- **Latency detection is relative.** On a busy computer, a jump from 16 ms to 50 ms can fire the
-  latency rule without a fault. The dashboard then reports a firing rule. This is the engine's
-  configured rule and was not changed.
-- **Fragility is report-only** and tests only the listed removals. It does not test detection.
-- **Evidence masking is not applied by the live pipeline.** Artifacts and exported Markdown or JSON
-  reports can contain log text as it was read. The dashboard API masks fact statements with the
-  configured patterns, which is not a guarantee. Do not point Corroborix at data with secrets.
-- **Not implemented:** LLM-based diagnosis, automated remediation, runbooks, continuous background
-  detection, and generating approval packages or recording decisions inside the software. The packages
-  in `submission` were prepared from the recorded runs. A diagnosis exists only after someone runs the CLI.
-- An incident's "resolved" state is updated only when a later `run` observes the recovery.
-- The dashboard loads its fonts from Google Fonts and falls back to system fonts when offline.
-- `docker compose` in `backend` starts only the API container. The image contains no configuration
-  or artifacts, so its dashboard routes report that they are unavailable. The Docker files were not
-  changed or tested during the dashboard integration.
+By default no AI model runs. With `CORROBORIX_PLANNER=claude`, a Claude model (`claude-opus-5-6`) chooses which source to read next, from a closed list. The rules still make the diagnosis. An invalid answer is discarded and the rules take over. It sees the current diagnosis, source names and open questions, but no raw records. The diagnosis can quote masked evidence, which then goes to Anthropic. This model requires 30-day data retention.
 
-## Future work
+```
+pip install -e "backend[model]"
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
 
-These are ideas, not features: a verifier for independent origins, masking inside the live
-pipeline, grade calibration against labelled incidents, adapters for real monitoring systems, and
-scheduled detection runs.
+This option was tested with a stand-in client only, never against the real service.
 
-## License
+## Settings
 
-No license file was supplied with the project, so none has been chosen here. Until the owners add
-one, all rights are reserved by default. `backend/docs/BUILD_WINDOW_RULES.md` lists the
-competition's licence and build-window rules as not yet confirmed.
+All are optional. Docker reads them from `.env` (see `.env.example`).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CORROBORIX_REVIEW_TOKEN` | none | Token needed to upload and decide |
+| `CORROBORIX_CASES_DIR` | `runs/casework` | Where cases and decisions are kept |
+| `CORROBORIX_LIVE_SOURCES` | none (`start.py` and Docker set it) | Live services to watch, as in `backend/examples/platform.yaml` |
+| `CORROBORIX_PLANNER` | `rules` | `rules` or `claude` |
+| `PROMETHEUS_URL` | none (Docker sets it) | Prometheus to read as well |
+
+## Tests
+
+```
+cd backend
+.venv/Scripts/python -m pip install -e ".[dev]"
+.venv/Scripts/python -m pytest -n 4
+cd ../frontend
+npm test
+```
+
+CI also scores the labelled incidents, builds the dashboard, starts the whole Docker stack, breaks it and checks the diagnosis.
+
+## Limitations
+
+- **Evidence is synthetic.** No production system has been connected.
+- **It misses causes.** On unseen incidents it named about two thirds of the causes that could be named, and abstained on the rest.
+- **Known patterns only.** Failure wording comes from rules. An unfamiliar error is reported as unknown with the evidence, not explained.
+- **English text only.**
+- **Independence is recorded, not verified.** Two services that report the same upstream error count as two origins if the evidence does not say otherwise.
+- **Confidence is not a probability** and has not been calibrated.
+- **Live watching opens one case at a time.** A second fault that starts before the first is repaired needs "Investigate now".
+- **Reach depends on the dependency maps found.** If one is missing, the package says so.
+- **The decision log detects edits but does not prevent them.** Someone with full access to the file could rebuild it.
+- **One computer, one process, SQLite.** It is not built for many users or large log volumes. A capture of about 3,000 records takes about 6 seconds.
+
+## Level 1
+
+The Level 1 engine (threshold detection on Prometheus, hypothesis tests and stability analysis) is kept and still tested. Its dashboard pages show data when its own demo is running, through the PowerShell files in `scripts`. Its live runner does not mask logs. See [backend/README.md](backend/README.md) and [submission/level_1](submission/level_1).
+
+## Technology
+
+Python 3.11, FastAPI, Pydantic, PyYAML and SQLite. React, TypeScript, Vite, Tailwind CSS and React Flow. Prometheus and Docker Compose. Tools used to build it are in the [usage declaration](submission/USAGE_DECLARATION.md).
+
+## Licence
+
+[MIT](LICENSE)

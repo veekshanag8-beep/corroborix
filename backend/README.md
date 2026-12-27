@@ -1,5 +1,7 @@
 # Corroborix
 
+> **This file describes the Level 1 engine**, which is kept and still tested. Version 2 (intake, causal reasoning, approval) is in the [project README](../README.md). The limits listed here apply to the Level 1 live runner only.
+
 Corroborix is a read-only, rule-based root cause analysis prototype for the SHAASTRA 2027
 Self-Healing Platform Hackathon (Level 1). It polls telemetry, detects abnormal signals,
 gathers supporting and contradicting evidence, ranks competing hypotheses, and reports a likely
@@ -41,12 +43,12 @@ Logs and metrics from the demo process are classified as `DEPENDENT`.
 
 ## Authoritative documents
 
-The design source of truth is in `docs/`:
+The design source of truth is in `docs-level-1/`:
 
-- `docs/CORROBORIX_FINAL_SPEC.md`
-- `docs/CORROBORIX_TEST_CATALOG.md`
-- `docs/IMPLEMENTATION_PLAN.md`
-- `docs/DECISION_REGISTER.md`
+- `docs-level-1/CORROBORIX_FINAL_SPEC.md`
+- `docs-level-1/CORROBORIX_TEST_CATALOG.md`
+- `docs-level-1/IMPLEMENTATION_PLAN.md`
+- `docs-level-1/DECISION_REGISTER.md`
 
 These documents describe the design, including parts that are not built. This README describes
 what is implemented.
@@ -71,19 +73,9 @@ Then check:
 curl http://localhost:8000/health
 ```
 
-## Docker (health-check API only)
+## Docker
 
-The image runs the API, not the diagnosis pipeline. It contains no configuration or artifacts, so
-only `/health` is useful in it.
-
-```powershell
-docker compose up --build -d
-docker compose ps
-curl http://localhost:8000/health
-docker compose down
-```
-
-The container healthcheck uses Python's standard library (not `curl`).
+One Compose file at the repository root starts everything. See the [project README](../README.md#run-it).
 
 ## Dashboard API
 
@@ -210,7 +202,7 @@ Predicates on `config_value` facts never count as contradictions: they cannot co
 configured capacity with an observed load. Every demo stream, including Prometheus, reports the
 emitter `corroborix-demo-process`, so they are `DEPENDENT` whatever the lineage labels say.
 
-This departs from section 7.1 of `docs/CORROBORIX_FINAL_SPEC.md`, which lets disjoint emitter
+This departs from section 7.1 of `docs-level-1/CORROBORIX_FINAL_SPEC.md`, which lets disjoint emitter
 chains assert independence: chains here are typed by an operator, so they stay declared.
 
 Each competing hypothesis limits the leading grade. These limits are fixed, not configurable:
@@ -256,7 +248,7 @@ probability.** The report shows the share that kept the leading hypothesis besid
   They are counted separately.
 - Replay snapshots hold unmasked evidence in memory and are never saved.
 
-Section 7 of `docs/DECISION_REGISTER.md` lists where this differs from the specification.
+Section 7 of `docs-level-1/DECISION_REGISTER.md` lists where this differs from the specification.
 
 ## Change-history completeness
 

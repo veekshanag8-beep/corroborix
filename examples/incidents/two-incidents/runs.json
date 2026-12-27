@@ -1,0 +1,32 @@
+{
+ "runs": [
+  {
+   "run_id": "A1",
+   "job": "depot_worker",
+   "started_at": "2027-03-04T12:39:00Z",
+   "ended_at": "2027-03-04T12:42:00Z",
+   "status": "SUCCESS"
+  },
+  {
+   "run_id": "A2",
+   "job": "depot_worker",
+   "started_at": "2027-03-04T13:06:00Z",
+   "ended_at": "2027-03-04T13:09:00Z",
+   "status": "FAILED"
+  },
+  {
+   "run_id": "B1",
+   "job": "invoice_ingest",
+   "started_at": "2027-03-04T12:39:00Z",
+   "ended_at": "2027-03-04T12:42:00Z",
+   "status": "SUCCESS"
+  },
+  {
+   "run_id": "B2",
+   "job": "invoice_ingest",
+   "started_at": "2027-03-04T13:05:00Z",
+   "ended_at": "2027-03-04T13:08:00Z",
+   "status": "FAILED"
+  }
+ ]
+}
