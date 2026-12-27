@@ -56,3 +56,23 @@ def test_a_share_measured_under_another_limit_is_not_used(tmp_path: Path) -> Non
     with open_bundle(tmp_path) as evidence:
         finding = investigate(evidence).assessment.primary
     assert finding.trigger.check("counterfactual").calculation["demand"] == 12.2
+
+
+def test_one_lucky_run_does_not_clear_a_change_proved_by_its_limit() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from corroborix.intake.model import Observation
+    from corroborix.reasoning.causal import examine_change
+    from corroborix.reasoning.knowledge import load_mechanisms
+    from corroborix.topology import DependencyGraph
+
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    limited = next(m for m in load_mechanisms() if m.id == "rate_limited")
+
+    def verdict(lucky: int) -> str:
+        change = Observation("c", "change", "s", start, "ingest", "set", {"parameter": "client.parallel_requests", "old_value": 4, "new_value": 12})
+        good = [Observation(f"g{n}", "run", "s", start + timedelta(seconds=n + 1), "ingest", "", {"status": "SUCCESS"}) for n in range(lucky)]
+        bad = Observation("b", "log", "s", start + timedelta(seconds=9), "ingest", "too many requests: 7 in parallel, limit 6",
+                          {"level": "ERROR", "message": "too many requests: 7 in parallel, limit 6"})
+        return examine_change(change, limited, "ingest", [bad], bad.ts, [change, *good, bad], [], DependencyGraph()).check("order").result
+    assert [verdict(n) for n in (0, 1, 2)] == ["PASS", "PASS", "FAIL"]

@@ -40,6 +40,7 @@ class Mechanism:
     if_unresolved: str
     plain: tuple[tuple[re.Pattern[str], ...], ...] = ()  # everyday wording, see wording.py
     plain_weight: int = 0
+    slow_call: re.Pattern[str] | None = None  # operations whose own time shows this mechanism
 
 
 def _compile(text: str) -> re.Pattern[str]:
@@ -73,7 +74,8 @@ def load_mechanisms(folder: str = str(KNOWLEDGE_DIR)) -> tuple[Mechanism, ...]:
                 metric_after=item["metric_after"], checks=tuple(item["checks"]),
                 if_unresolved=item["if_unresolved"],
                 plain=tuple(tuple(_compile(group) for group in rule) for rule in item.get("plain", [])),
-                plain_weight=int(item.get("plain_weight", 1))))
+                plain_weight=int(item.get("plain_weight", 1)),
+                slow_call=_compile(item["slow_call"]) if item.get("slow_call") else None))
     if len({item.id for item in found}) != len(found):
         raise ValueError("mechanism ids must be unique")
     return tuple(found)

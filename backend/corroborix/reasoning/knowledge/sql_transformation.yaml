@@ -41,3 +41,14 @@ mechanisms:
     metric_after: output row count against its normal range
     checks: [Compare input and output row counts by step., Check join keys for uniqueness.]
     if_unresolved: Reports keep showing wrong figures without an obvious error.
+  - id: slow_database_lookup
+    title: took longer to answer the same lookups
+    evidence: ['(?:full|sequential|seq) (?:table )?scan|missing index|no index (?:on|for|was)']
+    specificity: 2
+    slow_call: '^\s*(?:select|insert|update|delete|merge|with)\b|\b(?:query|lookup)\b'
+    metrics: [{name: '(?:query|lookup|statement|db|database)_?(?:duration|latency|time|elapsed)', change: up, factor: 1.5}]
+    triggers: {terms: ['\bindex|_index|statistics|vacuum|analy[sz]e|query.?plan|partition|cluster(?:ed|ing) (?:key|by)'], relation: identifier}
+    remedy: revert_parameter
+    metric_after: time per lookup
+    checks: ["Compare the query plan with the one from before the slowdown.", "Check for dropped indexes, stale statistics and table growth."]
+    if_unresolved: Lookups keep getting slower as the table grows, until they reach their time limit and the work fails.

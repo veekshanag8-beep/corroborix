@@ -16,6 +16,7 @@ paths:
   changes: /evidence/changes
   metrics: /evidence/metrics
   config: /evidence/config
+  traces: /evidence/traces
   dependencies: /evidence/dependencies
 services:
   carrier-feed: ${CARRIER_FEED_URL:-http://127.0.0.1:8201}

@@ -420,6 +420,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         quoted = {word.lower() for word in re.findall(r"[`'\"]([A-Za-z]\w{2,60})[`'\"]", failure_text)} - _COMMON
         shared = sorted(word for word in quoted if re.search(rf"(?i)\b{re.escape(word)}\b", text))
     checks: list[Check] = []
+    between: list[Observation] = []
     hops = 0 if same_component(change.component, component) else len(graph.path(change.component, component))
 
     status = str(change.data.get("status") or change.data.get("state") or "")
@@ -512,6 +513,10 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         else:
             counter = Check("counterfactual", "UNKNOWN", "Nothing retrieved shows how the component behaved before the change.", [change.id])
     checks.append(counter)
+    if hits and between and len(between) == 1 and counter.result == "PASS" and counter.calculation and mechanism.relation == "capacity":
+        # Whether a limit is hit depends on what runs at the same moment, so one run may slip through.
+        checks[0] = Check("order", "PASS", f"The change came {_length(gap)} before the first failure. One run in between still succeeded, "
+                          "which a limit on simultaneous work allows.", [change.id, between[0].id, hits[0].id])
 
     results = {check.name: check.result for check in checks}
     accepted = results["order"] == "PASS" and results["place"] == "PASS" and results["compatibility"] == "PASS" \
