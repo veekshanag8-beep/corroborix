@@ -247,6 +247,15 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
                         re.search(rf"(?i)\b{re.escape(c)}\b", error_text(failure)) for c in columns) \
                         and failure not in item.hits:
                     item.hits.append(failure)
+    # A provider's own status notice is a witness to the outage, not a second incident.
+    outages = [(key, item) for key, item in found.items() if item.mechanism and item.mechanism.id == "cloud_service_degradation" and item.hits]
+    for key, notice in outages:
+        named = re.compile(rf"(?i)(?<![\w-]){re.escape(notice.component)}(?![\w-])")
+        affected = [item for _, item in outages if item is not notice and any(named.search(error_text(hit)) for hit in item.hits)]
+        if affected:
+            for item in affected:
+                item.hits.extend(hit for hit in notice.hits if hit not in item.hits)
+            del found[key]
     # A signal alone may name the mechanism, but only as weak, derived evidence.
     for item in list(found.values()):
         stamps = [at for hit in item.hits if (at := failed_at(hit))] + [line.onset for line in item.series if line.onset]

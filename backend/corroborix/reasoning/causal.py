@@ -189,6 +189,10 @@ def scaled(name: str, raw: Any) -> float | None:
 
 
 # -- counterfactuals -----------------------------------------------------------
+# A queue length counts waiting items, not the workers or slots that would serve them.
+_QUEUE = re.compile(r"(?i)lag|backlog|undelivered|unacked|queue|oldest|depth")
+
+
 def demand_estimates(component: str | None, resource: re.Pattern[str], old: float, new: float,
                      changed_at: datetime | None, observations: Sequence[Observation],
                      series: Sequence[Series]) -> list[dict[str, Any]]:
@@ -217,7 +221,7 @@ def demand_estimates(component: str | None, resource: re.Pattern[str], old: floa
         if sized and resource.search(item.text) and number(sized.group(1)):
             found.append({"demand": number(sized.group(1)), "evidence": [item.id], "censored": False, "method": "stated in a log record"})
     for line in series:
-        if not same_component(line.component, component) or not resource.search(line.name):
+        if not same_component(line.component, component) or not resource.search(line.name) or _QUEUE.search(line.name):
             continue
         scale = unit_scale(line.name)
         before = [p for p in line.points if changed_at and p.ts and p.ts <= changed_at]
@@ -293,20 +297,23 @@ def _caller_demand(change: Observation, mechanism: Mechanism, observations: Sequ
                    old: float, new: float) -> Check | None:
     """The caller asked for more. Does a limit stated in the evidence lie between the two values?"""
 
-    if not _PARALLEL.search(parameter):
+    period = re.search(r"(?i)(?:per|/)[ _]?(second|sec|minute|min|hour|day)", parameter)
+    if not _PARALLEL.search(parameter) and not (period and re.search(r"(?i)request|call|quer|rate", parameter)):
         return None  # other settings are not in the same unit as the limit
     for item in observations:
         text = error_text(item)
         stated = re.search(r"(?i)\blimit(?: (?:of|is))?[ :=]*(\d+(?:\.\d+)?)\b", text)
-        if item.flagged or not stated or not _PARALLEL.search(text) or not mechanism.evidence.search(text):
+        same_unit = re.search(rf"(?i)(?:per|/)[ _]?{period.group(1)[:3]}", text) if period else _PARALLEL.search(text)
+        if item.flagged or not stated or not same_unit or not mechanism.evidence.search(text):
             continue
         limit = float(stated.group(1))
+        what = f"requests per {period.group(1).lower()}" if period else "parallel requests"
         calculation = {"parameter": parameter, "old_demand": old, "new_demand": new, "limit": limit, "demand_method": "limit stated in a log record"}
         if old <= limit < new:
-            return Check("counterfactual", "PASS", f"{_fmt(old)} parallel requests fit the stated limit of {_fmt(limit)}. {_fmt(new)} do not.",
+            return Check("counterfactual", "PASS", f"{_fmt(old)} {what} fit the stated limit of {_fmt(limit)}. {_fmt(new)} do not.",
                          [change.id, item.id], calculation)
         if old > limit:
-            return Check("counterfactual", "FAIL", f"{_fmt(old)} parallel requests were already above the stated limit of {_fmt(limit)}.",
+            return Check("counterfactual", "FAIL", f"{_fmt(old)} {what} were already above the stated limit of {_fmt(limit)}.",
                          [change.id, item.id], calculation)
     return None
 
@@ -444,7 +451,10 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     kind_text = f"{parameter} {change.data.get('change_type', '')} {change.data.get('type', '')} {change.data.get('category', '')} " \
                 f"{change.text}"
     allowed = mechanism.trigger_kinds is None or bool(mechanism.trigger_kinds.search(kind_text))
-    term = None if mechanism.any_trigger else mechanism.triggers.search(f"{kind_text} {text}")
+    described = f"{kind_text} {text}"
+    for name in filter(None, (component, change.component)):  # "x_worker" is a name, not a change to workers
+        described = re.sub(re.escape(name), " ", described, flags=re.I)
+    term = None if mechanism.any_trigger else mechanism.triggers.search(described)
     if shared:
         checks.append(Check("compatibility", "PASS", f"The error and the change both name {', '.join(shared[:3])}.",
                             [change.id, *[item.id for item in hits[:1]], *[item.id for item in code[:1]]]))
@@ -459,6 +469,11 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
 
     counter = capacity_counterfactual(component, mechanism, change, observations, series) \
         if mechanism.relation in ("capacity", "duration") else None
+    if counter is not None and counter.result == "UNKNOWN":
+        worked, cited = contrast(component, change, hits, observations, series)
+        if worked:
+            counter = Check("counterfactual", "SUPPORTED", f"{counter.explanation} {component} worked before the change and failed after it.",
+                            [*counter.evidence, *cited, *[item.id for item in hits[:1]]])
     if counter is None:
         worked, cited = contrast(component, change, hits, observations, series)
         evidence = [change.id, *cited, *[item.id for item in hits[:1]], *[item.id for item in code[:1]]]

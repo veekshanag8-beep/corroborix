@@ -26,7 +26,7 @@ from corroborix.agent import investigate  # noqa: E402
 from corroborix.approval import build_package  # noqa: E402
 from corroborix.intake import open_bundle  # noqa: E402
 from corroborix.intake.model import norm  # noqa: E402
-from evaluation import development, first_look  # noqa: E402
+from evaluation import development, first_look, held_out, second_look  # noqa: E402
 from evaluation.builder import Label, World  # noqa: E402
 
 GRADES = ("HIGH", "MEDIUM", "LOW", "NONE")
@@ -108,10 +108,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seeds", type=int, default=3, help="random variants of each scenario")
     parser.add_argument("--check", action="store_true", help="exit with an error when a floor is missed")
-    parser.add_argument("--only", choices=["development", "first_look"])
+    parser.add_argument("--only", choices=["development", "first_look", "second_look", "held_out"])
     parser.add_argument("--output", type=Path, help="write all results as JSON")
     args = parser.parse_args()
-    sets = {"development": development.SCENARIOS, "first_look": first_look.SCENARIOS}
+    sets = {"development": development.SCENARIOS, "first_look": first_look.SCENARIOS, "second_look": second_look.SCENARIOS, "held_out": held_out.SCENARIOS}
     report: dict[str, Any] = {}
     failures: list[str] = []
     for label, scenarios in sets.items():
@@ -133,6 +133,8 @@ def main() -> int:
             print(f"  x {name} x{len(items)}: {r['verdict']} {r['domain']} (want {r['expected']} {r['domain_expected']}) claimed={r['claimed']} "
                   f"cause_ok={r['cause_ok']} chain_ok={r['chain_ok']} n_ok={r['incidents_ok']} {r['grade']} | {r['cause'][:150]}")
         summary = report[label]["summary"]
+        if label == "held_out":
+            continue  # reported, never a target
         if summary["wrong_cause_claimed"] > 0.02 * len(rows):
             failures.append(f"{label}: {summary['wrong_cause_claimed']} wrong causes claimed")
         if sum(1 for r in rows if r["cause_ok"]) < 0.85 * len(rows):

@@ -6,7 +6,7 @@ mechanisms:
     evidence: ['(?<![\w-])429(?![\w-])|too many requests|rate.?limit\w*|throttl(?:ed|ing) by|retry.after|RateLimitExceeded|requests per (?:second|minute)']
     specificity: 3
     saturation: {name: 'rate.?limit|throttl', threshold: 0.98}
-    triggers: {terms: ['rate|concurren|parallel|batch|page.?size|poll|interval|schedule|worker|replica|frequency|retry|limit|qps|rps'], relation: capacity, resource: 'request|call|rate|qps|rps'}
+    triggers: {terms: ['rate|request|throughput|concurren|parallel|batch|page.?size|poll|interval|schedule|worker|replica|frequency|retry|limit|qps|rps'], relation: capacity, resource: 'request|call|rate|qps|rps'}
     demand_root: true
     remedy: revert_parameter
     metric_after: rate-limit responses
