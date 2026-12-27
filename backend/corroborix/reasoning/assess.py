@@ -906,6 +906,8 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
         for finding in findings:
             finding.grade, finding.root_status = "NONE", "UNDETERMINED" if finding.mechanism is None else "MECHANISM_ONLY"
     gaps = _gaps(findings, triage, entry, have, graph, usable)
+    if triage == "CONFIRMED_INCIDENT" and any("parent that was not retrieved" in item["statement"] for item in traces.problems):
+        gaps.append(Gap("callers", "Some calls name a caller that was not retrieved. Who made them?", ("trace",), None, "blast radius"))
     missing = _missing(findings, triage, have, usable, entry)
     return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited, traces)
 

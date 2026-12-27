@@ -77,7 +77,6 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                     <li key={n.path}>
                       <NavLink
                         to={to}
-                        end={n.path === '/'}
                         onClick={onClose}
                         className={({ isActive }) =>
                           cx(

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { review, type CaseView, type Decision } from '../../services/api/review';
+import { usePoll } from '../../hooks/usePoll';
 import { fmtDateTime } from '../../utils/format';
 import { BUTTON_CLS, Card, CONTROL_CLS } from '../common/Card';
 import { StateBadge } from './bits';
@@ -11,7 +12,8 @@ const FILL = 'inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medi
 export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView; tokenRequired: boolean; onDone: () => void }) {
   const { package: pkg, decisions, state, latest_revision } = view;
   const navigate = useNavigate();
-  const [reviewer, setReviewer] = useState('');
+  const session = usePoll(review.session, 'session', 0);
+  const account = session.data?.account ?? null;
   const [reason, setReason] = useState('');
   const [token, setToken] = useState('');
   const [withdraw, setWithdraw] = useState<string[]>([]);
@@ -27,7 +29,7 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
     setBusy(true);
     setMessage(null);
     try {
-      const result = await review.decide(pkg, { decision, reviewer, reason, withdraw: decision === 'SENT_BACK' ? withdraw : [] }, token);
+      const result = await review.decide(pkg, { decision, reason, withdraw: decision === 'SENT_BACK' ? withdraw : [] }, token);
       setReason('');
       setWithdraw([]);
       if (result.next_package) navigate(`/cases/${pkg.case_id}`);
@@ -40,14 +42,20 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
     }
   }
 
+  async function leave() {
+    await review.signOut(token).catch(() => undefined);
+    await session.reload();
+  }
+
   return (
     <Card title="Your decision" actions={<StateBadge value={state} />}>
-      {open ? (
+      {open && !account ? (
+        <SignIn token={token} setToken={setToken} tokenRequired={tokenRequired} onDone={() => { setMessage(null); void session.reload(); }} />
+      ) : open && account?.role !== 'approver' ? (
+        <p className="text-[13px] text-muted">{account?.name} may read cases but not decide them. <button type="button" onClick={() => void leave()} className="text-accent hover:underline">Sign out</button></p>
+      ) : open ? (
         <form onSubmit={submit} className="space-y-3 text-[13px]">
-          <label className="block">
-            <span className="text-muted">Your name</span>
-            <input className={`${CONTROL_CLS} mt-1 w-full`} value={reviewer} onChange={(e) => setReviewer(e.target.value)} required minLength={2} maxLength={120} autoComplete="name" />
-          </label>
+          <p className="text-muted">Signed in as <span className="text-fg">{account?.name}</span>. <button type="button" onClick={() => void leave()} className="text-accent hover:underline">Sign out</button></p>
           <label className="block">
             <span className="text-muted">Reason, or the question to investigate</span>
             <textarea className={`${CONTROL_CLS} mt-1 h-20 w-full py-2`} value={reason} onChange={(e) => setReason(e.target.value)} required minLength={5} maxLength={2000} />
@@ -90,8 +98,45 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
           ))}
         </ul>
       )}
+      {state === 'APPROVED' && <p className={`mt-3 text-[13px] ${view.approval.valid ? 'text-ok' : 'text-danger'}`}>{view.approval.valid ? 'This approval holds for exactly this package.' : `This approval no longer holds. ${view.approval.reason}`}</p>}
+      {view.audit.length > 0 && (
+        <details className="mt-3 text-[13px]">
+          <summary className="cursor-pointer text-muted">History ({view.audit.length})</summary>
+          <ul className="mt-2 space-y-1.5 text-xs text-muted">
+            {view.audit.map((e) => <li key={e.id} className="break-words"><span className="text-fg">{e.event.replace(/_/g, ' ').toLowerCase()}</span> by {e.actor}, revision {e.revision}, {fmtDateTime(e.at)}{e.event === 'DECISION_REFUSED' ? `. ${e.detail}` : ''}</li>)}
+          </ul>
+        </details>
+      )}
       {!view.records_intact && <p className="mt-3 text-sm text-danger">The decision log was altered outside Corroborix. Do not rely on it.</p>}
-      <p className="mt-3 break-all font-mono text-[11px] text-faint">SHA-256 {pkg.package_sha256}</p>
+      <p className="mt-3 break-all font-mono text-[11px] text-faint">{pkg.package_id}<br />SHA-256 {pkg.package_sha256}</p>
     </Card>
+  );
+}
+
+function SignIn({ token, setToken, tokenRequired, onDone }: { token: string; setToken: (t: string) => void; tokenRequired: boolean; onDone: () => void }) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    try {
+      await review.signIn(username, password, token);
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPassword('');
+    }
+  }
+  return (
+    <form onSubmit={submit} className="space-y-3 text-[13px]">
+      <p className="text-muted">Sign in to decide. The first password is printed where Corroborix was started.</p>
+      <label className="block"><span className="text-muted">User name</span><input className={`${CONTROL_CLS} mt-1 w-full`} value={username} onChange={(e) => setUsername(e.target.value)} required maxLength={40} autoComplete="username" /></label>
+      <label className="block"><span className="text-muted">Password</span><input type="password" className={`${CONTROL_CLS} mt-1 w-full`} value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={200} autoComplete="current-password" /></label>
+      {tokenRequired && <label className="block"><span className="text-muted">Review token</span><input type="password" className={`${CONTROL_CLS} mt-1 w-full`} value={token} onChange={(e) => setToken(e.target.value)} required autoComplete="off" /></label>}
+      <button className={`${FILL} ${BUTTON_CLS.primary}`}>Sign in</button>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+    </form>
   );
 }

@@ -11,6 +11,7 @@ import pytest
 
 from corroborix.casework import CaseService
 from corroborix.intake.parse import parse_source
+from corroborix.reasoning.facts import is_failure
 from corroborix.reasoning.traces import TraceStudy, study
 
 START = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
@@ -108,3 +109,9 @@ def test_a_slow_page_is_traced_to_the_database_behind_it(tmp_path: Path, form: A
     assert finding["component"] == "rates-db" and finding["root_cause_status"] == "IDENTIFIED", finding["root_cause"]
     assert "chg-9" in finding["root_cause"]
     assert {edge["from"] for edge in package["dependency_graph"]} == {"rates-db", "pricing"}
+
+
+@pytest.mark.parametrize("kind, code, failed", [("SERVER", 429, False), (2, 404, False), ("CLIENT", 429, True), ("SERVER", 503, True)])
+def test_a_server_that_refuses_a_request_has_not_failed(kind: Any, code: int, failed: bool) -> None:
+    item = parse_source("t.json", "traces.json", json.dumps({"spans": [span("t", "a", "", "partner", "GET /data", 0, 5, kind=kind, http_status=code, status="ERROR")]})).items[0]
+    assert is_failure(item) is failed

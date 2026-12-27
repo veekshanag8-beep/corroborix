@@ -44,13 +44,17 @@ class Tracer:
         try:
             yield
         except Exception as exc:
-            error = str(exc)
+            # OpenTelemetry: a server that refuses a bad request (4xx) has not failed. The caller has.
+            refused = getattr(exc, "status", getattr(exc, "status_code", 500)) < 500
+            error = "" if refused else str(exc)
+            if refused:
+                facts["refused"] = str(exc)[:300]
             raise
         finally:
             _tracer.reset(before)
             self.sink({"trace_id": self.trace, "span_id": key, **({"parent_span_id": self.parent} if self.parent else {}), "service": self.service,
                        "operation": name, "start_time": began.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-                       "duration_ms": round((time.perf_counter() - clock) * 1000, 1), "status": "ERROR" if error else "OK",
+                       "duration_ms": round((time.perf_counter() - clock) * 1000, 1), "status": "ERROR" if error else "UNSET" if "refused" in facts else "OK",
                        **({"error_message": error[:300]} if error else {}), **facts})
 
 
