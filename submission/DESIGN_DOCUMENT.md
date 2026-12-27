@@ -117,4 +117,4 @@ Counting every record as its own witness raised the grade in 6 of 246 cases. The
 
 ## 10. Limitations and next steps
 
-No production system has been connected. Confidence is not calibrated. Reviewer names are not authenticated. Live watching opens one case at a time. Next: evidence from real incidents, login for reviewers, connectors for common monitoring tools, and a check for hidden shared origins.
+No production system has been connected. Everyday wording is often not recognised: on 27 outage summaries written by others, the failure type was right for 10 and wrong for 3. Confidence is not calibrated. Reviewer names are not authenticated. Live watching opens one case at a time. Next: evidence from real incidents, login for reviewers, connectors for common monitoring tools, and a check for hidden shared origins.

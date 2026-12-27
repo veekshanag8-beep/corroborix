@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "too-little-evidence-a694f4f82e",
  "revision": 1,
- "created_at": "2026-12-27T05:43:26Z",
+ "created_at": "2026-12-27T07:17:03Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -87,7 +87,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T07:17:03Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -104,7 +104,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T07:17:03Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -170,5 +170,5 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "4513de5f22e322833284db6ad80c2c77a18ba343dac7c08ed181aa8113948c56"
+ "package_sha256": "196abd9c534b36f799f73dfc45f7befd7842bdc2e3f4bbd5fe52eaa803a4a719"
 }

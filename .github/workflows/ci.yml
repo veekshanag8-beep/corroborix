@@ -22,6 +22,9 @@ jobs:
       - name: Score the engine on labelled incidents
         working-directory: .
         run: python -m evaluation.run --check --output evaluation-results.json
+      - name: Check everyday wording
+        working-directory: .
+        run: python -m evaluation.wording --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
