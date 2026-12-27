@@ -404,17 +404,26 @@ def _second_causes(first: Finding, options: list[Candidate], examine: Callable[[
     return found
 
 
-def _clear_minor_delays(alerted: Series, series: list[Series], graph: DependencyGraph) -> None:
-    """A caller's time is its own work plus its calls. If a call takes k times as long, the caller takes at most k times as long.
+def _weigh_dependencies(alerted: Series, series: list[Series], graph: DependencyGraph) -> None:
+    """A caller's time is its own work plus its calls, so arithmetic shows which call can be behind a delay.
 
-    So a dependency that slowed down much less than its caller is not what slowed the caller.
+    A call that added most of the caller's extra time counts even if it only just left its normal range.
+    If a call takes k times as long, the caller takes at most k times as long, so one that slowed down
+    much less than its caller is not what slowed the caller.
     """
 
-    if alerted.derived or not SLOW.search(alerted.name) or not alerted.baseline or alerted.peak is None or alerted.peak <= alerted.baseline:
+    if alerted.derived or not SLOW.search(alerted.name) or not alerted.baseline or alerted.level is None or alerted.level <= alerted.baseline:
         return
+    unit = 1000 if re.search(r"(?i)seconds|_s$|secs?$", alerted.name) and not re.search(r"(?i)milli", alerted.name) else \
+        1 if re.search(r"(?i)_ms$|milli", alerted.name) else None
     for line in series:
-        if line.derived and line.abnormal and line.baseline and line.peak and graph.path(line.component, alerted.component) \
-                and not same_component(line.component, alerted.component) and line.peak / line.baseline < 0.7 * alerted.peak / alerted.baseline:
+        if not line.derived or not line.abnormal or not line.baseline or line.level is None or not graph.path(line.component, alerted.component) \
+                or same_component(line.component, alerted.component):
+            continue
+        added = statistics.median(line.values[-3:]) - line.baseline
+        if unit and added >= 0.7 * unit * (alerted.level - alerted.baseline):
+            line.sustained = True
+        elif line.level / line.baseline < 0.7 * alerted.level / alerted.baseline:
             line.abnormal = False
 
 
@@ -887,13 +896,14 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
             _forget_older(line, began)
     for line in _alert_metric(signals, series):  # what someone chose to alert on matters, whatever its name
         line.abnormal = line.abnormal or line.moved
-        _clear_minor_delays(line, series, graph)
+        _weigh_dependencies(line, series, graph)
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
     candidates = _candidates(usable, failures, series, entry, signals, graph, independent)
 
     if candidates and not failures:
         # Nothing failed. A caller that became slow as well shows how far the slowdown reached.
-        candidates += [item for item in _off_normal(series, signals, entry)
+        # Own time leaves out waiting, so a rise in it is never the effect of something slow upstream.
+        candidates += [item for item in _off_normal([line for line in series if not line.derived], signals, entry)
                        if not any(same_component(item.component, known.component) for known in candidates)
                        and any(graph.path(known.component, item.component) for known in candidates)]
 

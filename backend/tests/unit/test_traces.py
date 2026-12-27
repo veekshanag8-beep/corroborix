@@ -138,3 +138,50 @@ def test_a_dependency_is_blamed_only_if_its_delay_is_large_enough(tmp_path: Path
                        "alert": {"alert": {"name": "run_duration_ms", "component": "pricing", "timestamp": stamp(200)}}}.items():
         (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
     assert CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]["component"] == blamed
+
+
+def test_a_callers_own_work_is_not_an_effect_of_a_slow_dependency(tmp_path: Path) -> None:
+    (tmp_path / "in").mkdir()
+    spans = []
+    for n in range(20):
+        slow = n >= 12
+        spans += [span(f"t{n}", f"a{n}", "", "pricing", "run", n * 10, 720 if slow else 120),
+                  span(f"t{n}", f"b{n}", f"a{n}", "pricing", "SELECT rates", n * 10, 700 if slow else 100, peer_service="rates-db"),
+                  span(f"u{n}", f"c{n}", "", "report", "run", n * 10, 20 if slow else 4)]
+    metric = {"name": "run_duration_ms", "component": "pricing", "samples": [{"timestamp": stamp(n * 10 + 1), "value": 120 if n < 12 else 720} for n in range(20)]}
+    for name, body in {"traces": {"spans": spans}, "metrics": {"series": [metric]}, "dependencies": {"dependencies": [{"from": "pricing", "to": "report"}]},
+                       "alert": {"alert": {"name": "run_duration_ms", "component": "pricing", "timestamp": stamp(200)}}}.items():
+        (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
+    finding = CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]
+    impact = finding["recommendation"]["impact"]
+    assert finding["component"] == "rates-db" and [item["component"] for item in impact["failing_downstream"]] == ["pricing"]
+    assert [item["component"] for item in impact["at_risk_downstream"]] == ["report"]
+
+
+def test_a_hiccup_does_not_outweigh_the_slow_database(tmp_path: Path) -> None:
+    (tmp_path / "in").mkdir()
+    spans = []
+    for n in range(20):
+        slow = n >= 12
+        spans += [span(f"t{n}", f"b{n}", "", "pricing", "SELECT rates", n * 10, 300 if slow else 100, peer_service="rates-db"),
+                  span(f"u{n}", f"c{n}", "", "transform", "run", n * 10, 900 if n == 19 else 8)]
+    metric = {"name": "run_duration_ms", "component": "pricing",
+              "samples": [{"timestamp": stamp(n * 10 + 1), "value": 120 if n < 12 else 1500 if n == 19 else 320} for n in range(20)]}
+    for name, body in {"traces": {"spans": spans}, "metrics": {"series": [metric]}, "dependencies": {"dependencies": [{"from": "transform", "to": "pricing"}]},
+                       "alert": {"alert": {"name": "run_duration_ms", "component": "pricing", "timestamp": stamp(200)}}}.items():
+        (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
+    assert CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]["component"] == "rates-db"
+
+
+def test_a_gradual_slowdown_is_traced_as_soon_as_the_caller_shows_it(tmp_path: Path) -> None:
+    (tmp_path / "in").mkdir()
+    query = [250] * 14 + [340, 372, 385, 400]  # only the last two are above its own limit of 375
+    spans = [span(f"t{n}", f"b{n}", "", "pricing", "SELECT rates", n * 10, ms, peer_service="rates-db") for n, ms in enumerate(query)]
+    metric = {"name": "run_duration_seconds", "component": "pricing",
+              "samples": [{"timestamp": stamp(n * 10 + 1), "value": (ms + (16 if n < 14 else 60)) / 1000} for n, ms in enumerate(query)]}
+    decoy = {"change_id": "chg-9", "component": "pricing", "timestamp": stamp(135), "change_type": "config", "parameter": "log.retention_days", "old_value": 14, "new_value": 30}
+    for name, body in {"traces": {"spans": spans}, "metrics": {"series": [metric]}, "changes": {"changes": [decoy]},
+                       "alert": {"alert": {"name": "run_duration_seconds", "component": "pricing", "timestamp": stamp(180)}}}.items():
+        (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
+    finding = CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]
+    assert finding["component"] == "rates-db" and "chg-9" not in finding["root_cause"]

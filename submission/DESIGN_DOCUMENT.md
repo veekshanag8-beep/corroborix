@@ -24,7 +24,13 @@ flowchart LR
 
 **Intake.** Accepts a folder, ZIP, JSON file or live services. Every file gets a SHA-256 hash. Secrets and personal data are masked before anything else sees the text. Each record becomes one observation: kind, time, component, origin and source. Unreadable, missing or refused files are listed, not ignored.
 
+**Detection.** The live monitor opens a case for repeated failures, failures that come and go, silence, or a metric that stays outside its normal range, even if nothing has failed. Normal is the median of earlier readings.
+
+**Traces.** Spans are joined into call trees. Each service is judged on its own time, without the time it waited for others.
+
 **Investigation loop.** At most 20 reads by default. After each read, Corroborix diagnoses again and lists the open questions, most useful first. Examples: did it fail? is the service that feeds it failing too? what set it off? would it have failed anyway? does a second origin agree? The planner picks the unread source that could answer the first one. Every step records why it was read, which explanation it tests, what was found and what changed. The loop stops when nothing unread could change the answer, or when the budget is used.
+
+**Verification.** Eleven checks confirm that each citation exists, the order holds and the points add up. A failed check turns the recommendation into read-only checks.
 
 **Package.** The complete result as JSON and as a readable report, with its own SHA-256.
 
@@ -53,13 +59,13 @@ The last test uses arithmetic when the evidence has numbers. Otherwise it accept
 | Mechanism only | How it failed is known, but not why |
 | Undetermined | Neither is known |
 
-Only "identified" can lead to a recommended change. The others produce read-only checks.
+Only "identified" can lead to a recommended change. The others produce read-only checks. The package lists every explanation tested, with evidence for, against and missing.
 
 ## 4. Verdict and confidence
 
 A false alarm needs positive evidence that work was fine, such as successful runs or announced work. Silence is not enough: it gives "insufficient evidence".
 
-Confidence adds fixed points for seven criteria, shown in every package. They include a second origin for the failure and a passing counterfactual. HIGH needs at least 0.85, a passing counterfactual, two origins and no conflicts. MEDIUM needs 0.60. **The score is not a probability.**
+Two questions are graded apart: is something wrong, and is this the cause? The second adds fixed points for seven criteria, shown in every package. They include a second origin for the failure and a passing counterfactual. HIGH needs at least 0.85, a passing counterfactual, two origins and no conflicts. MEDIUM needs 0.60. **The score is not a probability.**
 
 If removing one origin changes the answer, the package names that origin.
 
@@ -67,7 +73,7 @@ If removing one origin changes the answer, the package names that origin.
 
 A recommendation gives the current and proposed value, steps, risk, reach over several hops, consequences of acting and not acting, checks before and after, and rollback conditions. Values come from cited records or from arithmetic on them. Review policy, such as watching for 15 minutes, is labelled as policy. If a limit is shared by several instances, the total is checked too.
 
-A package is pending, approved, rejected or sent back. A decision needs a name, a reason and the package's SHA-256. Corroborix refuses a package that was changed, replaced or already decided. Decisions are chained by hash in SQLite, so later edits show.
+A package is pending, approved, rejected or sent back. A decision needs a signed-in approver, a reason and the package's SHA-256. Corroborix refuses a package that was changed, replaced or already decided. The name and role come from the server, not the request. Decisions and refused attempts are chained by hash in SQLite, so later edits show.
 
 **Sending back** starts a new round. The reviewer can ask a question and withdraw sources they do not trust. The new package answers directly, for example: "Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, MEDIUM."
 
@@ -79,7 +85,7 @@ A package is pending, approved, rejected or sent back. A decision needs a name, 
 - Logs and tickets are data. Instructions found in them are flagged, shown and excluded as support. Tickets and past incidents give context, never proof.
 - ZIP entries that escape the folder, links, encrypted files and decompression bombs are refused.
 - Live reads use HTTP GET. In Docker, Corroborix is not on the platform's control network.
-- Routes that accept uploads or decisions refuse requests from other websites and can require a token.
+- Routes that accept uploads or decisions refuse requests from other websites and can require a token. Passwords are stored as scrypt hashes.
 
 ## 7. Models and reproducibility
 
@@ -117,4 +123,4 @@ Counting every record as its own witness raised the grade in 6 of 246 cases. The
 
 ## 10. Limitations and next steps
 
-No production system has been connected. Everyday wording is often not recognised: on 27 outage summaries written by others, the failure type was right for 10 and wrong for 3. Confidence is not calibrated. Reviewer names are not authenticated. Live watching opens one case at a time, and learns what is normal from recent readings, so a daily busy hour can look like an incident. Next: evidence from real incidents, login for reviewers, connectors for common monitoring tools, and a check for hidden shared origins.
+No production system has been connected. Everyday wording is often not recognised: on 27 outage summaries written by others, the failure type was right for 10 and wrong for 3. Confidence is not calibrated. Live watching learns what is normal from recent readings, so a daily busy hour can look like an incident. Next: evidence from real incidents, single sign-on, connectors for common monitoring tools, and a check for hidden shared origins.

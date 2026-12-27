@@ -1,7 +1,9 @@
 # Approval package: two-hop-column-dropped-dfc164cbb5, revision 1
 
+**Package:** PKG-CD9F6AEA7ADE  
 **Verdict:** confirmed incident  
-**Confidence:** MEDIUM (0.75)  
+**Confidence that something is wrong:** HIGH (1.00)  
+**Confidence in the cause:** MEDIUM (0.75)  
 **Severity:** SEV2 (the alert is marked high; 1 downstream component(s) already failing; reported data may be wrong or missing)  
 **Failure domain:** Schema or data-contract change  
 **Decision:** PENDING
@@ -22,6 +24,35 @@ SCH-9 on depot\_worker: Remove dest\_postcode from export. As a result, invoice\
 | place | PASS | depot\_worker feeds invoice\_ingest. |
 | compatibility | PASS | The error and the change both name dest\_postcode. |
 | counterfactual | PASS | invoice\_ingest worked before the change. The failure names dest\_postcode, which this change altered. |
+
+## Explanations compared
+
+| | Explanation | Result | Why | For | Against |
+|---|---|---|---|---|---|
+| H1 | SCH-9 on depot\_worker: Remove dest\_postcode from export, and this caused it. | selected | invoice\_ingest worked before the change. The failure names dest\_postcode, which this change altered. |  (`schema_history.json#1`, `pipeline.log#3` and 2 more) |  |
+
+## What is known
+
+**Observed**
+
+- SCH-9 on depot\_worker: Remove dest\_postcode from export. (`schema_history.json#1`)
+- invoice\_ingest received data without a column it expects: invoice\_ingest: column 'dest\_postcode' not found in input (`pipeline.log#3`)
+- route\_enricher was affected downstream: route\_enricher: upstream invoice\_ingest failed, no data to report (`pipeline.log#4`, `lineage.json#2`)
+
+**Concluded**
+
+- SCH-9 on depot\_worker: Remove dest\_postcode from export. As a result, invoice\_ingest received data without a column it expects. invoice\_ingest worked before the change. The failure names dest\_postcode, which this change altered. (`schema_history.json#1`, `pipeline.log#3`, `pipeline.log#4` and 1 more)
+- The error and the change both name dest\_postcode. (`schema_history.json#1`, `pipeline.log#3`)
+- invoice\_ingest worked before the change. The failure names dest\_postcode, which this change altered. (`schema_history.json#1`, `pipeline.log#1`, `pipeline.log#3`)
+
+**Taken for granted**
+
+- Clocks of different sources agree. The order of events depends on it.
+- The retrieved dependencies are complete.
+
+**Not known**
+
+- a second origin that confirms the failure
 
 ## Recommendation
 
@@ -44,8 +75,26 @@ You need to decide:
 - Reversibility, medium: A rollback may carry other changes from the same release. (`schema_history.json#1`)
 - Blast radius, low: 1 component(s) depend on invoice\_ingest. (`lineage.json#2`)
 
+| What could go wrong | Likelihood | Severity | Why |
+|---|---|---|---|
+| Service disruption | unknown | medium | A restart may be needed. The evidence does not say. |
+| Data loss | medium | high | The step moves, reshapes or expires data. Keep the original until the result is checked. |
+| Performance | unknown | medium | No earlier measurement of this step was retrieved. |
+| Security | low | medium | No access, credential or network rule changes. |
+| Dependency failures | low | medium | 1 component(s) depend on invoice\_ingest. (`lineage.json#1`) |
+| Unintended side effects | medium | medium | A rollback may carry other changes from the same release. (`schema_history.json#1`) |
+| Irreversibility | medium | medium | Record the present state first. The evidence does not show how to undo this step. |
+
 ### Impact
 
+**Observed.** Measured: each statement cites its records.
+
+- invoice\_ingest: 1 failure record(s). (`pipeline.log#3`)
+- route\_enricher: 1 failure record(s). (`pipeline.log#4`)
+
+**Estimated.** Estimated from the dependency map. Not measured.
+
+- Users: Whoever uses route\_enricher may see old, slow or missing results.
 - If applied: invoice\_ingest should work as it did before SCH-9.
 - If not: New batches keep failing, or load with missing values.
 - Components downstream: 1
@@ -61,13 +110,15 @@ Before:
 
 After:
 
-| Measure | Expect | Pass if | Basis |
-|---|---|---|---|
-| the original error | none | 0 occurrences | The error cited in the diagnosis. |
+| Measure | Now | Expect | Pass if | Fail if | Basis |
+|---|---|---|---|---|---|
+| the original error | 1 record(s) | none | 0 occurrences | it appears again | The error cited in the diagnosis. |
 
 Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer. Review policy default, not taken from the evidence.
 
 ### Rollback
+
+Last known-good configuration: The last working configuration is not in the evidence. Find it before you start.
 
 Roll back if any of these happens:
 
@@ -79,6 +130,9 @@ Roll back if any of these happens:
 3. Reopen this case with the new evidence.
 
 Then check: The component returns to the behaviour recorded in this package, with no additional errors.
+
+- Limit of this rollback: It brings the present fault back: New batches keep failing, or load with missing values.
+- Limit of this rollback: It does not repair anything written while the change was live.
 
 ## How the confidence was scored
 
@@ -93,6 +147,22 @@ Then check: The component returns to the behaviour recorded in this package, wit
 | no rival or conflicting evidence | 0.05 of 0.05 | none found |
 
 The score adds up fixed criteria. It is not a probability.
+
+## Evidence check
+
+Result: **warn**. If any check fails, no change is recommended.
+
+- PASS: every citation exists. 6 cited record(s) were retrieved.
+- PASS: no claim rests on instructions or old notes. None is cited.
+- PASS: cited sources are fingerprinted. Each cited source has a SHA-256 from when it was read.
+- PASS: the cause came first. Change at 13:13:00, first sign at 13:19:00. (`schema_history.json#1`)
+- PASS: the cause is connected to the failure. depot\_worker feeds invoice\_ingest. (`lineage.json#1`)
+- PASS: each effect is downstream. 1 effect(s), each reachable from invoice\_ingest.
+- PASS: records have a time. Every cited event does.
+- WARN: no record is from the future. 4 cited record(s) are. A clock may be wrong. (`schema_history.json#1`, `pipeline.log#3` and 2 more)
+- PASS: nothing contradicts it. No contradiction was found.
+- PASS: a broken trace is not relied on. No trace was read.
+- PASS: the confidence adds up. The criteria sum to 0.75.
 
 ## What the answer depends on
 
@@ -122,5 +192,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `43d26a4a1e416ff50963921428980e8d104035ea8ac02f4527b22ce80fb16e5c`
+- Package SHA-256: `f5955855112c4fa16ffdba47b36f8f1bdd3451acb5db367404b06ac141da36a7`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

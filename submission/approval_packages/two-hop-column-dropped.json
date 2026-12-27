@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "two-hop-column-dropped-dfc164cbb5",
  "revision": 1,
- "created_at": "2026-12-27T07:52:42Z",
+ "created_at": "2026-12-27T12:35:43Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -32,6 +32,46 @@
    ]
   }
  ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "2 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "2 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "2 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:23:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
  "findings": [
   {
    "component": "invoice_ingest",
@@ -40,7 +80,171 @@
    "mechanism": "column_missing_or_renamed",
    "root_cause_status": "IDENTIFIED",
    "root_cause": "SCH-9 on depot_worker: Remove dest_postcode from export. As a result, invoice_ingest received data without a column it expects. invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+   "hypotheses": [
+    {
+     "statement": "SCH-9 on depot_worker: Remove dest_postcode from export, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+     "supporting_evidence": [
+      "schema_history.json#1",
+      "pipeline.log#3",
+      "lineage.json#1",
+      "pipeline.log#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "SCH-9 on depot_worker: Remove dest_postcode from export.",
+      "evidence": [
+       "schema_history.json#1"
+      ]
+     },
+     {
+      "statement": "invoice_ingest received data without a column it expects: invoice_ingest: column 'dest_postcode' not found in input",
+      "evidence": [
+       "pipeline.log#3"
+      ]
+     },
+     {
+      "statement": "route_enricher was affected downstream: route_enricher: upstream invoice_ingest failed, no data to report",
+      "evidence": [
+       "pipeline.log#4",
+       "lineage.json#2"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "SCH-9 on depot_worker: Remove dest_postcode from export. As a result, invoice_ingest received data without a column it expects. invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+      "evidence": [
+       "schema_history.json#1",
+       "pipeline.log#3",
+       "pipeline.log#4",
+       "lineage.json#2"
+      ]
+     },
+     {
+      "statement": "The error and the change both name dest_postcode.",
+      "evidence": [
+       "schema_history.json#1",
+       "pipeline.log#3"
+      ]
+     },
+     {
+      "statement": "invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+      "evidence": [
+       "schema_history.json#1",
+       "pipeline.log#1",
+       "pipeline.log#3"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "6 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:13:00, first sign at 13:19:00.",
+      "evidence": [
+       "schema_history.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker feeds invoice_ingest.",
+      "evidence": [
+       "lineage.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "1 effect(s), each reachable from invoice_ingest.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "4 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "schema_history.json#1",
+       "pipeline.log#3",
+       "pipeline.log#4",
+       "pipeline.log#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.75.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
    "confidence": {
+    "question": "Is this the cause?",
     "grade": "MEDIUM",
     "score": 0.75,
     "rubric": [
@@ -206,7 +410,7 @@
     },
     "risk": {
      "level": "MEDIUM",
-     "rule": "The overall level is the highest single factor.",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
      "factors": [
       {
        "factor": "diagnosis confidence",
@@ -237,9 +441,103 @@
        ]
       }
      ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "MEDIUM",
+       "severity": "HIGH",
+       "level": "MEDIUM",
+       "reason": "The step moves, reshapes or expires data. Keep the original until the result is checked.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "No earlier measurement of this step was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "1 component(s) depend on invoice_ingest.",
+       "evidence": [
+        "lineage.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "schema_history.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "Record the present state first. The evidence does not show how to undo this step.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
      "disruption": "Depends on the release process. The evidence does not say."
     },
     "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "invoice_ingest",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "pipeline.log#3"
+        ]
+       },
+       {
+        "component": "route_enricher",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "pipeline.log#4"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [],
+      "user_facing": "Whoever uses route_enricher may see old, slow or missing results.",
+      "expected_benefit": "invoice_ingest should work as it did before SCH-9."
+     },
      "affected_component": "invoice_ingest",
      "failing_downstream": [
       {
@@ -265,8 +563,10 @@
      "after": [
       {
        "measure": "the original error",
+       "now": "1 record(s)",
        "expect": "none",
        "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
        "source": "The error cited in the diagnosis.",
        "evidence": [
         "pipeline.log#3"
@@ -275,10 +575,22 @@
      ],
      "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
      "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error",
+      "failures of route_enricher"
+     ],
      "pass_rule": "Every measure passes for the whole period.",
      "fail_rule": "Any measure fails, or a new error appears."
     },
     "rollback": {
+     "known_good": {
+      "available": false,
+      "note": "The last working configuration is not in the evidence. Find it before you start."
+     },
+     "limitations": [
+      "It brings the present fault back: New batches keep failing, or load with missing values.",
+      "It does not repair anything written while the change was live."
+     ],
      "when": [
       "the original error: not met (0 occurrences)",
       "A downstream component starts to fail."
@@ -381,6 +693,16 @@
    "evidence": "lineage.json#2"
   }
  ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
  "precedents": [],
  "evidence": [
   {
@@ -391,7 +713,14 @@
    "at": null,
    "component": "depot_worker",
    "text": "depot_worker feeds invoice_ingest",
-   "source_sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb"
+   "source_sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
   },
   {
    "id": "lineage.json#2",
@@ -401,7 +730,14 @@
    "at": null,
    "component": "invoice_ingest",
    "text": "invoice_ingest feeds route_enricher",
-   "source_sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb"
+   "source_sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
   },
   {
    "id": "pipeline.log#1",
@@ -411,7 +747,12 @@
    "at": "2027-03-04T12:44:00Z",
    "component": "invoice_ingest",
    "text": "2027-03-04T12:44:00Z INFO invoice_ingest: transform completed successfully",
-   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a"
+   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "pipeline.log#3",
@@ -421,7 +762,12 @@
    "at": "2027-03-04T13:19:00Z",
    "component": "invoice_ingest",
    "text": "2027-03-04T13:19:00Z ERROR invoice_ingest: column 'dest_postcode' not found in input",
-   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a"
+   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "pipeline.log#4",
@@ -431,7 +777,12 @@
    "at": "2027-03-04T13:23:00Z",
    "component": "route_enricher",
    "text": "2027-03-04T13:23:00Z ERROR route_enricher: upstream invoice_ingest failed, no data to report",
-   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a"
+   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "schema_history.json#1",
@@ -441,7 +792,12 @@
    "at": "2027-03-04T13:13:00Z",
    "component": "depot_worker",
    "text": "Remove dest_postcode from export",
-   "source_sha256": "5eea9571a8478872e3ca1ce72834708849973ea98234aeb475f82b7335bde27f"
+   "source_sha256": "5eea9571a8478872e3ca1ce72834708849973ea98234aeb475f82b7335bde27f",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   }
  ],
  "sources": [
@@ -457,7 +813,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:42Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -474,7 +830,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:42Z",
+   "retrieved_at": "2026-12-27T12:35:43Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -491,7 +847,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:42Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 4,
    "masked": {},
    "instruction_like_records": 0
@@ -508,7 +864,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T07:52:42Z",
+   "retrieved_at": "2026-12-27T12:35:42Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -604,5 +960,44 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "43d26a4a1e416ff50963921428980e8d104035ea8ac02f4527b22ce80fb16e5c"
+ "package_id": "PKG-CD9F6AEA7ADE",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 2 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 1 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "f5955855112c4fa16ffdba47b36f8f1bdd3451acb5db367404b06ac141da36a7"
 }

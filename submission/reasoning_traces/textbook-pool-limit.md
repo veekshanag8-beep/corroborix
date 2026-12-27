@@ -17,10 +17,10 @@ Planner: rules. Model calls: 0. Tokens: 0 in, 0 out.
 
 ## 2. Did orders-api actually fail?
 
-- **Read:** `logs/events.log`
-- **Why:** logs/events.log should hold logs.
+- **Read:** `metrics.json`
+- **Why:** metrics.json should hold metrics.
 - **Testing:** real incident against false alarm
-- **Found:** 10 record(s), 5 showing failure; 5 now cited (logs/events.log#4, logs/events.log#5, logs/events.log#6).
+- **Found:** 36 record(s); 11 now cited (metrics.json#14, metrics.json#15, metrics.json#16).
 - **Effect:** Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.
 - **After:** orders-api: connection_pool_exhaustion [LOW 0.40]
 
@@ -31,15 +31,15 @@ Planner: rules. Model calls: 0. Tokens: 0 in, 0 out.
 - **Testing:** connection_pool_exhaustion
 - **Found:** 2 record(s); 1 now cited (changes.json#2).
 - **Effect:** Found what set off the failure.
-- **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]
+- **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.75]
 
-## 4. Everything about the failure comes from one origin (orders-api). Does another agree?
+## 4. Everything about the failure comes from one origin (metrics-collector). Does another agree?
 
-- **Read:** `metrics.json`
-- **Why:** metrics.json should hold metrics, from an origin not read yet.
+- **Read:** `logs/events.log`
+- **Why:** logs/events.log should hold logs, from an origin not read yet.
 - **Testing:** connection_pool_exhaustion
-- **Found:** 36 record(s); 7 now cited (metrics.json#14, metrics.json#2, metrics.json#4).
-- **Effect:** Supports the explanation: mechanism seen by a second origin.
+- **Found:** 10 record(s), 5 showing failure; 6 now cited (logs/events.log#3, logs/events.log#4, logs/events.log#5).
+- **Effect:** Supports the explanation: mechanism seen by a second origin, trigger seen by a second origin.
 - **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [HIGH 1.00]
 
 ## 5. The diagnosis rests on change-tracker. Does anything else agree?

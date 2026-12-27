@@ -1,9 +1,16 @@
 # Approval package: false-alarm-load-test-741ac84d1d, revision 1
 
+**Package:** PKG-0928C5CE0663  
 **Verdict:** false alarm  
 **Decision:** PENDING
 
 False alarm. The signal coincides with announced work: depot\_worker: scheduled load test started. The affected work completed successfully.
+
+## Abnormal signals, earliest first
+
+| First seen | Component | Signal | Kind | Observed | Normal | Limit | Lasts |
+|---|---|---|---|---|---|---|---|
+| 2027-03-04T13:03:00Z (first) | depot\_worker | requests\_per\_second | traffic | 410.0 | 50.5 | 75.75 | persistent |
 
 ## Why
 
@@ -28,5 +35,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `839e0a7b9880a9fc3beef680882e7ee3cf925146bb33fd4c945ff8a933bddd09`
+- Package SHA-256: `43f25b3d63facfde9ca999e34c753e80826b7b9080178098d6ccfc9579517b6a`
 - Nothing was executed. Corroborix has no means of changing the investigated system.
