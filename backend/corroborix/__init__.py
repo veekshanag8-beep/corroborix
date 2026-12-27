@@ -1,7 +1,4 @@
-"""Corroborix package.
-
-M0 skeleton only: no diagnosis logic is implemented.
-"""
+"""Corroborix: read-only, independence-aware incident investigation."""
 
 __all__ = ["__version__"]
-__version__ = "0.0.1"
+__version__ = "2.0.0"

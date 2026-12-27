@@ -1,0 +1,31 @@
+domain: application_defect
+title: Framework or application-code defect
+mechanisms:
+  - id: code_exception
+    title: crashed on an unhandled code error
+    evidence:
+      - 'NullPointerException|\b(?:TypeError|AttributeError|ValueError|IndexError|NameError|AssertionError|RuntimeError|ClassCastException|IllegalStateException|IllegalArgumentException|ArithmeticException|ZeroDivisionError|RecursionError|SegmentationFault|KeyNotFoundException)\b|segmentation fault|panic:|unhandled exception|uncaught|stack ?overflow|core dumped|deadlock'
+    specificity: 2
+    triggers: {terms: ['deploy|release|version|code|commit|refactor|merge|build|image|feature|hotfix|library|upgrade'], relation: identifier}
+    remedy: revert_change
+    metric_after: unhandled exceptions
+    checks: [Compare the failing function with the last release that worked., Reproduce with a masked copy of the failing input.]
+    if_unresolved: The same input keeps crashing the component.
+  - id: incompatible_library
+    title: ran with an incompatible library or framework version
+    evidence: ['ImportError|ModuleNotFoundError|NoSuchMethodError|ClassNotFoundException|NoClassDefFoundError|UnsupportedClassVersion|undefined symbol|(?:incompatible|conflicting) (?:version|dependenc|librar)|version conflict|requires .{0,40}(?:but|found)|has no attribute .{0,60}(?:version|module)|cannot import name']
+    specificity: 3
+    triggers: {terms: ['upgrade|version|library|librar|package|depend|image|runtime|spark|beam|python|java|bump|requirements|framework'], relation: identifier}
+    remedy: revert_change
+    metric_after: failed starts
+    checks: [Compare installed package versions with the last working build.]
+    if_unresolved: The component cannot start or fails on the same call.
+  - id: resource_leak
+    title: slowly used up a resource because of a leak
+    evidence: ['memory leak|(?:connection|handle|thread|file descriptor)s? leak|too many open files|not (?:closed|released) .{0,40}(?:connection|handle|cursor)']
+    specificity: 3
+    triggers: {terms: ['deploy|release|version|code|commit|connection|cursor|close|cache'], relation: identifier}
+    remedy: revert_change
+    metric_after: resource use over time
+    checks: [Plot resource use since the last restart and compare releases.]
+    if_unresolved: The failure returns some time after every restart.

@@ -18,7 +18,7 @@ def health() -> dict[str, str | int]:
     return {
         "status": "ok",
         "service": "corroborix",
-        "level": 1,
+        "level": 2,
         "version": __version__,
     }
 

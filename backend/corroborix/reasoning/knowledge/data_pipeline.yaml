@@ -1,0 +1,33 @@
+domain: data_pipeline
+title: Data pipeline failure
+mechanisms:
+  - id: upstream_data_late
+    title: ran without upstream data that had not arrived
+    evidence:
+      - '(?:upstream|source|input|partition|file|feed|dataset|landing)\b.{0,80}\b(?:late|not (?:yet )?(?:arrived|available|ready|landed|found)|missing|delayed|stale|empty)|sensor .{0,40}(?:timed? ?out|expired)|waiting for .{0,60}(?:partition|file|upstream|dataset)|0 (?:input )?(?:files|rows) (?:found|matched|read)'
+    metrics: [{name: 'fresh|staleness|delay|lateness', change: up, factor: 2}]
+    specificity: 2
+    triggers: {terms: ['schedule|cron|timezone|partition|path|sensor|upstream|dependency|export|trigger|interval'], relation: identifier}
+    remedy: rerun_after_input
+    metric_after: data freshness
+    checks: [Compare the arrival time of the input with its schedule., Check the producing job's last run.]
+    if_unresolved: Consumers keep reading old or partial data.
+  - id: backlog_growth
+    title: fell behind its input
+    evidence: ['(?:consumer|subscription|processing) lag|backlog (?:grow|increas|of|exceed)|messages? (?:undelivered|unacked)|falling behind|queue depth|watermark (?:stuck|lag|not advancing)']
+    metrics: [{name: 'lag|backlog|queue.?depth|unacked|undeliver|oldest', change: up, factor: 3}]
+    specificity: 2
+    triggers: {terms: ['worker|replica|batch|concurren|parallel|autoscal|consumer|max|interval|deploy|poll'], relation: capacity, resource: 'worker|consumer|replica|parallel|concurren'}
+    remedy: revert_parameter
+    metric_after: backlog size
+    checks: [Compare arrival rate with processing rate., Check worker count and errors per message.]
+    if_unresolved: Data gets later and may pass its retention period.
+  - id: orchestration_failure
+    title: was not run correctly by the scheduler
+    evidence: ['(?:dag|task|schedule[rd]?|trigger)\b.{0,60}\b(?:import error|broken|paused|skipped|not scheduled|missed|zombie|stuck in queued|cyclic|did not (?:run|start))|upstream_failed|missed schedule|overlapping run|concurrent run|already running|duplicate run']
+    specificity: 2
+    triggers: {terms: ['dag|schedule|cron|timezone|catchup|pause|trigger|depend|concurren|retry|airflow|composer'], relation: identifier}
+    remedy: revert_change
+    metric_after: on-time successful runs
+    checks: [Compare planned and actual run times., Check for paused or overlapping runs.]
+    if_unresolved: Scheduled outputs keep being skipped or duplicated.

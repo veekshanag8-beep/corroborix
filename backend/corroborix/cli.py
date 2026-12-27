@@ -1,6 +1,8 @@
 """Command-line interface for Corroborix.
 
 Usage examples:
+    corroborix investigate path/to/incident.zip
+    corroborix cases
     python -m corroborix.cli health
     python -m corroborix.cli start-demo --config examples/live.yaml
     python -m corroborix.cli fault-trigger --config examples/live.yaml --scenario pool_exhaustion
@@ -12,12 +14,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 from corroborix.api.app import health
+from corroborix.casework import CaseService
 
 DEFAULT_LIVE_CONFIG = "examples/live.yaml"
 
@@ -193,6 +197,63 @@ def _command_report_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _case_service(args: argparse.Namespace) -> CaseService:
+    return CaseService(args.cases_dir)
+
+
+def _command_investigate(args: argparse.Namespace) -> int:
+    service = _case_service(args)
+    package = service.investigate_path(args.path, budget=args.budget)
+    if args.json:
+        _print_json(package)
+        return 0
+    first = package["findings"][0] if package["findings"] else None
+    print(f"\nVerdict     {package['verdict']}")
+    if first:
+        print(f"Confidence  {first['confidence']['grade']} ({first['confidence']['score']:.2f})   Severity {first['severity']}")
+        print(f"Domain      {first['failure_domain_title']}")
+    print(f"\n{package['summary']}\n")
+    for step in package["investigation"]["steps"]:
+        print(f"  {step['step']:>2}. {step['question']}\n      read {step['source']}: {step['found']} {step['effect']}")
+    print(f"      {package['investigation']['stopped_because']}")
+    for finding in package["findings"]:
+        advice = finding["recommendation"]
+        print(f"\nNext step for {finding['component']}: "
+              + (advice["action"]["summary"] if advice["action"] else "no change recommended. " + advice["reason"]))
+        reach = advice["impact"]
+        print(f"  Risk {advice['risk']['level']}, " + (f"{reach['blast_radius']} component(s) downstream"
+              if reach["dependency_map"] == "available" else "downstream reach unknown (no dependency map)"))
+    for item in package["missing_evidence"]:
+        print(f"  Missing: {item}")
+    for source in package["sources"]:
+        if source["status"] in ("missing", "unreadable", "unsupported", "empty"):
+            print(f"  Not usable: {source['locator']} ({source['status']}: {source['detail']})")
+    folder = service.folder(package["case_id"], package["revision"])
+    print(f"\nNothing was changed. Package waiting for a decision:\n  {folder}")
+    print(f"  case {package['case_id']}  revision {package['revision']}  sha256 {package['package_sha256']}")
+    return 0
+
+
+def _command_decide(args: argparse.Namespace) -> int:
+    service = _case_service(args)
+    outcome = service.decide(args.case, args.revision, decision=args.decision.upper().replace("-", "_"), reviewer=args.reviewer,
+                             reason=args.reason, package_sha256=args.sha256, withdraw=args.withdraw or [])
+    record = outcome["decision"]
+    print(f"{record['decision']} by {record['reviewer']} recorded at {record['decided_at']}. Nothing was executed.")
+    if outcome["next_package"]:
+        package = outcome["next_package"]
+        print(f"New round: revision {package['revision']}, sha256 {package['package_sha256']}\n"
+              f"Answer: {package['reviewer_question']['answer']}\n{package['summary']}")
+    elif outcome["next_error"]:
+        print(outcome["next_error"])
+    return 0
+
+
+def _command_cases(args: argparse.Namespace) -> int:
+    _print_json(_case_service(args).store.list_cases())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="corroborix")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -253,10 +314,36 @@ def build_parser() -> argparse.ArgumentParser:
         "--format", choices=["json", "md", "both"], default="both"
     )
     export_parser.set_defaults(handler=_command_report_export)
+
+    investigate_parser = sub.add_parser(
+        "investigate", help="Investigate an incident folder, ZIP or JSON file and prepare an approval package"
+    )
+    investigate_parser.add_argument("path")
+    investigate_parser.add_argument("--budget", type=int, default=None, help="Most sources to read (default 20)")
+    investigate_parser.add_argument("--json", action="store_true", help="Print the whole package as JSON")
+    investigate_parser.set_defaults(handler=_command_investigate)
+
+    decide_parser = sub.add_parser("decide", help="Approve, reject or send back a package. Records only.")
+    decide_parser.add_argument("case")
+    decide_parser.add_argument("revision", type=int)
+    decide_parser.add_argument("decision", choices=["approved", "rejected", "sent-back"])
+    decide_parser.add_argument("--reviewer", required=True)
+    decide_parser.add_argument("--reason", required=True)
+    decide_parser.add_argument("--sha256", required=True, help="Hash of the package you reviewed")
+    decide_parser.add_argument("--withdraw", action="append", help="Source to leave out of the next round")
+    decide_parser.set_defaults(handler=_command_decide)
+
+    cases_parser = sub.add_parser("cases", help="List cases and their decisions")
+    cases_parser.set_defaults(handler=_command_cases)
+    for item in (investigate_parser, decide_parser, cases_parser):
+        item.add_argument("--cases-dir", default=os.environ.get("CORROBORIX_CASES_DIR", "runs/casework"))
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to a legacy code page
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

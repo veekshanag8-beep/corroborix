@@ -11,6 +11,6 @@ def test_health_endpoint() -> None:
     assert response.json() == {
         "status": "ok",
         "service": "corroborix",
-        "level": 1,
-        "version": "0.0.1",
+        "level": 2,
+        "version": "2.0.0",
     }
