@@ -1,0 +1,608 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "two-hop-column-dropped-dfc164cbb5",
+ "revision": 1,
+ "created_at": "2026-12-27T05:43:26Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "two-hop-column-dropped.zip",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 2 log record(s)."
+ ],
+ "verdict_evidence": [
+  "pipeline.log#3",
+  "pipeline.log#4"
+ ],
+ "summary": "SCH-9 on depot_worker: Remove dest_postcode from export. As a result, invoice_ingest received data without a column it expects. invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+ "signal": [
+  {
+   "component": "route_enricher",
+   "text": "name=report_missing, component=route_enricher, timestamp=2027-03-04T13:24:00Z, severity=high",
+   "at": "2027-03-04T13:24:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "component": "invoice_ingest",
+   "failure_domain": "schema_contract",
+   "failure_domain_title": "Schema or data-contract change",
+   "mechanism": "column_missing_or_renamed",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "SCH-9 on depot_worker: Remove dest_postcode from export. As a result, invoice_ingest received data without a column it expects. invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+   "confidence": {
+    "grade": "MEDIUM",
+    "score": 0.75,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "received data without a column it expects"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "SCH-9 on depot_worker: Remove dest_postcode from export"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "invoice_ingest worked before the change. The failure names dest_postcode, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV2",
+   "severity_reasons": [
+    "the alert is marked high",
+    "1 downstream component(s) already failing",
+    "reported data may be wrong or missing"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:13:00Z",
+     "statement": "SCH-9 on depot_worker: Remove dest_postcode from export.",
+     "evidence": [
+      "schema_history.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:19:00Z",
+     "statement": "invoice_ingest received data without a column it expects: invoice_ingest: column 'dest_postcode' not found in input",
+     "evidence": [
+      "pipeline.log#3"
+     ]
+    },
+    {
+     "role": "impact",
+     "component": "route_enricher",
+     "at": "2027-03-04T13:23:00Z",
+     "statement": "route_enricher was affected downstream: route_enricher: upstream invoice_ingest failed, no data to report",
+     "evidence": [
+      "pipeline.log#4",
+      "lineage.json#2"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 6 min before the first failure.",
+     "evidence": [
+      "schema_history.json#1",
+      "pipeline.log#3"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "depot_worker feeds invoice_ingest.",
+     "evidence": [
+      "schema_history.json#1",
+      "lineage.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name dest_postcode.",
+     "evidence": [
+      "schema_history.json#1",
+      "pipeline.log#3"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "invoice_ingest worked before the change. The failure names dest_postcode, which this change altered.",
+     "evidence": [
+      "schema_history.json#1",
+      "pipeline.log#1",
+      "pipeline.log#3"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "invoice-ingest"
+    ],
+    "trigger": [
+     "file:schema_history.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "schema_history.json#1",
+      "pipeline.log#1",
+      "pipeline.log#3"
+     ],
+     "open_decisions": [
+      "Find the last version of depot_worker that worked before SCH-9."
+     ],
+     "summary": "Restore the data contract that SCH-9 changed on depot_worker, or have invoice_ingest accept both versions.",
+     "value_source": "The earlier version is not in the evidence.",
+     "steps": [
+      "Review what SCH-9 changed: Remove dest_postcode from export",
+      "Restore the data contract that SCH-9 changed on depot_worker, or have invoice_ingest accept both versions.",
+      "Rerun invoice_ingest on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.75).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without file:lineage.json, file:schema_history.json, invoice-ingest. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "schema_history.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "LOW",
+       "reason": "1 component(s) depend on invoice_ingest.",
+       "evidence": [
+        "lineage.json#2"
+       ]
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "affected_component": "invoice_ingest",
+     "failing_downstream": [
+      {
+       "component": "route_enricher",
+       "evidence": [
+        "pipeline.log#4"
+       ]
+      }
+     ],
+     "at_risk_downstream": [],
+     "blast_radius": 1,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "invoice_ingest should work as it did before SCH-9.",
+     "if_not_applied": "New batches keep failing, or load with missing values."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: schema validation failures.",
+      "Compare the expected contract with a masked sample of the received schema.",
+      "Ask the producer which version changed the field."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "pipeline.log#3"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "file:lineage.json",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:schema_history.json",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "invoice-ingest",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "route-enricher",
+    "records_removed": 2,
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
+   }
+  ],
+  "load_bearing": [
+   "file:lineage.json",
+   "file:schema_history.json",
+   "invoice-ingest"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:44:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T12:44:00Z INFO invoice_ingest: transform completed successfully",
+   "evidence": "pipeline.log#1"
+  },
+  {
+   "at": "2027-03-04T13:13:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Remove dest_postcode from export",
+   "evidence": "schema_history.json#1"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T13:19:00Z ERROR invoice_ingest: column 'dest_postcode' not found in input",
+   "evidence": "pipeline.log#3"
+  },
+  {
+   "at": "2027-03-04T13:23:00Z",
+   "kind": "log",
+   "component": "route_enricher",
+   "text": "2027-03-04T13:23:00Z ERROR route_enricher: upstream invoice_ingest failed, no data to report",
+   "evidence": "pipeline.log#4"
+  },
+  {
+   "at": "2027-03-04T13:24:00Z",
+   "kind": "signal",
+   "component": "route_enricher",
+   "text": "name=report_missing, component=route_enricher, timestamp=2027-03-04T13:24:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "depot_worker",
+   "to": "invoice_ingest",
+   "evidence": "lineage.json#1"
+  },
+  {
+   "from": "invoice_ingest",
+   "to": "route_enricher",
+   "evidence": "lineage.json#2"
+  }
+ ],
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "lineage.json#1",
+   "kind": "edge",
+   "source": "lineage.json",
+   "origin": "file:lineage.json",
+   "at": null,
+   "component": "depot_worker",
+   "text": "depot_worker feeds invoice_ingest",
+   "source_sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb"
+  },
+  {
+   "id": "lineage.json#2",
+   "kind": "edge",
+   "source": "lineage.json",
+   "origin": "file:lineage.json",
+   "at": null,
+   "component": "invoice_ingest",
+   "text": "invoice_ingest feeds route_enricher",
+   "source_sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb"
+  },
+  {
+   "id": "pipeline.log#1",
+   "kind": "log",
+   "source": "pipeline.log",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T12:44:00Z",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T12:44:00Z INFO invoice_ingest: transform completed successfully",
+   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a"
+  },
+  {
+   "id": "pipeline.log#3",
+   "kind": "log",
+   "source": "pipeline.log",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T13:19:00Z ERROR invoice_ingest: column 'dest_postcode' not found in input",
+   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a"
+  },
+  {
+   "id": "pipeline.log#4",
+   "kind": "log",
+   "source": "pipeline.log",
+   "origin": "route-enricher",
+   "at": "2027-03-04T13:23:00Z",
+   "component": "route_enricher",
+   "text": "2027-03-04T13:23:00Z ERROR route_enricher: upstream invoice_ingest failed, no data to report",
+   "source_sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a"
+  },
+  {
+   "id": "schema_history.json#1",
+   "kind": "change",
+   "source": "schema_history.json",
+   "origin": "file:schema_history.json",
+   "at": "2027-03-04T13:13:00Z",
+   "component": "depot_worker",
+   "text": "Remove dest_postcode from export",
+   "source_sha256": "5eea9571a8478872e3ca1ce72834708849973ea98234aeb475f82b7335bde27f"
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "f51f9592e9bad0b9f7731c0fc8a975f038970fb3e6769a1fc242565e774ad594",
+   "size_bytes": 139,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "lineage.json",
+   "locator": "lineage.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "5056c06deb331034d378627cfd6eafbe988bf5de73d25b50227f5000ea82fccb",
+   "size_bytes": 143,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "pipeline.log",
+   "locator": "pipeline.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "5a971de2032beefda592ec2e989a3f05f278fd8a16b2a40ff633c66a28a7645a",
+   "size_bytes": 325,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 4,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "schema_history.json",
+   "locator": "schema_history.json",
+   "kinds": [
+    "schema"
+   ],
+   "sha256": "5eea9571a8478872e3ca1ce72834708849973ea98234aeb475f82b7335bde27f",
+   "size_bytes": 202,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "pipeline.log",
+    "question": "Did route_enricher actually fail?",
+    "why": "pipeline.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "4 record(s), 2 showing failure; 2 now cited (pipeline.log#3, pipeline.log#4).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "invoice_ingest: column_missing_or_renamed [LOW 0.40]",
+    "records": 4,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "schema_history.json",
+    "question": "What set off the failure in invoice_ingest?",
+    "why": "schema_history.json should hold schemas.",
+    "hypothesis": "column_missing_or_renamed",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Ruled out 1 other change(s).",
+    "before": "invoice_ingest: column_missing_or_renamed [LOW 0.40]",
+    "after": "invoice_ingest: column_missing_or_renamed [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "lineage.json",
+    "question": "What does invoice_ingest depend on?",
+    "why": "lineage.json should hold dependencies.",
+    "hypothesis": "column_missing_or_renamed",
+    "found": "2 record(s); 1 now cited (lineage.json#2).",
+    "effect": "Found what set off the failure.",
+    "before": "invoice_ingest: column_missing_or_renamed [LOW 0.40]",
+    "after": "invoice_ingest: column_missing_or_renamed caused by SCH-9 on depot_worker: Remove dest_postcode from export [MEDIUM 0.75]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_sha256": "18e69d8711b4e183a9f6685f5883130feff7424315f42c422118b4a715497fbc"
+}

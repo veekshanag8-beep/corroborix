@@ -128,6 +128,7 @@ class Series:
     direction: str = ""
     onset: datetime | None = None
     evidence: list[str] = field(default_factory=list)
+    hits: list[int] = field(default_factory=list)  # which points were out of range
 
     @property
     def values(self) -> list[float]:
@@ -191,7 +192,7 @@ def _analyse(series: Series) -> None:
     if not hits:
         return
     named_bad = bad_up or bad_down
-    series.moved = True
+    series.moved, series.hits = True, hits
     series.abnormal = named_bad or any(limits)
     tail = len(values) - 1
     series.sustained = len(hits) >= 2 or hits[-1] == tail

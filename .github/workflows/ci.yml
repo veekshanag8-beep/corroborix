@@ -42,3 +42,17 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: Break the platform and wait for the diagnosis
+        run: python3 deploy/smoke_test.py
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,18 @@
+{
+ "changes": [
+  {
+   "change_id": "CHG-11",
+   "component": "depot_worker",
+   "timestamp": "2027-03-04T12:59:00Z",
+   "summary": "Revoked role on yard_mart",
+   "change_type": "iam"
+  },
+  {
+   "change_id": "CHG-12",
+   "component": "invoice_ingest",
+   "timestamp": "2027-03-04T12:58:00Z",
+   "summary": "Release 3.0: rewrite build_label",
+   "change_type": "deployment"
+  }
+ ]
+}

@@ -1,0 +1,174 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "too-little-evidence-a694f4f82e",
+ "revision": 1,
+ "created_at": "2026-12-27T05:43:26Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "too-little-evidence",
+  "mode": "BUNDLE"
+ },
+ "verdict": "INSUFFICIENT_EVIDENCE",
+ "verdict_reasons": [
+  "The evidence shows neither a failure nor normal operation."
+ ],
+ "verdict_evidence": [
+  "alert.json#1"
+ ],
+ "summary": "Not enough evidence to decide. The evidence shows neither a failure nor normal operation.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=numbers_off, component=depot_worker, timestamp=2027-03-04T13:09:00Z, severity=high",
+   "at": "2027-03-04T13:09:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "findings": [],
+ "stability": {
+  "tested": false,
+  "reason": "There is no diagnosis to test.",
+  "removals": [],
+  "load_bearing": []
+ },
+ "missing_evidence": [
+  "error logs for depot_worker",
+  "run history for depot_worker",
+  "metrics around the alert for depot_worker"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T13:09:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=numbers_off, component=depot_worker, timestamp=2027-03-04T13:09:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "precedents": [
+  {
+   "text": "id=T-9, comment=I think invoice_ingest is broken again, someone restart it.",
+   "evidence": [
+    "tickets.json#1"
+   ],
+   "use": "context only"
+  }
+ ],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "depot_worker",
+   "text": "name=numbers_off, component=depot_worker, timestamp=2027-03-04T13:09:00Z, severity=high",
+   "source_sha256": "b20953e4068e5477bcbe976532b8c6c23722fb887126581c8ff198207e5a6577"
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "b20953e4068e5477bcbe976532b8c6c23722fb887126581c8ff198207e5a6577",
+   "size_bytes": 134,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "tickets.json",
+   "locator": "tickets.json",
+   "kinds": [
+    "context"
+   ],
+   "sha256": "0189c174591cc91e363cbc031bad9077b742da258cabecb187f33eebeb16660a",
+   "size_bytes": 99,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-27T05:43:26Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "tickets.json",
+    "question": "Has this happened before? (Context for the reviewer, never proof.)",
+    "why": "tickets.json should hold past incidents or notes.",
+    "hypothesis": "none",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 2,
+  "sources_available": 2,
+  "tool_calls": 2,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_sha256": "4513de5f22e322833284db6ad80c2c77a18ba343dac7c08ed181aa8113948c56"
+}

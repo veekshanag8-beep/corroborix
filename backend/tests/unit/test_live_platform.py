@@ -160,3 +160,23 @@ def test_the_control_page_refuses_requests_from_other_sites(platform: Platform) 
     changed = client.post("/change", json=body, headers={"X-Requested-With": "platform-control"})
     assert changed.json()["new_value"] == 9
     assert [item["stage"] for item in client.get("/state").json()] == NAMES
+
+
+def test_reach_covers_every_service_downstream(platform: Platform, tmp_path: Path) -> None:
+    monitor = _monitor(platform, tmp_path)
+    platform.change("carrier-feed", "feed.enabled", "false")
+    finding = _until(monitor.check)["findings"][0]
+    impact = finding["recommendation"]["impact"]
+    reached = {item["component"] for key in ("failing_downstream", "at_risk_downstream") for item in impact[key]}
+    assert reached == set(NAMES[NAMES.index(finding["component"]) + 1:])
+
+
+def test_a_fault_that_was_repaired_is_not_blamed_for_the_next_one(platform: Platform, tmp_path: Path) -> None:
+    monitor = _monitor(platform, tmp_path)
+    first = platform.change("carrier-feed", "feed.enabled", "false")
+    assert first in _until(monitor.check)["findings"][0]["root_cause"]
+    platform.change("carrier-feed", "feed.enabled", "true")
+    _until(lambda: monitor.check() is None and monitor.state["open_case"] is None)
+    second = platform.change("revenue-warehouse", "iam.role", "reader")
+    cause = _until(monitor.check)["findings"][0]["root_cause"]
+    assert second in cause and first not in cause
