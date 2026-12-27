@@ -157,6 +157,16 @@ def _own_time(span: Span) -> float | None:
     return max(0.0, span.ms - covered)
 
 
+def _usual_calls(spans: Sequence[Span]) -> dict[tuple[str, str], set[str]]:
+    """The services that each operation calls in most of its traces."""
+
+    seen: dict[tuple[str, str], list[set[str]]] = defaultdict(list)
+    for span in spans:
+        if not span.failed:
+            seen[norm(span.owner), span.operation].append({norm(child.service) for child in span.children} - {norm(span.service)})
+    return {key: {name for name in set().union(*rows) if 2 * sum(name in row for row in rows) > len(rows)} for key, rows in seen.items()}
+
+
 def study(observations: Sequence[Observation]) -> TraceStudy:
     """Build the call trees, the dependencies they prove, and each operation's own time."""
 
@@ -213,11 +223,14 @@ def study(observations: Sequence[Observation]) -> TraceStudy:
             if norm(child.service) != norm(span.service):
                 pair = (span.service, child.service) if child.consumer else (child.service, span.service)
                 result.edges.setdefault(pair, child.record.id)
+    usual = _usual_calls(result.spans)
     calls: dict[tuple[str, str], dict[str, Span]] = defaultdict(dict)
     names: dict[str, str] = {}
     for span in result.spans:
         if span.own_ms is None or not span.start or span.failed:
             continue  # a failed call may stop early, which is not a normal time
+        if usual[norm(span.owner), span.operation] - {norm(child.service) for child in span.children}:
+            continue  # the span of a call it always makes has not arrived, so its waiting would pass for its own work
         names.setdefault(norm(span.owner), span.owner)
         row = calls[norm(span.owner), span.operation]
         if span.trace not in row or (row[span.trace].own_ms or 0) < span.own_ms:

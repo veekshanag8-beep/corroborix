@@ -185,3 +185,14 @@ def test_a_gradual_slowdown_is_traced_as_soon_as_the_caller_shows_it(tmp_path: P
         (tmp_path / "in" / f"{name}.json").write_text(json.dumps(body), encoding="utf-8")
     finding = CaseService(tmp_path / "cases").investigate_path(tmp_path / "in")["findings"][0]
     assert finding["component"] == "rates-db" and "chg-9" not in finding["root_cause"]
+
+
+def test_a_call_whose_span_has_not_arrived_is_not_the_callers_own_work() -> None:
+    spans = []
+    for n in range(20):
+        spans.append(span(f"t{n}", f"a{n}", "", "transform", "run", n * 10, 210))
+        if n < 16:  # the last four spans of ingest are late
+            spans.append(span(f"t{n}", f"b{n}", f"a{n}", "ingest", "GET /output", n * 10, 200))
+    items = parse_source("t.json", "traces.json", json.dumps({"spans": spans})).items
+    own = next(line for line in study(items).series if line.component == "transform")
+    assert not own.abnormal and max(own.values) < 20 and len(own.points) == 16

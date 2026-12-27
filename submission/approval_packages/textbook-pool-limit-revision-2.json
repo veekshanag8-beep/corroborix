@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "mvp-incident-ece58a3200",
  "revision": 2,
- "created_at": "2026-12-27T12:39:56Z",
+ "created_at": "2026-12-27T13:17:20Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -1091,7 +1091,7 @@
    "lineage": "change-tracker-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:39:56Z",
+   "retrieved_at": "2026-12-27T13:17:20Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1108,7 +1108,7 @@
    "lineage": "orders-api-config",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:39:56Z",
+   "retrieved_at": "2026-12-27T13:17:20Z",
    "records": 8,
    "masked": {},
    "instruction_like_records": 0
@@ -1125,7 +1125,7 @@
    "lineage": "orders-api-instance-1",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:39:56Z",
+   "retrieved_at": "2026-12-27T13:17:20Z",
    "records": 10,
    "masked": {},
    "instruction_like_records": 0
@@ -1174,7 +1174,7 @@
    "lineage": "monitoring-feed-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T12:39:56Z",
+   "retrieved_at": "2026-12-27T13:17:20Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1291,7 +1291,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-9B2F50448CB8",
+ "package_id": "PKG-398A3E21D1CE",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -1330,5 +1330,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "206b7b6066ce2f96038035977e4ce5665f7d94bde7b2c190eb17c1ab0a469a44"
+ "package_sha256": "55f0c3fddd15779832937f95ec58d6bcd4f31e1b71f966c4b50cee24da54acda"
 }
