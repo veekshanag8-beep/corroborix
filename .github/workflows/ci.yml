@@ -19,6 +19,14 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: python -m ruff check .
       - run: python -m pytest -q
+      - name: Score the engine on labelled incidents
+        working-directory: .
+        run: python -m evaluation.run --check --output evaluation-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation-results
+          path: evaluation-results.json
 
   frontend:
     runs-on: ubuntu-latest

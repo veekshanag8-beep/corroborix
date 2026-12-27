@@ -1,0 +1,38 @@
+domain: api_dependency
+title: API failure, rate limit or dependency issue
+mechanisms:
+  - id: rate_limited
+    title: was rate limited by a service it calls
+    evidence: ['(?<![\w-])429(?![\w-])|too many requests|rate.?limit\w*|throttl(?:ed|ing) by|retry.after|RateLimitExceeded|requests per (?:second|minute)']
+    specificity: 3
+    saturation: {name: 'rate.?limit|throttl', threshold: 0.98}
+    triggers: {terms: ['rate|concurren|parallel|batch|page.?size|poll|interval|schedule|worker|replica|frequency|retry|limit|qps|rps'], relation: capacity, resource: 'request|call|rate|qps|rps'}
+    demand_root: true
+    remedy: revert_parameter
+    metric_after: rate-limit responses
+    checks: [Compare request rate with the documented limit., Check retry behaviour for amplification.]
+    if_unresolved: Extraction stays incomplete or late.
+  - id: dependency_outage
+    title: failed because a service it calls was down
+    evidence:
+      - '(?:upstream|dependency|vendor|partner|third.party|external|provider|remote)\b.{0,80}\b(?:50[0234]|unavailable|down|degraded|outage|fail\w*|timed? ?out|error)'
+      - '(?<![\w-])50[234](?![\w-]).{0,40}(?:bad gateway|service unavailable|gateway time)|circuit breaker (?:is )?open|service unavailable'
+    specificity: 1
+    self_rooted: The called service reported or showed its own failure.
+    self_when: '(?:vendor|partner|third.party|external|provider|status page|upstream|dependency)'
+    triggers: {terms: ['endpoint|url|version|client|api|retry|base'], relation: identifier}
+    remedy: wait_for_dependency
+    metric_after: dependency error rate
+    checks: ["Check the called service's status and its own logs.", Confirm whether other callers are affected.]
+    if_unresolved: Data from this dependency keeps missing its schedule.
+  - id: api_contract_changed
+    title: called an API in a way it no longer accepts
+    evidence: ['(?:endpoint|api|version|v\d+)\b.{0,60}\b(?:deprecated|removed|sunset|no longer supported|gone)|(?<![\w-])410(?![\w-])|unexpected (?:response|status)|unsupported api version|(?<![\w-])404(?![\w-]).{0,60}(?:/v\d|api|endpoint)']
+    specificity: 2
+    self_rooted: The API stated that the version or endpoint was retired.
+    self_when: 'deprecated|removed|sunset|no longer supported|gone'
+    triggers: {terms: ['api|version|endpoint|client|sdk|url'], relation: identifier}
+    remedy: revert_change
+    metric_after: API client errors
+    checks: [Compare the client's API version with the provider's supported versions.]
+    if_unresolved: All calls to this endpoint keep failing.
