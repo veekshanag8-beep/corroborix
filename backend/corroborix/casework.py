@@ -12,7 +12,7 @@ from typing import Any
 from corroborix.agent import Investigation, Planner, investigate
 from corroborix.agent.loop import DEFAULT_BUDGET
 from corroborix.agent.model_planner import planner_from_env
-from corroborix.approval import CaseStore, DecisionError, build_package, render_markdown
+from corroborix.approval import Accounts, CaseStore, DecisionError, build_package, render_markdown
 from corroborix.approval.package import answer_question
 from corroborix.intake import EvidenceStore, IntakeError, open_bundle
 from corroborix.intake.bundle import MAX_TOTAL_BYTES
@@ -27,12 +27,20 @@ def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", sanitize_text(name).lower()).strip("-")[:40] or "incident"
 
 
+def _content(package: dict[str, Any]) -> str:
+    """Everything a package says, without what only identifies it."""
+
+    return json.dumps({key: value for key, value in package.items() if key not in ("revision", "created_at", "package_id", "package_sha256")},
+                      sort_keys=True, default=str)
+
+
 class CaseService:
     """Investigates evidence, stores packages and records human decisions."""
 
     def __init__(self, root: str | Path, *, planner: Callable[[], Planner] = planner_from_env, budget: int = DEFAULT_BUDGET) -> None:
         self.root = Path(root)
         self.store = CaseStore(self.root / "corroborix.sqlite3")
+        self.accounts = Accounts(self.store)
         self.planner = planner  # a new one per investigation, so token counts never mix
         self.budget = budget
 
@@ -77,6 +85,8 @@ class CaseService:
         self.store.add_case(case_id, sanitize_text(name), evidence.mode, input_path)
         package = build_package(run, case_id=case_id, revision=self.store.next_revision(case_id), input_name=sanitize_text(name),
                                 mode=evidence.mode, reviewer_note=note)
+        if not question and (before := self.store.package(case_id)) and _content(before) == _content(package):
+            return before  # the same evidence led to the same result, so the package and any decision on it stand
         self.store.add_package(package)
         self._write(package)
         return package
@@ -96,7 +106,7 @@ class CaseService:
         return note
 
     # -- decide ----------------------------------------------------------------------
-    def decide(self, case_id: str, revision: int, *, decision: str, reviewer: str, reason: str, package_sha256: str,
+    def decide(self, case_id: str, revision: int, *, decision: str, username: str, reason: str, package_sha256: str,
                withdraw: Sequence[str] = ()) -> dict[str, Any]:
         """Record a decision. Sending a package back starts another investigation round."""
 
@@ -107,7 +117,7 @@ class CaseService:
         known = {source["source_id"] for source in package["sources"]}
         if unknown := [item for item in withdraw if item not in known]:
             raise DecisionError("invalid", f"Unknown source: {unknown[0]}")
-        record = self.store.decide(case_id, revision, decision=decision, reviewer=reviewer, reason=sanitize_text(reason),
+        record = self.store.decide(case_id, revision, decision=decision, username=username, reason=sanitize_text(reason),
                                    package_sha256=package_sha256)
         self._write(package, record)
         outcome: dict[str, Any] = {"decision": record, "next_package": None, "next_error": None}
