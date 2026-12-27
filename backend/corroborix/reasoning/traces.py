@@ -18,7 +18,7 @@ from typing import Any
 
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
-from corroborix.reasoning.facts import Series, analyse_derived, is_failure
+from .facts import Series, analyse_derived, is_failure
 
 # Fewer calls than this do not show what is normal.
 MIN_CALLS = 6

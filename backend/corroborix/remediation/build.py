@@ -24,10 +24,13 @@ WATCH_RUNS = 2
 
 
 def recommend(finding: Finding, result: Assessment, observations: Sequence[Observation],
-              tested: dict[str, Any]) -> dict[str, Any]:
+              tested: dict[str, Any], verified: dict[str, Any] | None = None) -> dict[str, Any]:
     """One recommendation, or read-only checks when the evidence does not justify a change."""
 
-    impact = _impact(finding, result)
+    impact = _impact(finding, result, observations)
+    if verified and verified["result"] == "FAIL":
+        failed = next(row for row in verified["checks"] if row["result"] == "FAIL")
+        return _checks_only(finding, impact) | {"reason": f"The evidence check '{failed['check']}' failed: {failed['detail']}"}
     if finding.root_status != "IDENTIFIED" or finding.grade not in ("HIGH", "MEDIUM") or finding.mechanism is None:
         return _checks_only(finding, impact)
     action = _action(finding, observations)
@@ -38,9 +41,10 @@ def recommend(finding: Finding, result: Assessment, observations: Sequence[Obser
         "executed": False,
         "action": action,
         "risk": risk,
-        "impact": impact | {"if_applied": action.pop("effect"), "if_not_applied": finding.mechanism.if_unresolved},
+        "impact": impact | {"if_applied": action["effect"], "if_not_applied": finding.mechanism.if_unresolved,
+                            "estimated": impact["estimated"] | {"expected_benefit": action.pop("effect")}},
         "validation": validation,
-        "rollback": _rollback(finding, action, validation),
+        "rollback": _rollback(finding, action, validation, result),
     }
 
 
@@ -59,7 +63,7 @@ def _checks_only(finding: Finding, impact: dict[str, Any]) -> dict[str, Any]:
               "UNDETERMINED": "The cause is not established."}.get(
         finding.root_status, f"Confidence is {finding.grade}, which is too low to recommend a change.")
     return {"kind": "READ_ONLY_CHECKS", "executed": False, "action": None, "reason": reason, "checks": checks, "risk": {
-        "level": "LOW", "factors": [{"factor": "scope", "level": "LOW", "reason": "These checks only read.", "evidence": []}]},
+        "level": "LOW", "factors": [{"factor": "scope", "level": "LOW", "reason": "These checks only read.", "evidence": []}], "areas": []},
         "impact": impact | {"if_applied": "No system changes.",
                             "if_not_applied": finding.mechanism.if_unresolved if finding.mechanism else "The failure may continue."},
         "validation": None, "rollback": None}
@@ -166,10 +170,29 @@ def _is_version(parameter: str) -> bool:
 
 
 # -- impact ---------------------------------------------------------------------------
-def _impact(finding: Finding, result: Assessment) -> dict[str, Any]:
+def _impact(finding: Finding, result: Assessment, observations: Sequence[Observation]) -> dict[str, Any]:
     reach = result.graph.impact(finding.component)
     failing = [item.component for item in finding.explains]
+    names = [finding.component, *failing]
+    seen: list[dict[str, Any]] = []
+    for name in names:
+        runs = [item for item in observations if item.kind == "run" and not item.flagged and same_component(item.component, name)]
+        bad = [item for item in runs if item in result.failures]
+        if bad:
+            seen.append({"component": name, "statement": f"{len(bad)} of {len(runs)} recorded run(s) failed.", "evidence": [item.id for item in bad[:3]]})
+        elif hits := [item for item in result.failures if same_component(item.component, name)]:
+            seen.append({"component": name, "statement": f"{len(hits)} failure record(s).", "evidence": [item.id for item in hits[:3]]})
+        for line in [line for line in result.series if line.abnormal and line.sustained and same_component(line.component, name)][:2]:
+            seen.append({"component": name, "statement": f"{line.name} went from {line.baseline:g} to {line.peak:g}.", "evidence": line.evidence[:3]})
+    reachable = [str(item["component"]) for item in reach if not any(same_component(str(item["component"]), name) for name in failing)]
+    last = [str(item["component"]) for item in reach if not result.graph.impact(str(item["component"]))]
+    stated = sorted({str(item.data[key])[:120] for item in result.signals for key in ("business_impact", "impact", "sla") if isinstance(item.data.get(key), str)})
     return {
+        "observed": {"basis": "Measured: each statement cites its records.", "statements": seen[:8]},
+        "estimated": {"basis": "Estimated from the dependency map. Not measured." if result.graph.edges() else "No dependency map was retrieved, so the reach is unknown.",
+                      "components_at_risk": reachable,
+                      "user_facing": " ".join(stated) if stated else f"Whoever uses {', '.join(last[:3])} may see old, slow or missing results." if last
+                      else "The evidence does not say who uses this."},
         "affected_component": finding.component,
         "failing_downstream": [{"component": item.component, "evidence": item.evidence[:3]} for item in finding.explains],
         "at_risk_downstream": [item for item in reach if not any(same_component(str(item["component"]), name) for name in failing)],
@@ -217,10 +240,70 @@ def _risk(finding: Finding, result: Assessment, tested: dict[str, Any], action: 
     shared = _shared_limit(finding, action, observations)
     if shared:
         add(*shared)
-    level = LEVELS[max(LEVELS.index(item["level"]) for item in factors)]
-    return {"level": level, "rule": "The overall level is the highest single factor.", "factors": factors,
+    areas = _areas(finding, result, action, observations, shared)
+    level = LEVELS[max(LEVELS.index(item["level"]) for item in [*factors, *areas] if item["level"] in LEVELS)]
+    return {"level": level, "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+            "factors": factors, "areas": areas,
             "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
             if action["parameter"] and action["proposed_value"] is not None else "Depends on the release process. The evidence does not say."}
+
+
+def _areas(finding: Finding, result: Assessment, action: dict[str, Any], observations: Sequence[Observation],
+           shared: tuple[str, str, str, list[str]] | None) -> list[dict[str, Any]]:
+    """What could go wrong if this is applied. Always the same seven questions, so none is skipped."""
+
+    found: list[dict[str, Any]] = []
+
+    def add(area: str, likelihood: str, severity: str, reason: str, evidence: Sequence[str] = (), basis: str = "evidence") -> None:
+        level = "UNKNOWN" if "UNKNOWN" in (likelihood, severity) else LEVELS[min(LEVELS.index(likelihood), LEVELS.index(severity))]
+        found.append({"area": area, "likelihood": likelihood, "severity": severity, "level": level, "reason": reason, "evidence": list(evidence)[:3], "basis": basis})
+
+    setting = bool(action["parameter"]) and action["proposed_value"] is not None
+    changes, place = action["changes_system"], action["component"]
+    leaf = re.split(r"[.\[\]]", str(action["parameter"] or ""))[-1].lower()
+    live = [item for item in observations if item.kind in ("log", "note") and leaf and leaf in item.text.lower() and not item.flagged
+            and re.search(r"(?i)re-?load|hot|without restart", item.text) and same_component(item.component, place)]
+    live = live or [item for item in observations if item.kind in ("log", "note") and leaf and leaf in item.text.lower() and not item.flagged
+                    and re.search(r"(?i)configuration reloaded", item.text)]
+    reach = len(result.graph.impact(finding.component))
+    wide = "HIGH" if reach > 4 else "MEDIUM" if reach else "LOW"
+    if not changes:
+        add("service disruption", "LOW", "LOW", "No configuration or code changes.")
+    elif live:
+        add("service disruption", "LOW", wide, f"{place} took the last change to this setting without a restart.", [live[-1].id])
+    else:
+        add("service disruption", "UNKNOWN", wide, "A restart may be needed. The evidence does not say.", basis="not in the evidence")
+    if finding.mechanism and finding.mechanism.remedy in ("restore_contract", "quarantine_data") or re.search(r"retention|ttl|cleanup|purge", leaf):
+        add("data loss", "MEDIUM", "HIGH", "The step moves, reshapes or expires data. Keep the original until the result is checked.", basis="kind of change")
+    else:
+        add("data loss", "LOW", "HIGH", "The step writes and deletes no data itself.", basis="kind of change")
+    if shared:
+        add("performance", shared[1], "MEDIUM", shared[2], shared[3])
+    elif setting and finding.trigger:
+        add("performance", "LOW", "MEDIUM", f"The value was in use before {change_label(finding.trigger.change)}.", [finding.trigger.change.id])
+    else:
+        add("performance", "UNKNOWN" if changes else "LOW", "MEDIUM", "No earlier measurement of this step was retrieved." if changes else "Only work that failed is repeated.",
+            basis="not in the evidence" if changes else "kind of change")
+    if finding.domain == "auth_connectivity" and changes:
+        add("security", "MEDIUM", "HIGH", "Access is widened or replaced. Confirm that removing it was not deliberate.", action["evidence"][:1])
+    else:
+        add("security", "LOW", "MEDIUM", "No access, credential or network rule changes.", basis="kind of change")
+    if result.graph.edges():
+        add("dependency failures", "LOW", wide, f"{reach} component(s) depend on {finding.component}.", [str(edge["evidence"]) for edge in result.graph.edges()[:1]])
+    else:
+        add("dependency failures", "UNKNOWN", "UNKNOWN", "No dependency map was retrieved.", basis="not in the evidence")
+    moment = finding.trigger.change.ts if finding.trigger else None
+    later = [item for item in observations if item.kind == "change" and not item.flagged and moment and item.ts and item.ts > moment
+             and same_component(item.component, place)]
+    if later:
+        add("unintended side effects", "MEDIUM", "MEDIUM", f"{len(later)} later change(s) to {place} may rely on the present state.", [item.id for item in later])
+    elif changes and finding.trigger and not setting:
+        add("unintended side effects", "MEDIUM", "MEDIUM", "A rollback may carry other changes from the same release.", [finding.trigger.change.id])
+    else:
+        add("unintended side effects", "LOW", "MEDIUM", "No later change to it was retrieved." if finding.trigger else "Nothing else is touched.")
+    add("irreversibility", "LOW" if setting or not changes else "MEDIUM", "MEDIUM", f"{action['current_value']} can be put back." if setting else
+        "Nothing needs undoing." if not changes else "Record the present state first. The evidence does not show how to undo this step.", basis="kind of change")
+    return found
 
 
 def _shared_limit(finding: Finding, action: dict[str, Any], observations: Sequence[Observation]) -> tuple[str, str, str, list[str]] | None:
@@ -252,8 +335,10 @@ def _threshold(line: Series) -> tuple[str, float]:
     assert line.baseline is not None and line.peak is not None
     if line.direction == "up":
         middle = max(line.baseline * 1.5, line.baseline + 0.1 * (line.peak - line.baseline))
+        if line.threshold is not None and line.threshold > line.baseline:  # never call good what detection calls abnormal
+            middle = min(middle, line.threshold)
         return "at most", float(f"{middle:.3g}")
-    return "at least", float(f"{line.baseline * 0.8:.3g}")
+    return "at least", float(f"{max(line.baseline * 0.8, line.threshold or 0):.3g}")
 
 
 def _validation(finding: Finding, result: Assessment, action: dict[str, Any], observations: Sequence[Observation]) -> dict[str, Any]:
@@ -263,8 +348,9 @@ def _validation(finding: Finding, result: Assessment, action: dict[str, Any], ob
     if counter and counter.calculation and finding.mechanism.relation == "capacity":
         numbers = counter.calculation
         share = numbers["share_of_old_limit"] if "share_of_old_limit" in numbers else numbers["old_demand"] / numbers["limit"]
-        after.append({"measure": finding.mechanism.metric_after, "expect": f"about {share:.0%} at the same demand",
-                      "pass_if": "below 85%", "source": "Calculated: observed demand divided by the proposed limit.", "evidence": counter.evidence})
+        now = numbers.get("share_of_new_limit") or numbers.get("new_demand", 0) / (numbers.get("limit") or 1)
+        after.append({"measure": finding.mechanism.metric_after, "now": f"{now:.0%} of the limit", "expect": f"about {share:.0%} at the same demand",
+                      "pass_if": "below 85%", "fail_if": "85% or more", "source": "Calculated: observed demand divided by the proposed limit.", "evidence": counter.evidence})
     for line in result.series:
         if len(after) >= 5:
             break
@@ -274,24 +360,29 @@ def _validation(finding: Finding, result: Assessment, action: dict[str, Any], ob
                 same_component(line.component, finding.component)
                 or any(same_component(line.component, item.component) for item in finding.explains)):
             word, value = _threshold(line)
-            after.append({"measure": f"{line.name} on {line.component}", "expect": f"near {line.baseline:g}, its level before the incident",
-                          "pass_if": f"{word} {value:g}", "source": "Derived from the retrieved samples.", "evidence": line.evidence[:3]})
+            after.append({"measure": f"{line.name} on {line.component}", "now": f"{line.values[-1]:g}",
+                          "expect": f"near {line.baseline:g}, its level before the incident",
+                          "pass_if": f"{word} {value:g}", "fail_if": f"{'above' if word == 'at most' else 'below'} {value:g}", "source": "Derived from the retrieved samples.", "evidence": line.evidence[:3]})
     runs = [item for item in observations if item.kind == "run" and same_component(item.component, finding.component)]
     if runs:
-        after.append({"measure": f"runs of {finding.component}", "expect": "success", "pass_if": f"the next {WATCH_RUNS} runs succeed",
+        failed = sum(1 for item in runs if item in result.failures)
+        after.append({"measure": f"runs of {finding.component}", "now": f"{failed} of {len(runs)} recorded runs failed", "expect": "success",
+                      "pass_if": f"the next {WATCH_RUNS} runs succeed", "fail_if": "a run fails",
                       "source": "Run history was used in the diagnosis.", "evidence": [runs[-1].id]})
     if finding.candidate and finding.candidate.hits:
-        after.append({"measure": "the original error", "expect": "none", "pass_if": "0 occurrences",
+        after.append({"measure": "the original error", "now": f"{len(finding.candidate.hits)} record(s)", "expect": "none", "pass_if": "0 occurrences",
+                      "fail_if": "it appears again",
                       "source": "The error cited in the diagnosis.", "evidence": [finding.candidate.hits[0].id]})
     before = [f"Confirm the failure is still happening: {finding.mechanism.metric_after}.", *finding.mechanism.checks[:2]]
     if action["parameter"] and action["current_value"] is not None:
         before.insert(0, f"Confirm {action['parameter']} is {action['current_value']} now.")
     return {"before": before, "after": after, "watch_for": f"{WATCH_MINUTES} minutes under normal load, or {WATCH_RUNS} scheduled runs, whichever is longer",
             "watch_source": "Review policy default, not taken from the evidence.",
+            "signals": list(dict.fromkeys([str(item["measure"]) for item in after] + [f"failures of {item.component}" for item in finding.explains[:3]])),
             "pass_rule": "Every measure passes for the whole period.", "fail_rule": "Any measure fails, or a new error appears."}
 
 
-def _rollback(finding: Finding, action: dict[str, Any], validation: dict[str, Any]) -> dict[str, Any]:
+def _rollback(finding: Finding, action: dict[str, Any], validation: dict[str, Any], result: Assessment) -> dict[str, Any]:
     conditions = [f"{item['measure']} is not {item['pass_if']}" if item["pass_if"].startswith(("at ", "below"))
                   else f"{item['measure']}: not met ({item['pass_if']})" for item in validation["after"][:3]]
     conditions.append("A downstream component starts to fail.")
@@ -306,5 +397,17 @@ def _rollback(finding: Finding, action: dict[str, Any], validation: dict[str, An
     else:
         original = "nothing to restore: no configuration or code changes"
         steps = ["Stop the rerun.", "Keep the last good output in use.", "Reopen this case with the new evidence."]
-    return {"when": conditions, "restore_to": original, "steps": steps,
+    limits = [f"It brings the present fault back: {finding.mechanism.if_unresolved}"] if finding.mechanism and action["changes_system"] else []
+    if action["changes_system"]:
+        limits.append("It does not repair anything written while the change was live.")
+        if not result.graph.edges():
+            limits.append("No dependency map was retrieved, so effects elsewhere may go unnoticed.")
+    trigger = finding.trigger.change if finding.trigger else None
+    good: dict[str, Any] = {"available": False, "note": "The last working configuration is not in the evidence. Find it before you start."}
+    if trigger and action["proposed_value"] is not None:
+        good = {"available": True, "setting": action["parameter"], "component": action["component"], "value": action["proposed_value"],
+                "note": f"In force until {change_label(trigger)}.", "evidence": [trigger.id]}
+    elif not action["changes_system"]:
+        good = {"available": True, "note": "Nothing is changed, so nothing has to be restored."}
+    return {"known_good": good, "limitations": limits, "when": conditions, "restore_to": original, "steps": steps,
             "verify": "The component returns to the behaviour recorded in this package, with no additional errors."}
