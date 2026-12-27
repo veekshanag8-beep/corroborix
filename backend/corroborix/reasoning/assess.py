@@ -20,7 +20,7 @@ from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
 
 from .causal import RANK, Trigger, describe_change, examine_change, same_change
-from .facts import (BAD_LEVEL, UP_IS_BAD, Series, error_text, is_failure, is_health, metric_series,
+from .facts import (BAD_LEVEL, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
                     schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
 
@@ -47,6 +47,8 @@ class Gap:
     kinds: tuple[str, ...]
     component: str | None = None
     hypothesis: str = ""
+    # Only sources that name the component can answer it.
+    strict: bool = False
 
 
 @dataclass
@@ -187,10 +189,11 @@ def _series_hits(line: Series, mechanism: Mechanism) -> float:
 
 
 def _candidates(usable: list[Observation], failures: list[Observation], series: list[Series], entry: str,
-                signals: list[Observation], independent: bool) -> list[Candidate]:
+                signals: list[Observation], graph: DependencyGraph, independent: bool) -> list[Candidate]:
     mechanisms = load_mechanisms()
     found: dict[tuple[str, str], Candidate] = {}
     unmatched: dict[str, list[Observation]] = defaultdict(list)
+    callers: dict[tuple[str, frozenset[str]], str] = {}
 
     def candidate(component: str, mechanism: Mechanism | None) -> Candidate:
         key = next((k for k in found if same_component(k[0], component) and k[1] == (mechanism.id if mechanism else "")),
@@ -208,9 +211,17 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
             unmatched[component].append(item)
             continue
         best = max(score for score, _ in matches)
+        if item.kind == "log" and _TURNED_AWAY.search(text):
+            wanted = frozenset(m.id for s, m in matches if s == best)
+            if (component, wanted) not in callers:
+                callers[component, wanted] = _caller(component, wanted, failures, graph) or component
+            component = callers[component, wanted]
         for _, mechanism in {m.id: (s, m) for s, m in matches if s == best}.values():
             candidate(component, mechanism).hits.append(item)
+    working = _working(usable) if failures else set()
     for line in series:
+        if norm(line.component or entry) in working:
+            continue  # its runs succeed while something else is failing outright
         for mechanism in mechanisms:
             weight = _series_hits(line, mechanism)
             if weight:
@@ -234,7 +245,7 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
                     item.hits.append(failure)
     # A signal alone may name the mechanism, but only as weak, derived evidence.
     for item in list(found.values()):
-        stamps = [hit.ts for hit in item.hits if hit.ts] + [line.onset for line in item.series if line.onset]
+        stamps = [at for hit in item.hits if (at := failed_at(hit))] + [line.onset for line in item.series if line.onset]
         for line in item.series:
             if line.onset is None and line.points[-1].ts:
                 stamps.append(line.points[-1].ts)
@@ -247,15 +258,38 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
     for component, items in unmatched.items():
         if any(same_component(c.component, component) for c in found.values()):
             continue
-        stamps = [hit.ts for hit in items if hit.ts]
+        stamps = [at for hit in items if (at := failed_at(hit))]
         found[(norm(component), "")] = Candidate(component, None, items, onset=min(stamps) if stamps else None, strength=0.5)
     return sorted(found.values(), key=lambda item: (-item.strength, item.onset or datetime.max.replace(
         tzinfo=stamps_zone(item.onset)), item.component))
 
 
+# A service that turns a request away records its caller's failure, not its own.
+_TURNED_AWAY = re.compile(r"(?i)\brequests? (?:was |were )?(?:refused|rejected|denied|throttled)|(?:refus|reject|throttl)(?:ed|ing) (?:a |the )?requests?\b")
+
+
+def _caller(server: str, wanted: frozenset[str], failures: list[Observation], graph: DependencyGraph) -> str | None:
+    """The one direct caller that reports the same failure from its own side."""
+
+    direct = {str(hop["component"]) for hop in graph.impact(server) if hop["hops"] == 1}
+    callers = {item.component for item in failures if item.component and any(same_component(item.component, name) for name in direct)
+               and any(m.id in wanted and m.evidence.search(error_text(item)) for m in load_mechanisms())}
+    return callers.pop() if len(callers) == 1 else None
+
+
 def stamps_zone(value: datetime | None) -> Any:
     from datetime import timezone
     return value.tzinfo if value else timezone.utc
+
+
+def _working(usable: list[Observation]) -> set[str]:
+    """Components whose latest run succeeded."""
+
+    latest: dict[str, Observation] = {}
+    for item in usable:
+        if item.kind == "run" and item.ts and (item.comp not in latest or item.ts >= latest[item.comp].ts):  # type: ignore[operator]
+            latest[item.comp] = item
+    return {name for name, item in latest.items() if is_health(item)}
 
 
 _GENERIC = {"dependency_outage", "network_unreachable", "upstream_data_late", "timeout_misconfigured", "volume_anomaly",
@@ -352,7 +386,9 @@ def _finding(root: Candidate, effects: list[Candidate], alternatives: list[Candi
         accepted = [item for item in examined if item.accepted]
         rank = max(((*item.rank, option.strength) for item in accepted), default=(0, 0, 0, option.strength))
         # A better-supported mechanism wins unless another one is proved by its trigger.
-        if best_rank is None or (rank[0] == RANK["PASS"] and rank[:2] > best_rank[:2]):
+        # Between equally good readings of one error, the one with a fitting trigger wins.
+        if best_rank is None or (rank[0] == RANK["PASS"] and rank[:2] > best_rank[:2]) or (
+                rank[0] > 0 and best_rank[0] == 0 and option.strength >= root.strength - 0.1):
             best_rank, chosen, triggers = rank, option, examined
     mechanism = chosen.mechanism
     accepted = sorted((item for item in triggers if item.accepted), key=lambda item: (*[-r for r in item.rank], item.gap_s))
@@ -688,17 +724,21 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     alert_at = max((item.ts for item in signals if item.ts), default=None)
     if alert_at:
         recent = [item for item in failures if item.ts is None or item.ts >= alert_at - timedelta(hours=24)]
+        healthy: dict[str, datetime] = {}  # last success well before the alert, per component
+        for item in usable:
+            if item.kind == "run" and item.component and item.ts and item.ts <= alert_at - timedelta(minutes=1) and is_health(item):
+                healthy[item.component] = max(healthy.get(item.component, item.ts), item.ts)
         resolved = {id(item) for item in recent if item.kind == "run" and item.ts and any(
-            other.kind == "run" and is_health(other) and other.ts and item.ts < other.ts <= alert_at - timedelta(minutes=1)
-            and same_component(other.component, item.component) for other in usable)}
+            item.ts < at and same_component(name, item.component) for name, at in healthy.items())}
         failures = [item for item in recent if id(item) not in resolved]
+    failures = _current_episode(failures, usable)
     health = [item for item in usable if is_health(item)]
     series = metric_series(usable, entry)
     graph = DependencyGraph.build(observations, entry)
     for line in _alert_metric(signals, series):  # what someone chose to alert on matters, whatever its name
         line.abnormal = line.abnormal or line.moved
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
-    candidates = _candidates(usable, failures, series, entry, signals, independent)
+    candidates = _candidates(usable, failures, series, entry, signals, graph, independent)
     findings = [_finding(root, effects, others, usable, series, graph, signals, have, independent)
                 for root, effects, others in _group(candidates, graph)]
     for finding in findings:
@@ -719,6 +759,27 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     gaps = _gaps(findings, triage, entry, have, graph, usable)
     missing = _missing(findings, triage, have, usable, entry)
     return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited)
+
+
+def _current_episode(failures: list[Observation], usable: list[Observation]) -> list[Observation]:
+    """Drop failures a component recovered from before it failed again.
+
+    A successful run separates two episodes. Without this, an old blip would set the start
+    of the incident and hide the change that caused the current one.
+    """
+
+    recovered: dict[str, datetime] = {}
+    for item in usable:
+        if item.kind == "run" and item.ts and is_health(item):
+            recovered[item.comp] = max(recovered.get(item.comp, item.ts), item.ts)
+    current = [item for item in failures if item.ts and item.comp in recovered and item.ts >= recovered[item.comp]]
+    failing_again = {item.comp for item in current}
+    kept = [item for item in failures if item.comp not in failing_again or item.ts is None or item.ts >= recovered[item.comp]]
+    if not current:
+        return kept
+    # Elsewhere, a component that has recovered for good is not part of this incident.
+    start = min(item.ts for item in current if item.ts)
+    return [item for item in kept if item.comp in failing_again or item.ts is None or item.comp not in recovered or item.ts >= start]
 
 
 def _place(observations: Sequence[Observation]) -> list[Observation]:
@@ -754,8 +815,33 @@ def _gaps(findings: list[Finding], triage: Triage, entry: str, have: set[str], g
         place = primary.component
         if primary.mechanism is None:
             gaps.append(Gap("mechanism", f"How did {place} fail?", ("log", "trace", "run", "quality", "schema", "metric"), place, name))
+        if (primary.mechanism is None or primary.mechanism.id in _GENERIC) and primary.trigger is None:
+            # The error may only repeat a problem that began earlier in the flow.
+            late = len(gaps)
+            if "edge" not in have or not graph.parents(place):
+                gaps.append(Gap("upstream_map", f"What does {place} depend on?", ("edge", "trace"), place, "failure passed down from upstream"))
+            looked = {norm(item.component) for item in usable if item.kind in ("run", "log", "metric") and item.component}
+            for parent in graph.parents(place):
+                if norm(parent) in looked:
+                    continue  # answered: one look shows whether it is failing
+                gaps.append(Gap("upstream", f"Is {parent}, which feeds {place}, failing too?", ("run", "log", "metric"), parent,
+                                "failure passed down from upstream", strict=True))
+            if primary.candidate and primary.candidate.hits:  # its own error is known, so look upstream first
+                gaps[:] = gaps[late:] + gaps[:late]
         if primary.trigger is None and not primary.self_rooted and not primary.demand_growth:
             gaps.append(Gap("trigger", f"What set off the failure in {place}?", ("change", "code", "config", "schema"), place, name))
+            if not graph.parents(place):
+                gaps.append(Gap("upstream_map", f"What does {place} depend on?", ("edge",), place, name))
+            for name_ in graph.ancestors(place):
+                gaps.append(Gap("upstream_change", f"Did a change to {name_}, upstream of {place}, set it off?", ("change", "code"), name_, name, strict=True))
+                if not graph.parents(name_):
+                    gaps.append(Gap("upstream_map", f"What does {name_} depend on?", ("edge",), name_, name, strict=True))
+        if primary.self_rooted and primary.mechanism and not primary.mechanism.self_when and not primary.condition:
+            # "The source did it" only holds once the changes made to the source have been read.
+            for name_ in graph.ancestors(place):
+                gaps.append(Gap("upstream_change", f"Did a change to {name_}, upstream of {place}, set it off?", ("change", "code"), name_, name, strict=True))
+                if not graph.parents(name_):
+                    gaps.append(Gap("upstream_map", f"What does {name_} depend on?", ("edge",), name_, name, strict=True))
         if primary.rivals:
             gaps.append(Gap("rivals", "Which of the competing changes is responsible?", ("metric", "code", "config", "log"), place, name))
         counter = primary.trigger.check("counterfactual").result if primary.trigger else ""

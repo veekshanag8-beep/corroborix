@@ -4,7 +4,7 @@ mechanisms:
   - id: column_missing_or_renamed
     title: received data without a column it expects
     evidence:
-      - '(?:missing|unknown|unrecogni[sz]ed|unexpected|no such) (?:required )?(?:column|field|attribute)|(?:column|field) .{0,60}(?:not found|does not exist|missing|was removed|not present|cannot be resolved)|(?:required|expected) (?:column|field)s? .{0,60}(?:missing|absent|not found)|KeyError: ?[''"]\w+'
+      - '(?:missing|unknown|unrecogni[sz]ed|unexpected|no such) (?:required )?(?:column|field|attribute)|(?:column|field) .{0,60}(?:not found|does not exist|missing|was removed|not present|cannot be resolved)|(?:required|expected) (?:column|field)s? .{0,60}(?:missing|absent|not found)'
       - 'schema (?:mismatch|drift|validation failed|incompatib\w+|registry .{0,40}reject)|contract (?:violation|validation|breach|check)\b|does not match (?:the )?(?:expected )?schema|schema .{0,40}(?:changed|differs)'
     specificity: 3
     schema_diff: true

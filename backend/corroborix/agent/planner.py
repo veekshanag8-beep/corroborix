@@ -35,7 +35,8 @@ class RulePlanner:
         seen = set(state.get("origins_read", []))
         for gap in gaps:
             ranked = sorted((self._distance(gap, source, seen), source.id, source) for source in unread
-                            if set(source.kinds[:2]) & set(gap.kinds))
+                            if set(source.kinds[:2]) & set(gap.kinds)
+                            and (not gap.strict or norm(gap.component) in norm(source.id)))
             if ranked:
                 source = ranked[0][2]
                 kind = next(k for k in gap.kinds if k in source.kinds[:2])
@@ -44,6 +45,18 @@ class RulePlanner:
                               + (", from an origin not read yet" if gap.id in ("second_origin", "trigger_origin", "fragile")
                                  and norm(source.emitter) not in seen else "") + ".")
         return None
+
+    def options(self, gaps: Sequence[Gap], unread: Sequence[Source], state: dict[str, Any], limit: int) -> list[Choice]:
+        """The rules' answer to each open question in turn: a closed list for another planner to pick from."""
+
+        found: dict[str, Choice] = {}
+        for gap in gaps:
+            choice = self.choose([gap], [item for item in unread if item.id not in found], state)
+            if choice:
+                found[choice.source.id] = choice
+            if len(found) >= limit:
+                break
+        return list(found.values())
 
     @staticmethod
     def _distance(gap: Gap, source: Source, seen: set[str]) -> tuple[float, int]:

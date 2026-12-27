@@ -5,13 +5,16 @@ from __future__ import annotations
 import re
 import statistics
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from functools import wraps
+from typing import Any, TypeVar
 
 from corroborix.intake.model import Observation, norm
-from corroborix.intake.parse import number
+from corroborix.intake.parse import number, parse_time
 
+T = TypeVar("T")
 BAD_LEVEL = {"ERROR", "SEVERE", "CRITICAL", "FATAL", "ALERT", "EMERGENCY", "PANIC"}
 WARN_LEVEL = {"WARN", "WARNING"}
 _HEALTHY = re.compile(
@@ -30,6 +33,19 @@ UP_IS_BAD = re.compile(r"(?i)err|fail|latenc|duration|timeout|lag|backlog|5xx|4x
 DOWN_IS_BAD = re.compile(r"(?i)success|availab|uptime|throughput|row|record|complete|fresh(?!ness)|healthy|volume|written")
 
 
+def _once(read: Callable[[Observation], T]) -> Callable[[Observation], T]:
+    """Remember the answer on the record. Records never change, and are asked about many times."""
+
+    slot = f"_{read.__name__}"
+
+    @wraps(read)
+    def remembered(item: Observation) -> T:
+        if slot not in item.__dict__:
+            item.__dict__[slot] = read(item)
+        return item.__dict__[slot]  # type: ignore[no-any-return]
+    return remembered
+
+
 def status_of(item: Observation) -> str:
     for key in ("status", "state", "result", "outcome", "conclusion", "passed", "success"):
         for name, value in item.data.items():
@@ -38,6 +54,7 @@ def status_of(item: Observation) -> str:
     return ""
 
 
+@_once
 def error_text(item: Observation) -> str:
     """The words that may describe a failure, including nested error fields."""
 
@@ -50,6 +67,7 @@ def error_text(item: Observation) -> str:
     return f"{text} {text.replace('_', ' ')}" if "_" in text else text
 
 
+@_once
 def is_failure(item: Observation) -> bool:
     if "dependency_status" in item.data:
         return False  # a neighbour's state: a possible cause, not this component's failure
@@ -73,6 +91,7 @@ def is_failure(item: Observation) -> bool:
     return False
 
 
+@_once
 def is_health(item: Observation) -> bool:
     """Positive evidence that something worked. Silence is never health."""
 
@@ -84,6 +103,14 @@ def is_health(item: Observation) -> bool:
     if item.kind in ("log", "note"):
         return not is_failure(item) and bool(_HEALTHY.search(item.text)) and not _NOT_HEALTHY.search(item.text)
     return False
+
+
+def failed_at(item: Observation) -> datetime | None:
+    """When the failure showed. A run fails when it ends, not when it starts."""
+
+    if item.kind == "run" and is_failure(item):
+        return parse_time(item.data.get("ended_at") or item.data.get("end_time") or item.data.get("finished_at")) or item.ts
+    return item.ts
 
 
 @dataclass
@@ -145,6 +172,9 @@ def _analyse(series: Series) -> None:
     series.baseline = base = base_given if base_given is not None else statistics.median(head)
     spread = 1.4826 * statistics.median(abs(value - base) for value in head)
     margin = max(4 * spread, 0.5 * abs(base), 1e-9)
+    if re.search(r"(?i)rate|ratio|share|percent|pct|util", series.name):
+        # A step of under five points in a share is noise, however small the baseline.
+        margin = max(margin, 0.05 * (100 if max(map(abs, values)) > 1.5 else 1))
     hits: list[int] = []
     start = 0 if base_given is not None else len(head)
     for index, value in enumerate(values):

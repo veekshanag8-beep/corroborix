@@ -22,6 +22,9 @@ dev = [
   "mypy==1.15.0",
 ]
 
+# Optional Claude planner. Corroborix needs no model or key without it.
+model = ["anthropic>=1,<2"]
+
 [project.scripts]
 corroborix = "corroborix.cli:main"
 

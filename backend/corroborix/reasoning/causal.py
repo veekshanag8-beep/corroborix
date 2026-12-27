@@ -17,10 +17,10 @@ from datetime import datetime, timedelta
 from typing import Any, Literal
 
 from corroborix.intake.model import Observation
-from corroborix.intake.parse import number
+from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
 
-from .facts import Series, error_text, is_failure, is_health
+from .facts import Series, error_text, failed_at, is_failure, is_health
 from .knowledge import Mechanism
 
 Verdict = Literal["PASS", "SUPPORTED", "UNKNOWN", "FAIL"]
@@ -157,11 +157,31 @@ def identifiers(text: str, exclude: Sequence[str | None]) -> set[str]:
             and not re.fullmatch(r"\d{4}-\d\d.*|t?\d+z?|v?\d+(?:\.\d+)*", token)}
 
 
-def _fmt(value: float) -> str:
-    for size, unit in ((1e12, "TB"), (1e9, "GB"), (1e6, "MB")):
-        if value >= size:
-            return f"{value / size:.1f} {unit}"
+def _fmt(value: float, sized: bool = False) -> str:
+    """A readable number. ``sized`` means bytes; other counts keep their plain value."""
+
+    if sized:
+        for size, unit in ((1e12, "TB"), (1e9, "GB"), (1e6, "MB"), (1e3, "KB")):
+            if value >= size:
+                return f"{round(value / size, 1):g} {unit}"
+        return f"{value:g} bytes"
     return f"{value:.0f}" if value >= 100 or value == int(value) else f"{value:.1f}"
+
+
+def unit_scale(name: str) -> float:
+    """Base units per unit named by a suffix: ``memory_limit_mb`` counts in megabytes."""
+
+    match = re.search(r"(?i)(?:^|[_.\-])([kmgt])i?b$", name)
+    return {"k": 1e3, "m": 1e6, "g": 1e9, "t": 1e12}[match.group(1).lower()] if match else 1.0
+
+
+def scaled(name: str, raw: Any) -> float | None:
+    """A value in base units. A unit written with the value wins over the name's."""
+
+    value = number(raw)
+    if value is None or (isinstance(raw, str) and re.search(r"[A-Za-z]", raw)):
+        return value
+    return value * unit_scale(name)
 
 
 # -- counterfactuals -----------------------------------------------------------
@@ -174,7 +194,7 @@ def demand_estimates(component: str | None, resource: re.Pattern[str], old: floa
     for item in observations:
         if item.flagged or item.kind not in ("log", "run", "note") or not same_component(item.component, component):
             continue
-        data = {key.lower(): number(value) for key, value in item.data.items()}
+        data = {key.lower(): scaled(key, value) for key, value in item.data.items()}
         waiting = next((data[k] for k in data if re.search(r"wait(?:ers|ing)|queued|pending", k) and data[k] is not None), None)
         size = next((data[k] for k in data if re.search(r"max|size|limit|capacity", k) and resource.search(k)
                      and data[k] is not None), None)
@@ -195,6 +215,7 @@ def demand_estimates(component: str | None, resource: re.Pattern[str], old: floa
     for line in series:
         if not same_component(line.component, component) or not resource.search(line.name):
             continue
+        scale = unit_scale(line.name)
         before = [p for p in line.points if changed_at and p.ts and p.ts <= changed_at]
         after = [p for p in line.points if not (changed_at and p.ts and p.ts <= changed_at)]
         if re.search(r"(?i)util|ratio|percent|pct|saturation", line.name):
@@ -208,7 +229,7 @@ def demand_estimates(component: str | None, resource: re.Pattern[str], old: floa
             for group, label in ((after, "after"), (before, "before")):
                 if group:
                     top = max(group, key=lambda p: float(p.data["value"]))
-                    value = float(top.data["value"])
+                    value = float(top.data["value"]) * scale
                     if value > 0:
                         found.append({"demand": value, "evidence": [top.id], "censored": label == "after" and value == new,
                                       "method": f"peak {line.name} {label} the change"})
@@ -227,8 +248,12 @@ def capacity_counterfactual(component: str | None, mechanism: Mechanism, change:
         return Check("counterfactual", "FAIL", f"{parameter} did not change in value.", [change.id])
     if mechanism.relation == "duration":
         return _duration(component, mechanism, change, observations, series, parameter, old, new)
+    if new > old and mechanism.id == "rate_limited" and same_component(change.component, component):
+        return _caller_demand(change, mechanism, observations, parameter, old, new)
     if not mechanism.resource.search(parameter):
         return None
+    sized = mechanism.id in ("memory_exhaustion", "storage_exhaustion")
+    old, new = scaled(parameter, old_raw) or old, scaled(parameter, new_raw) or new
     if new > old:
         return Check("counterfactual", "FAIL",
                      f"{parameter} was raised from {old_raw} to {new_raw}. More capacity does not cause exhaustion.", [change.id])
@@ -246,15 +271,53 @@ def capacity_counterfactual(component: str | None, mechanism: Mechanism, change:
     cited = list(dict.fromkeys([change.id, *best["evidence"]]))
     if demand > old:
         return Check("counterfactual", "FAIL",
-                     f"Demand of about {_fmt(demand)} is above the old limit of {_fmt(old)} as well, so the failure "
+                     f"Demand of about {_fmt(demand, sized)} is above the old limit of {_fmt(old, sized)} as well, so the failure "
                      "would have happened without this change.", cited, calculation)
     if demand > new or (best["censored"] and demand >= new):
         return Check("counterfactual", "PASS",
-                     f"Demand of about {_fmt(demand)} ({best['method']}) fits the old limit of {_fmt(old)} "
-                     f"({demand / old:.0%} used) but not the new limit of {_fmt(new)}.", cited, calculation)
+                     f"Demand of about {_fmt(demand, sized)} ({best['method']}) fits the old limit of {_fmt(old, sized)} "
+                     f"({demand / old:.0%} used) but not the new limit of {_fmt(new, sized)}.", cited, calculation)
     return Check("counterfactual", "FAIL",
-                 f"Demand of about {_fmt(demand)} still fits the new limit of {_fmt(new)}, so this change does not "
+                 f"Demand of about {_fmt(demand, sized)} still fits the new limit of {_fmt(new, sized)}, so this change does not "
                  "explain the exhaustion.", cited, calculation)
+
+
+_PARALLEL = re.compile(r"(?i)parallel|concurren|in.?flight|simultaneous")
+
+
+def _caller_demand(change: Observation, mechanism: Mechanism, observations: Sequence[Observation], parameter: str,
+                   old: float, new: float) -> Check | None:
+    """The caller asked for more. Does a limit stated in the evidence lie between the two values?"""
+
+    if not _PARALLEL.search(parameter):
+        return None  # other settings are not in the same unit as the limit
+    for item in observations:
+        text = error_text(item)
+        stated = re.search(r"(?i)\blimit(?: (?:of|is))?[ :=]*(\d+(?:\.\d+)?)\b", text)
+        if item.flagged or not stated or not _PARALLEL.search(text) or not mechanism.evidence.search(text):
+            continue
+        limit = float(stated.group(1))
+        calculation = {"parameter": parameter, "old_demand": old, "new_demand": new, "limit": limit, "demand_method": "limit stated in a log record"}
+        if old <= limit < new:
+            return Check("counterfactual", "PASS", f"{_fmt(old)} parallel requests fit the stated limit of {_fmt(limit)}. {_fmt(new)} do not.",
+                         [change.id, item.id], calculation)
+        if old > limit:
+            return Check("counterfactual", "FAIL", f"{_fmt(old)} parallel requests were already above the stated limit of {_fmt(limit)}.",
+                         [change.id, item.id], calculation)
+    return None
+
+
+def _switched_off(parameter: str, old: Any, new: Any) -> bool:
+    words = {"true": True, "on": True, "yes": True, "enabled": True, "1": True, "false": False, "off": False, "no": False, "disabled": False, "0": False}
+    before, after = words.get(str(old).lower()), words.get(str(new).lower())
+    if re.search(r"(?i)disabled|paused|maintenance", parameter):
+        return before is False and after is True
+    return bool(re.search(r"(?i)enabled|active|available|running|online", parameter)) and before is True and after is False
+
+
+def _began_before(run: Observation, change: Observation) -> bool:
+    started = parse_time(run.data.get("started_at") or run.data.get("start_time"))
+    return bool(started and change.ts and started < change.ts)
 
 
 def _duration(component: str | None, mechanism: Mechanism, change: Observation, observations: Sequence[Observation],
@@ -300,7 +363,7 @@ def contrast(component: str | None, change: Observation, failures: Sequence[Obse
             and same_component(item.component, component) and is_health(item)]
     normal = [line for line in series if line.abnormal and line.onset and line.onset > change.ts
               and same_component(line.component, component) and line.points[0].ts and line.points[0].ts <= change.ts]
-    failed_before = [item for item in failures if item.ts and item.ts <= change.ts]
+    failed_before = [item for item in failures if (at := failed_at(item)) and at <= change.ts]
     if failed_before or not (good or normal):
         return False, [item.id for item in failed_before[:2]]
     cited = [item.id for item in sorted(good, key=lambda item: item.ts, reverse=True)[:1]]  # type: ignore[arg-type, return-value]
@@ -332,6 +395,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         quoted = {word.lower() for word in re.findall(r"[`'\"]([A-Za-z]\w{2,60})[`'\"]", failure_text)} - _COMMON
         shared = sorted(word for word in quoted if re.search(rf"(?i)\b{re.escape(word)}\b", text))
     checks: list[Check] = []
+    hops = 0 if same_component(change.component, component) else len(graph.path(change.component, component))
 
     status = str(change.data.get("status") or change.data.get("state") or "")
     gap = (onset - change.ts).total_seconds() if onset and change.ts else float("inf")
@@ -347,7 +411,10 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
                             f"{LOOKBACK.total_seconds() / 3600:.0f} h window.", [change.id]))
     else:
         between = [item for item in observations if item.kind == "run" and item.ts and change.ts < item.ts < onset
-                   and same_component(item.component, component) and is_health(item)]
+                   and same_component(item.component, component) and is_health(item) and not _began_before(item, change)]
+        # Data already past the changed component can let one run per step in between succeed.
+        if len(between) <= hops and all(item.ts - change.ts <= timedelta(minutes=hops) for item in between if item.ts):
+            between = []
         if between:
             checks.append(Check("order", "FAIL", f"{len(between)} run(s) succeeded after the change and before the first failure.",
                                 [change.id, between[-1].id]))
@@ -377,6 +444,8 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     if shared:
         checks.append(Check("compatibility", "PASS", f"The error and the change both name {', '.join(shared[:3])}.",
                             [change.id, *[item.id for item in hits[:1]], *[item.id for item in code[:1]]]))
+    elif hops and mechanism.id == "dependency_outage" and _switched_off(parameter, old, new):
+        checks.append(Check("compatibility", "PASS", f"The change switched off {change.component}, which {component} calls.", [change.id]))
     elif term:
         checks.append(Check("compatibility", "PASS", f"A change to '{term.group(0).lower()}' can lead to this failure.", [change.id]))
     elif mechanism.any_trigger and allowed and same:

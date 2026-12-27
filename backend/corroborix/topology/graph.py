@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from corroborix.intake.model import Observation, norm
 
 
+@lru_cache(maxsize=16_384)
 def same_component(left: str | None, right: str | None) -> bool:
     """Equal names, or one extended by an instance or environment suffix."""
 
@@ -74,6 +76,24 @@ class DependencyGraph:
         return [{"component": self.names[node], "hops": len(path) - 1,
                  "path": [self.names[step] for step in path], "evidence": cited[node]}
                 for node, path in paths.items() if node != start]
+
+    def parents(self, component: str | None) -> list[str]:
+        """Direct upstream components."""
+
+        target = self._resolve(component)
+        return [self.names[a] for a, children in sorted(self.downstream.items()) if target in children]
+
+    def ancestors(self, component: str | None) -> list[str]:
+        """Every upstream component, nearest first."""
+
+        found: list[str] = []
+        queue = deque(self.parents(component))
+        while queue:
+            name = queue.popleft()
+            if name not in found:
+                found.append(name)
+                queue.extend(self.parents(name))
+        return found
 
     def path(self, upstream: str | None, downstream: str | None) -> list[str]:
         """Citations along the path between two components; empty when unrelated."""

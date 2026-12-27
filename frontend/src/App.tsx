@@ -10,6 +10,8 @@ import { DiagnosisPage } from './pages/DiagnosisPage';
 import { IntegrityPage } from './pages/IntegrityPage';
 import { AuditPage } from './pages/AuditPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { CasesPage } from './pages/CasesPage';
+import { CasePage } from './pages/CasePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -20,6 +22,8 @@ export default function App() {
           <Routes>
             <Route element={<AppLayout />}>
               <Route index element={<OverviewPage />} />
+              <Route path="cases" element={<CasesPage />} />
+              <Route path="cases/:caseId" element={<CasePage />} />
               <Route path="monitoring" element={<MonitoringPage />} />
               <Route path="incidents" element={<IncidentsPage />} />
               <Route path="investigation/:incidentId?" element={<InvestigationPage />} />

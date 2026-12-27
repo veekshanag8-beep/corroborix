@@ -1,0 +1,6 @@
+global:
+  scrape_interval: 2s
+scrape_configs:
+  - job_name: shipment-platform
+    static_configs:
+      - targets: [shipment-ingest:8000, shipment-transform:8000, charge-pricing:8000, revenue-warehouse:8000, ops-dashboard:8000]

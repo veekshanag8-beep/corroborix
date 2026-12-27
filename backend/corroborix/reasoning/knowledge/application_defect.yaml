@@ -4,8 +4,8 @@ mechanisms:
   - id: code_exception
     title: crashed on an unhandled code error
     evidence:
-      - 'NullPointerException|\b(?:TypeError|AttributeError|ValueError|IndexError|NameError|AssertionError|RuntimeError|ClassCastException|IllegalStateException|IllegalArgumentException|ArithmeticException|ZeroDivisionError|RecursionError|SegmentationFault|KeyNotFoundException)\b|segmentation fault|panic:|unhandled exception|uncaught|stack ?overflow|core dumped|deadlock'
-    specificity: 2
+      - 'NullPointerException|\b(?:TypeError|AttributeError|ValueError|IndexError|NameError|AssertionError|RuntimeError|ClassCastException|IllegalStateException|IllegalArgumentException|ArithmeticException|ZeroDivisionError|RecursionError|SegmentationFault|KeyNotFoundException|KeyError)\b|segmentation fault|panic:|unhandled exception|uncaught|stack ?overflow|core dumped|deadlock'
+    specificity: 3
     triggers: {terms: ['deploy|release|version|code|commit|refactor|merge|build|image|feature|hotfix|library|upgrade'], relation: identifier}
     remedy: revert_change
     metric_after: unhandled exceptions
