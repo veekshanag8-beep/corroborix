@@ -92,3 +92,48 @@ def test_a_slowdown_that_turns_into_a_failure_opens_a_new_case(world: dict[str, 
     assert monitor.check()["case_id"] == "case-2"
     assert [signal["name"] for signal in world["signals"]] == ["run_duration_seconds", "consecutive_run_failures"]
     assert monitor.check() is None
+
+
+def test_a_fault_that_comes_and_goes_opens_one_case(world: dict[str, Any]) -> None:
+    monitor = world["monitor"]
+    world["runs"]["api"][:] = ["SUCCESS"] * 6 + ["FAILED", "SUCCESS", "SUCCESS", "FAILED", "SUCCESS"]
+    assert monitor.check() is None  # twice may be chance
+    world["runs"]["api"] += ["FAILED", "SUCCESS"]
+    assert monitor.check() and monitor.check() is None
+    assert world["signals"][0]["name"] == "intermittent_run_failures"
+    world["runs"]["api"] += ["SUCCESS"] * 4
+    assert monitor.check() is None and monitor.state["open_case"] is None
+
+
+def test_a_repaired_failure_is_not_called_intermittent(world: dict[str, Any]) -> None:
+    world["runs"]["api"][:] = ["SUCCESS"] * 3 + ["FAILED"] * 4 + ["SUCCESS"] * 3
+    assert world["monitor"].check() is None
+
+
+def test_one_missed_answer_is_not_an_outage(world: dict[str, Any]) -> None:
+    monitor = world["monitor"]
+    answer = monitor.sources.get
+    monitor.sources.get = lambda service, kind: (None, {}) if service == "store" else answer(service, kind)
+    assert monitor.check() is None and not monitor.state["silent"]
+    assert monitor.check() and monitor.state["silent"] == ["store"]
+    monitor.sources.get = answer
+    assert monitor.check() is None and monitor.state["open_case"] is None
+
+
+def test_a_second_fault_opens_its_own_case_but_an_echo_does_not(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monitor = world["monitor"]
+    linked = {"case_id": "first", "dependency_graph": [{"from": "api", "to": "store"}]}
+    monkeypatch.setattr(monitor.cases, "investigate_capture", lambda _: linked)
+    world["runs"]["api"] += ["FAILED"] * 2
+    assert monitor.check()
+    world["runs"]["store"] += ["FAILED"] * 9  # it is fed by the failing service
+    assert monitor.check() is None
+    monitor._open.clear()
+    monkeypatch.setattr(monitor.cases, "investigate_capture", lambda _: {"case_id": f"case-{len(world['signals'])}"})
+    world["runs"]["store"][:] = ["SUCCESS"]
+    assert monitor.check()
+    world["runs"]["store"] += ["FAILED"] * 3
+    assert monitor.check() is None  # a cascade may still be arriving
+    world["runs"]["store"] += ["FAILED"]
+    assert monitor.check() and len(monitor.state["open_cases"]) == 2
+    assert monitor.check() is None
