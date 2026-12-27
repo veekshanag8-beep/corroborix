@@ -179,6 +179,7 @@ CI also scores the labelled incidents, builds the dashboard, starts the whole Do
 - **Evidence is synthetic.** No production system has been connected.
 - **It misses causes.** On unseen incidents it named about two thirds of the causes that could be named, and abstained on the rest.
 - **Known patterns only.** Failure wording comes from rules. An unfamiliar error is reported as unknown with the evidence, not explained.
+- **Plain language is hard for it.** On 27 outage summaries written by other people, it named the right failure type for 10 and a wrong one for 3. Machine-written errors work far better.
 - **English text only.**
 - **Independence is recorded, not verified.** Two services that report the same upstream error count as two origins if the evidence does not say otherwise.
 - **Confidence is not a probability** and has not been calibrated.

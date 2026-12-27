@@ -87,10 +87,10 @@ def reports_failure(text: str) -> bool:
 
 @lru_cache(maxsize=20_000)
 def only_mentions(text: str) -> bool:
-    """Every sentence is a plan, a past problem, a document or someone's own work."""
+    """The text is about a plan, a past problem, a document or someone's own work, and reports nothing else."""
 
     parts = sentences(text)
-    return bool(parts) and all(_harmless(part) or not (_BAD.search(_NEGATED.sub(" ", _NOUN.sub(" ", part))) or _plain(part)) for part in parts)
+    return any(_harmless(part) for part in parts) and all(_harmless(part) or not (_BAD.search(_NEGATED.sub(" ", _NOUN.sub(" ", part))) or _plain(part)) for part in parts)
 
 
 def _plain(sentence: str) -> list[tuple[int, Mechanism]]:

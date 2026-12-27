@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "two-incidents-67fb568fa7",
  "revision": 1,
- "created_at": "2026-12-27T05:43:26Z",
+ "created_at": "2026-12-27T07:17:03Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -867,7 +867,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T07:17:03Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -884,7 +884,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T07:17:03Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -901,7 +901,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T07:17:03Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -918,7 +918,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T07:17:03Z",
    "records": 4,
    "masked": {},
    "instruction_like_records": 0
@@ -1014,5 +1014,5 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "e9e535048750a2cea3898ba678cf7fe243af6636d557435a4d611df4619f174b"
+ "package_sha256": "ab3a2e27862b3ead805108385fcda31a3c8aec3bb6a94ce2d4200d1ba14aa125"
 }

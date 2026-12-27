@@ -45,6 +45,12 @@ def test_harmless_words_do_not_hide_a_failure(sentence):
     assert not only_mentions(sentence)
 
 
+def test_a_neutral_sentence_is_not_a_harmless_mention():
+    """A slow-connection warning says nothing harmless, so it stays evidence."""
+
+    assert not only_mentions("connection acquisition slow elapsed_ms=820 pool_utilization=0.71")
+
+
 def _run(tmp_path, bundle):
     path = tmp_path / "case.json"
     path.write_text(json.dumps(bundle), encoding="utf-8")
