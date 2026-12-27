@@ -1,0 +1,38 @@
+domain: gcp_service
+title: Cloud service degradation or misconfiguration
+mechanisms:
+  - id: cloud_service_degradation
+    title: depended on a degraded cloud service
+    evidence:
+      - '(?:bigquery|dataflow|dataproc|pub/?sub|cloud (?:storage|sql|run|functions|composer|spanner)|gcs|bigtable|vertex|googleapis)\b.{0,120}\b(?:50[0234]|backendError|internalError|unavailable|degrad|outage|elevated (?:error|latency)|service disruption)'
+      - '(?:backendError|internalError|UNAVAILABLE|service disruption|elevated error)\b.{0,120}\b(?:bigquery|dataflow|dataproc|pub/?sub|gcs|storage|googleapis|cloud)'
+      - '(?:region|zone) (?:asia|us|europe)-\w+\d.{0,60}(?:outage|degrad|unavailable|disruption)'
+    self_rooted: The provider's own errors or status notice show the service was degraded.
+    specificity: 3
+    triggers: {terms: ['region|zone|endpoint|location'], relation: identifier}
+    remedy: ride_out_provider_incident
+    metric_after: cloud API error rate
+    checks: [Check the provider status page for the same service and region., Compare error rates across regions and projects.]
+    if_unresolved: Jobs that use this service keep failing until it recovers.
+  - id: cloud_quota_exceeded
+    title: exceeded a cloud quota
+    evidence:
+      - 'quota ?exceeded|exceeded (?:your |the |its )?.{0,40}quota|RESOURCE_EXHAUSTED|quotaExceeded|insufficient .{0,30}quota|slot quota|(?:custom )?quota .{0,40}(?:reached|exceeded)'
+    saturation: {name: 'quota', threshold: 0.98}
+    specificity: 4
+    triggers: {terms: ['quota|slot|reservation|limit|capacity|concurren|parallel|schedule|frequency'], relation: capacity, resource: 'quota|slot|request|usage|bytes'}
+    demand_root: true
+    remedy: revert_parameter
+    metric_after: quota utilisation
+    checks: [Compare usage with the quota in the same project and region., Find which job's usage grew.]
+    if_unresolved: Every job sharing this quota is at risk.
+  - id: cloud_resource_misconfigured
+    title: used a misconfigured cloud resource
+    evidence:
+      - '(?:location|region) mismatch|not found in location|dataset .{0,60}(?:location|region)|api .{0,60}(?:has not been used|is disabled|not enabled)|SERVICE_DISABLED|billing (?:account )?.{0,30}(?:disabled|closed)|subscription .{0,60}(?:deleted|not found|detached)|topic .{0,60}(?:deleted|not found)'
+    specificity: 3
+    triggers: {terms: ['.'], relation: identifier}
+    remedy: revert_parameter
+    metric_after: successful cloud API calls
+    checks: [Compare the resource's settings with the last working state.]
+    if_unresolved: The component cannot use this resource.

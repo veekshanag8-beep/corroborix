@@ -1,0 +1,154 @@
+"""Read-only capture from running services.
+
+Evidence from a live system changes while it is being read. So one capture is taken
+with GET requests, sanitised, and frozen as a bundle. The investigation then reads that
+bundle source by source, and a sent-back case can be read again exactly as it was.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
+
+import yaml
+
+from corroborix.gateway import HttpReadOnlyGateway
+from corroborix.gateway.gateway import GatewayError
+from corroborix.security import sanitize_text, sanitize_value
+
+from .bundle import IntakeError
+
+MAX_RESPONSE = 5_000_000
+
+
+@dataclass
+class LiveSources:
+    """The closed list of addresses Corroborix may read."""
+
+    name: str
+    services: dict[str, str]
+    paths: dict[str, str]
+    poll_interval_s: float = 2.0
+    failures_to_open: int = 2
+    prometheus: str = ""
+    _gateways: dict[str, HttpReadOnlyGateway] = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, path: str | Path) -> "LiveSources":
+        def fill(match: re.Match[str]) -> str:
+            return os.environ.get(match.group(1)) or match.group(2) or ""
+        try:
+            text = re.sub(r"\$\{(\w+)(?::-([^}]*))?\}", fill, Path(path).read_text(encoding="utf-8"))
+            raw = yaml.safe_load(text)
+            found = cls(str(raw["name"]), {str(k): str(v) for k, v in raw["services"].items()}, {str(k): str(v) for k, v in raw["paths"].items()},
+                        max(0.5, float(raw.get("poll_interval_s", 2))), max(1, int(raw.get("failures_to_open", 2))), str(raw.get("prometheus") or ""))
+            if "runs" not in found.paths or any(not re.fullmatch(r"[\w\-]{1,60}", name) for name in [*found.services, *found.paths]):
+                raise ValueError("names")
+            for name in found.services:
+                found.gateway(name)
+        except (OSError, KeyError, TypeError, ValueError, AttributeError, yaml.YAMLError) as exc:
+            raise IntakeError("the live source configuration is missing or invalid") from exc
+        return found
+
+    def gateway(self, service: str) -> HttpReadOnlyGateway:
+        if service not in self._gateways:
+            self._gateways[service] = HttpReadOnlyGateway(self.services[service], allowed_paths=list(self.paths.values()), timeout_s=3,
+                                                          max_response_bytes=MAX_RESPONSE)
+        return self._gateways[service]
+
+    def get(self, service: str, kind: str) -> tuple[Any, dict[str, Any]]:
+        """One GET. Returns the parsed body and a provenance record."""
+
+        record: dict[str, Any] = {"service": service, "kind": kind, "method": "GET", "locator": self.paths[kind]}
+        try:
+            result = self.gateway(service).call("read_text", self.paths[kind], purpose="DISCOVER")
+            body = json.loads(result.content or "")
+        except (GatewayError, ValueError) as exc:
+            return None, {**record, "status": "unavailable", "reason": type(exc).__name__}
+        return body, {**record, "status": "read", "raw_sha256": result.provenance.raw_sha256, "retrieved_at": result.provenance.retrieved_at}
+
+
+def failing_services(sources: LiveSources) -> tuple[dict[str, int], list[str]]:
+    """Consecutive failed runs per service, and services that did not answer."""
+
+    failing: dict[str, int] = {}
+    silent: list[str] = []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        answers = list(pool.map(lambda name: (name, sources.get(name, "runs")[0]), sources.services))
+    for name, body in answers:
+        if body is None:
+            silent.append(name)
+            continue
+        runs = body.get("runs", []) if isinstance(body, dict) else []
+        count = 0
+        for run in reversed(runs):
+            if str(run.get("status", "")).upper() not in ("FAILED", "ERROR", "TIMEOUT"):
+                break
+            count += 1
+        if count:
+            failing[name] = count
+    return failing, silent
+
+
+def capture(sources: LiveSources, target: Path, *, signal: dict[str, Any] | None = None, silent: list[str] | None = None) -> Path:
+    """GET every allowed endpoint once and freeze the sanitised answers in ``target``."""
+
+    target.mkdir(parents=True, exist_ok=False)
+    jobs = [(service, kind) for service in sources.services for kind in sources.paths]
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        answers = list(pool.map(lambda job: (job, sources.get(*job)), jobs))
+    entries, provenance = [], []
+    for (service, kind), (body, record) in answers:
+        locator = f"{service}/{kind}.json"
+        # A process describing itself is one witness, however many endpoints it has.
+        entries.append({"locator": locator, "kind": kind, "emitter": service})
+        if body is not None:
+            _write(target / locator, body)
+        provenance.append({**record, "file": locator})
+    if sources.prometheus:
+        body, record = _prometheus(sources)
+        provenance.append(record)
+        if body is not None:
+            entries.append({"locator": "prometheus/metrics.json", "kind": "metrics"})
+            _write(target / "prometheus/metrics.json", body)
+    if silent:
+        # What the monitor itself saw: these services did not answer.
+        stamp = datetime.now(timezone.utc).isoformat()
+        _write(target / "monitor/dependencies.json", {"dependencies": [{"name": name, "status": "DOWN", "timestamp": stamp,
+                                                                         "detail": "It did not answer a health request."} for name in silent]})
+    if signal:
+        _write(target / "alert.json", {"alert": signal})
+    _write(target / "manifest.json", {"sources": entries})
+    _write(target / ".provenance.json", provenance)
+    if not any(item["status"] == "read" for item in provenance):
+        raise IntakeError("none of the live sources answered")
+    return target
+
+
+def _write(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(sanitize_value(value), indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def _prometheus(sources: LiveSources) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    record: dict[str, Any] = {"service": "prometheus", "kind": "metrics", "method": "GET", "locator": "/api/v1/query_range"}
+    end = datetime.now(timezone.utc)
+    query = urlencode({"query": '{__name__=~"platform_.+"}', "start": (end - timedelta(minutes=15)).timestamp(), "end": end.timestamp(), "step": 5})
+    try:
+        gateway = HttpReadOnlyGateway(sources.prometheus, allowed_paths=["/api/v1/query_range"], timeout_s=5, max_response_bytes=MAX_RESPONSE)
+        result = gateway.call("read_text", f"/api/v1/query_range?{query}", purpose="DISCOVER")
+        series = json.loads(result.content or "")["data"]["result"]
+    except (GatewayError, ValueError, KeyError, TypeError) as exc:
+        return None, {**record, "status": "unavailable", "reason": sanitize_text(type(exc).__name__)}
+    # Prometheus relays what each process says about itself, so that process stays the witness.
+    body = {"series": [{"emitter": item["metric"].get("component"), "name": str(item["metric"].get("__name__", "")).removeprefix("platform_"), "component": item["metric"].get("component"),
+                        "samples": [{"timestamp": datetime.fromtimestamp(float(at), timezone.utc).isoformat(), "value": float(value)}
+                                    for at, value in item["values"]]} for item in series]}
+    return body, {**record, "status": "read", "raw_sha256": result.provenance.raw_sha256, "retrieved_at": result.provenance.retrieved_at}

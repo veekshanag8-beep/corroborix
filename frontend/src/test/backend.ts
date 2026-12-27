@@ -40,10 +40,10 @@ export function realRoutes(): Routes {
 
 /** Replace fetch with canned backend replies. Unknown paths answer 404 like the backend. */
 export function stubBackend(routes: Routes) {
-  const calls: { url: string; method: string }[] = [];
+  const calls: { url: string; method: string; headers: Record<string, string>; body: unknown }[] = [];
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
-    calls.push({ url, method: init?.method ?? 'GET' });
-    const reply = routes[new URL(url).pathname] ?? { status: 404, body: { detail: 'No recorded run contains this incident.' } };
+    calls.push({ url, method: init?.method ?? 'GET', headers: { ...(init?.headers as Record<string, string> | undefined) }, body: init?.body });
+    const reply = routes[new URL(url, 'http://backend.test').pathname] ?? { status: 404, body: { detail: 'No recorded run contains this incident.' } };
     if (reply === 'offline') return Promise.reject(new TypeError('Failed to fetch'));
     if (reply === 'pending') return new Promise(() => {});
     return Promise.resolve(new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 }));

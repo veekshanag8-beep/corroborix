@@ -1,0 +1,40 @@
+domain: data_quality
+title: Data quality or unexpected source data
+mechanisms:
+  - id: null_or_invalid_values
+    title: received source data with missing or invalid values
+    evidence:
+      - '\bnull(?:s| rate| ratio| values?| count| check| fraction)\b.{0,60}|not.?null .{0,40}(?:fail|violat)|null value in column|(?:invalid|malformed|corrupt|garbled|unparseable) (?:record|row|value|payload|json|date)s?|out.of.(?:range|bounds)|negative (?:value|amount|quantity|price)|outlier|unexpected (?:value|category|enum)|unknown (?:currency|category|status|enum|code)|encoding error|UnicodeDecodeError'
+    metrics: [{name: 'null|invalid|reject|malformed|quarantin|bad.?rec', change: up, factor: 3}]
+    specificity: 2
+    quality_check: 'null|complete|valid|range|accepted|regex|format|between'
+    self_rooted: The source data itself failed its checks, and none of the changes retrieved explains it.
+    triggers: {terms: ['null|join|missing|empty|complete|default|column|field|mapping|source|vendor|producer|form|valid|filter|coalesce|pars|enum|currency|unit|format'], relation: identifier}
+    remedy: quarantine_data
+    metric_after: share of invalid values
+    checks: [Profile the failing column by source and by load time., Compare with the last load that passed.]
+    if_unresolved: Invalid values keep reaching reports.
+  - id: duplicate_records
+    title: loaded duplicate records
+    evidence: ['duplicat\w+ (?:record|row|key|event|transaction|order|entries|id)|(?:unique|primary key|uniqueness)\b.{0,50}(?:violat|fail|constraint)|duplicate key value']
+    metrics: [{name: 'duplicat', change: up, factor: 3}]
+    specificity: 2
+    quality_check: 'uniq|duplic|distinct|primary'
+    self_rooted: The records themselves are duplicated, and none of the changes retrieved explains it.
+    triggers: {terms: ['dedup|join|union|group by|key|merge|idempot|retry|replay|backfill|ack|window|unique|distinct|insert'], relation: identifier}
+    remedy: quarantine_data
+    metric_after: duplicate rate
+    checks: [Count duplicates by key and load., Check for a retried or replayed load.]
+    if_unresolved: Totals stay overstated.
+  - id: volume_anomaly
+    title: received an unexpected amount of source data
+    evidence: ['(?:row|record|event|message|file) (?:count|volume)s?\b.{0,60}\b(?:below|above|drop\w*|fell|spike|lower|higher|anomal|outside|expected)|volume (?:anomaly|drop|spike)|(?:fewer|less|more) (?:rows|records|events) than expected|partial (?:load|file|extract)|truncated (?:file|extract)']
+    metrics: [{name: 'rows?.?in|records?.?(?:in|received|read)|ingest\w*.?(?:rows|count|records)|volume|input', change: either, factor: 2}]
+    specificity: 1
+    quality_check: 'volume|row.?count|count|freshness'
+    self_rooted: The source sent an abnormal volume, and none of the changes retrieved explains it.
+    triggers: {terms: ['filter|join|where|source|partition|schedule|extract|region|query|limit|window|sampling|export'], relation: identifier}
+    remedy: quarantine_data
+    metric_after: input row count against its normal range
+    checks: [Compare volumes by source and region with previous loads., Ask the producer about missing or repeated files.]
+    if_unresolved: Reports are built from incomplete or excess data.
