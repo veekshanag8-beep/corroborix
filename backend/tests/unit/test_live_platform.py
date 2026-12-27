@@ -76,11 +76,22 @@ def platform(tmp_path: Path) -> Iterator[Platform]:
         server.should_exit = True
 
 
-def _monitor(platform: Platform, tmp_path: Path) -> LiveMonitor:
-    return LiveMonitor(LiveSources("demo", platform.url, PATHS), CaseService(tmp_path / "cases"))
+def _monitor(platform: Platform, tmp_path: Path, *, slowdowns: bool = False) -> LiveMonitor:
+    """These services share a test machine that may be busy and so really slow. Only the slowdown tests listen for that."""
+
+    return LiveMonitor(LiveSources("demo", platform.url, PATHS, slow_readings_to_open=3 if slowdowns else 10_000),
+                       CaseService(tmp_path / "cases"))
 
 
-FAULTS = [item for item in control.IDEAS if item[0] != "Harmless change"]
+def _slowdown_of(monitor: LiveMonitor, component: str) -> dict[str, Any]:
+    def found() -> dict[str, Any] | None:
+        package = monitor.check()
+        return package if package and package["findings"] and package["findings"][0]["component"] == component else None
+    return dict(_until(found))
+
+
+NOT_FAILING = ("Harmless change", "Slow it down, nothing fails")
+FAULTS = [item for item in control.IDEAS if item[0] not in NOT_FAILING]
 
 
 @pytest.mark.parametrize(("title", "name", "parameter", "value"), FAULTS, ids=[item[0] for item in FAULTS])
@@ -105,6 +116,33 @@ def test_a_harmless_change_opens_no_case(platform: Platform, tmp_path: Path) -> 
     done = len(platform.stage["ops-dashboard"].runs) + 3
     _until(lambda: len(platform.stage["ops-dashboard"].runs) >= done)
     assert monitor.check() is None
+
+
+def _enough_history(platform: Platform) -> None:
+    _until(lambda: all(len(s.runs) >= 9 for n, s in platform.stage.items() if n in stages.WORK))
+
+
+def test_a_slowdown_is_found_while_every_run_still_succeeds(platform: Platform, tmp_path: Path) -> None:
+    monitor = _monitor(platform, tmp_path, slowdowns=True)
+    _enough_history(platform)
+    decoy = platform.change("charge-pricing", "log.retention_days", "30")
+    guilty = platform.change("charge-pricing", "db.max_connections", "10")
+    package = _slowdown_of(monitor, "charge-pricing")
+    assert not any(run["status"] == "FAILED" for stage in platform.stage.values() for run in stage.runs)
+    finding = package["findings"][0]
+    assert finding["component"] == "charge-pricing" and finding["root_cause_status"] == "IDENTIFIED", finding["root_cause"]
+    assert guilty in finding["root_cause"] and decoy not in finding["root_cause"]
+    platform.change("charge-pricing", "db.max_connections", "20")
+    _until(lambda: monitor.check() is None and monitor.state["open_case"] is None)
+
+
+def test_a_slowdown_no_pattern_covers_is_suspected_not_claimed(platform: Platform, tmp_path: Path) -> None:
+    monitor = _monitor(platform, tmp_path, slowdowns=True)
+    _enough_history(platform)
+    guilty = platform.change("shipment-ingest", "client.parallel_requests", "1")
+    finding = _slowdown_of(monitor, "shipment-ingest")["findings"][0]
+    assert finding["component"] == "shipment-ingest" and finding["root_cause_status"] == "SUSPECTED", finding["root_cause"]
+    assert guilty in finding["root_cause"] and finding["recommendation"]["kind"] == "READ_ONLY_CHECKS"
 
 
 def test_corroborix_only_ever_sends_get(platform: Platform, tmp_path: Path) -> None:

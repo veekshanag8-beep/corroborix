@@ -6,7 +6,7 @@
 **Failure domain:** Authentication, permissions or connectivity  
 **Decision:** PENDING
 
-CHG-11 on depot\_worker: Revoked role on yard\_mart. As a result, depot\_worker lost a permission it needs. depot\_worker worked before the change. The failure names yard\_mart, which this change altered.
+CHG-11 on depot\_worker: Revoked role on yard\_mart. As a result, depot\_worker lost a permission it needs. depot\_worker worked before the change. The failure names yard\_mart, which this change altered. Separate problems were also found: invoice\_ingest (framework or application-code defect).
 
 # Incident 1: depot\_worker
 
@@ -25,7 +25,7 @@ CHG-11 on depot\_worker: Revoked role on yard\_mart. As a result, depot\_worker 
 | compatibility | PASS | The error and the change both name yard\_mart. |
 | counterfactual | PASS | depot\_worker worked before the change. The failure names yard\_mart, which this change altered. |
 
-## Changes ruled out
+## Changes that do not explain this failure
 
 - CHG-12 on invoice\_ingest: Release 3.0: rewrite build\_label: invoice\_ingest has no known link to depot\_worker.; This kind of change does not lead to this failure. (`changes.json#2`)
 
@@ -119,7 +119,7 @@ The score adds up fixed criteria. It is not a probability.
 | compatibility | PASS | The error and the change both name build\_label. |
 | counterfactual | PASS | invoice\_ingest worked before the change. The failure names build\_label, which this change altered. |
 
-## Changes ruled out
+## Changes that do not explain this failure
 
 - CHG-11 on depot\_worker: Revoked role on yard\_mart: depot\_worker has no known link to invoice\_ingest.; This kind of change does not lead to this failure. (`changes.json#1`)
 
@@ -222,5 +222,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `ab3a2e27862b3ead805108385fcda31a3c8aec3bb6a94ce2d4200d1ba14aa125`
+- Package SHA-256: `65f04b16b75527998cc2def59f67c7f92334eec8d20fed06119bcd61e37f46d5`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

@@ -62,7 +62,7 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
                 add(f"- {_clean(item['change'])}{_cite(item['evidence'])}")
             add("")
         if finding["ruled_out"]:
-            add("## Changes ruled out\n")
+            add("## Changes that do not explain this failure\n")
             for item in finding["ruled_out"][:6]:
                 add(f"- {_clean(item['change'])}: {_clean(item['reason'])}{_cite(item['evidence'])}")
             add("")

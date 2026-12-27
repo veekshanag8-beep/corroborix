@@ -34,6 +34,10 @@ UP_IS_BAD = re.compile(r"(?i)err|fail|latenc|duration|timeout|lag|backlog|5xx|4x
                        r"stale|delay|lateness|throttl|drop|undeliver|pending|in_?flight|waiter|queue|util|usage|dead|unacked|restart|oom")
 DOWN_IS_BAD = re.compile(r"(?i)success|availab|uptime|throughput|row|record|complete|fresh(?!ness)|healthy|volume|written")
 
+SLOW = re.compile(r"(?i)duration|latenc|elapsed|response_?time")
+# The run time of a batch step jitters by milliseconds. Below a tenth of a second it is noise.
+_STEP_TIME = re.compile(r"(?i)(?:run|job|task|step|batch)_?duration_?(s|sec|seconds|ms|millis\w*)$")
+
 
 def _once(read: Callable[[Observation], T]) -> Callable[[Observation], T]:
     """Remember the answer on the record. Records never change, and are asked about many times."""
@@ -180,6 +184,8 @@ def _analyse(series: Series) -> None:
     if re.search(r"(?i)rate|ratio|share|percent|pct|util", series.name):
         # A step of under five points in a share is noise, however small the baseline.
         margin = max(margin, 0.05 * (100 if max(map(abs, values)) > 1.5 else 1))
+    if step := _STEP_TIME.search(series.name):
+        margin = max(margin, 100 if step.group(1).lower().startswith("m") else 0.1)
     hits: list[int] = []
     start = 0 if base_given is not None else len(head)
     for index, value in enumerate(values):

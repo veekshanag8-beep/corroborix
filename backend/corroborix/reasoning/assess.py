@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -21,7 +21,7 @@ from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
 
 from .causal import RANK, Trigger, describe_change, examine_change, same_change
-from .facts import (BAD_LEVEL, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
+from .facts import (BAD_LEVEL, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
                     schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
 from .wording import plain_matches
@@ -364,6 +364,55 @@ def _group(candidates: list[Candidate], graph: DependencyGraph) -> list[tuple[Ca
     return result
 
 
+def _second_causes(first: Finding, options: list[Candidate], examine: Callable[[Candidate], Finding]) -> list[Finding]:
+    """Other failures of the same component that a different change is shown to have caused.
+
+    Without this, a change that did not cause the first failure would be listed as cleared
+    although it caused the second one.
+    """
+
+    found: list[Finding] = []
+    for item in options:
+        known = [first, *found]
+        own = {hit.id for hit in item.hits}
+        if item.mechanism is None or not own or any(
+                other.candidate is item or (other.candidate and own & {hit.id for hit in other.candidate.hits}) for other in known):
+            continue
+        second = examine(item)
+        trigger = second.trigger
+        if trigger is None or second.root_status != "IDENTIFIED" or any(
+                same.change.id == trigger.change.id or same_change(same.change, trigger.change)
+                for other in known for same in [*([other.trigger] if other.trigger else []), *other.rivals]):
+            continue
+        if trigger.rank[0] < RANK["PASS"] and not trigger.shared:
+            # The first failure may have set this one off too, so the change is neither blamed nor cleared.
+            second.root_status, second.grade = "SUSPECTED", "LOW"
+            second.root_cause = (f"{second.root_cause.rstrip('.')}. This is a suspicion: the first failure of {first.component} "
+                                 "may have set this one off as well.")
+        for other in known:
+            other.ruled_out = [t for t in other.ruled_out if t.change.id != trigger.change.id]
+            second.ruled_out = [t for t in second.ruled_out if other.trigger is None or t.change.id != other.trigger.change.id]
+            other.alternatives = [option for option in other.alternatives if option is not item]
+            other.chain = [link for link in other.chain if link.role != "symptom" or not set(link.evidence) <= set(item.evidence)]
+        found.append(second)
+    return found
+
+
+def _off_normal(series: list[Series], signals: list[Observation], entry: str) -> list[Candidate]:
+    """One candidate per component whose metrics left their normal range and stayed out."""
+
+    alerted = _alert_metric(signals, series)
+    found: dict[str, Candidate] = {}
+    lines = [line for line in series if line.abnormal and line.sustained]
+    for line in sorted(lines, key=lambda line: (line not in alerted, not SLOW.search(line.name))):
+        name = line.component or entry or "unknown"
+        item = found.setdefault(norm(name), Candidate(name, None, strength=0.5))
+        item.series.append(line)
+        item.strength = 1.0 if same_component(name, entry) else item.strength
+        item.onset = min(filter(None, (item.onset, line.onset)), default=None)
+    return sorted(found.values(), key=lambda item: -item.strength)
+
+
 # -- triggers -------------------------------------------------------------------------
 def _demand_growth(item: Candidate, series: list[Series]) -> dict[str, Any] | None:
     for line in series:
@@ -511,7 +560,8 @@ def _build_chain(finding: Finding, chosen: Candidate, effects: list[Candidate], 
         source = finding.condition
         chain.append(Link("trigger", finding.self_rooted, [source.id, *graph.path(source.component, component)] if source else chosen.evidence[:3],
                           source.component if source else component, source.ts if source else chosen.onset))
-    what = mechanism.title if mechanism else "failed for a reason no known pattern covers"
+    what = mechanism.title if mechanism else "failed for a reason no known pattern covers" if chosen.hits else \
+        "left its normal range for a reason no known pattern covers"
     chain.append(Link("mechanism", f"{component} {what}: {_shape(chosen)}", chosen.evidence[:6], component, chosen.onset))
     shown = set(chosen.evidence)
     for item in [*finding.alternatives[:3]]:
@@ -543,7 +593,10 @@ def _build_chain(finding: Finding, chosen: Candidate, effects: list[Candidate], 
             describe_change(item.change) for item in [finding.trigger, *finding.rivals] if item) + "."
     elif finding.root_status == "SUSPECTED" and finding.trigger:
         finding.root_cause = (f"{component} is failing: {_shape(chosen)}. {change} is the likeliest cause, because "
-                              f"{component} worked before it and failed after it. The error does not say how, so this is not proved.")
+                              f"{component} worked before it and failed after it. The error does not say how, so this is not proved."
+                              if chosen.hits else
+                              f"{component} is outside its normal range: {_shape(chosen)}. {change} is the likeliest cause, because "
+                              f"{component} was normal before it and not after it. Nothing shows how, so this is not proved.")
     elif finding.trigger:
         counter = finding.trigger.check("counterfactual")
         finding.root_cause = f"{change}. As a result, {component} {what}." + (
@@ -555,7 +608,8 @@ def _build_chain(finding: Finding, chosen: Candidate, effects: list[Candidate], 
     elif mechanism:
         finding.root_cause = f"{component} {what}, but what set this off is not established."
     else:
-        finding.root_cause = f"{component} is failing. The cause is not established: {_shape(chosen)}"
+        state = "failing" if chosen.hits else "outside its normal range"
+        finding.root_cause = f"{component} is {state}. The cause is not established: {_shape(chosen)}"
 
 
 # -- grading ----------------------------------------------------------------------------
@@ -637,7 +691,7 @@ def _grade(finding: Finding, chosen: Candidate, usable: list[Observation], indep
         link.evidence = list(dict.fromkeys([*link.evidence, *extra]))
     healthy = [item for item in usable if is_health(item) and item.kind == "run" and same_component(item.component, finding.component)
                and chosen.onset and item.ts and _covers(item, chosen.onset)]
-    if healthy and not own_runs:
+    if healthy and not own_runs and chosen.hits:  # a slow run still succeeds, so success does not contradict a metric
         finding.conflicts.append({"statement": f"{len(healthy)} run(s) of {finding.component} are recorded as successful at the same time.",
                                   "evidence": [item.id for item in healthy[:3]]})
     clear = not finding.rivals and not finding.conflicts
@@ -729,7 +783,7 @@ def _triage(usable: list[Observation], findings: list[Finding], failures: list[O
         return "CONFIRMED_INCIDENT", [f"Failure is recorded directly: {described}."], [item.id for item in severe[:5]]
     if abnormal and not expected:
         if not alerted or any(line in abnormal for line in alerted) or len(abnormal) > 1:
-            line = abnormal[0]
+            line = min(abnormal, key=lambda line: (line not in alerted, not same_component(line.component, entry)))
             return "CONFIRMED_INCIDENT", [f"{line.component}: {line.name} left its normal range and stayed out "
                                           f"({line.baseline:g} to {line.peak:g})."], line.evidence
     near = [item for item in health if not entry or same_component(item.component, entry) or item.component is None]
@@ -789,10 +843,17 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
         line.abnormal = line.abnormal or line.moved
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
     candidates = _candidates(usable, failures, series, entry, signals, graph, independent)
-    findings = [_finding(root, effects, others, usable, series, graph, signals, have, independent)
-                for root, effects, others in _group(candidates, graph)]
-    for finding in findings:
-        _severity(finding, graph, signals, usable)
+
+    def examine(found: list[Candidate]) -> list[Finding]:
+        results: list[Finding] = []
+        for root, effects, others in _group(found, graph):
+            first = _finding(root, effects, others, usable, series, graph, signals, have, independent)
+            results += [first, *_second_causes(first, [root, *others], lambda item, effects=effects: _finding(
+                item, effects, [], usable, series, graph, signals, have, independent))]
+        for finding in results:
+            _severity(finding, graph, signals, usable)
+        return results
+    findings = examine(candidates)
 
     def order(finding: Finding) -> tuple[Any, ...]:
         covers = same_component(finding.component, entry) or any(same_component(e.component, entry) for e in finding.explains)
@@ -802,6 +863,9 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     findings = [item for index, item in enumerate(findings) if index == 0 or (
         item.mechanism is not None and item.score >= 0.35)]
     triage, reasons, cited = _triage(usable, findings, failures, health, series, signals, entry)
+    if triage == "CONFIRMED_INCIDENT" and not findings:
+        # Only metrics show it. Say where, even when no known pattern explains it.
+        findings = sorted(examine(_off_normal(series, signals, entry)), key=order)[:1]
     if triage != "CONFIRMED_INCIDENT":
         findings = [] if triage == "FALSE_ALARM" else findings[:1]
         for finding in findings:

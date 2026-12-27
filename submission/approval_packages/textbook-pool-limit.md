@@ -27,7 +27,7 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 | compatibility | PASS | A change to 'max\_conn' can lead to this failure. |
 | counterfactual | PASS | Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. |
 
-## Changes ruled out
+## Changes that do not explain this failure
 
 - chg-1039 changed retry.max\_attempts on notifications-worker from 3 to 5: notifications-worker has no known link to orders-api.; This kind of change does not lead to this failure. (`changes.json#1`)
 
@@ -136,5 +136,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `827fa2661f53a64f48c721608d936e6869e2c2cf559b03fb2c40128aa84b9bd3`
+- Package SHA-256: `d6267ba3e32722ed7d90c8324650c2ad9ec77ac6396216db17379e88bdeb5bae`
 - Nothing was executed. Corroborix has no means of changing the investigated system.
