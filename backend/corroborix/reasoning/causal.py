@@ -385,6 +385,17 @@ def contrast(component: str | None, change: Observation, failures: Sequence[Obse
     return True, cited
 
 
+def _normal_after(change: Observation, component: str | None, onset: datetime, series: Sequence[Series]) -> list[Observation]:
+    """Normal readings between the change and the first abnormal one. A few are allowed, since readings lag."""
+
+    for line in series:
+        if line.abnormal and line.onset == onset and same_component(line.component, component):
+            calm = [item for index, item in enumerate(line.points) if index not in line.hits and item.ts and change.ts
+                    and change.ts < item.ts < onset]
+            return calm if len(calm) > 3 else []
+    return []
+
+
 def same_change(left: Observation, right: Observation) -> bool:
     """Two sources describing one change, such as a commit and the release that carries it."""
 
@@ -396,6 +407,10 @@ def same_change(left: Observation, right: Observation) -> bool:
 
 
 # -- the four checks -----------------------------------------------------------
+LUCKY_RUNS = 3  # review policy
+_SIMULTANEOUS = re.compile(r"(?i)parallel|concurren|connection|pool|thread|worker|in.?flight")
+
+
 def examine_change(change: Observation, mechanism: Mechanism, component: str | None, hits: Sequence[Observation],
                    onset: datetime | None, observations: Sequence[Observation], series: Sequence[Series],
                    graph: DependencyGraph) -> Trigger:
@@ -409,6 +424,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         quoted = {word.lower() for word in re.findall(r"[`'\"]([A-Za-z]\w{2,60})[`'\"]", failure_text)} - _COMMON
         shared = sorted(word for word in quoted if re.search(rf"(?i)\b{re.escape(word)}\b", text))
     checks: list[Check] = []
+    between: list[Observation] = []
     hops = 0 if same_component(change.component, component) else len(graph.path(change.component, component))
 
     status = str(change.data.get("status") or change.data.get("state") or "")
@@ -426,11 +442,16 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     else:
         between = [item for item in observations if item.kind == "run" and item.ts and change.ts < item.ts < onset
                    and same_component(item.component, component) and is_health(item) and not _began_before(item, change)]
+        if not hits:  # a slow run still succeeds, so only normal readings can clear a change
+            between = [] if mechanism.relation in ("capacity", "duration") else _normal_after(change, component, onset, series)
         # Data already past the changed component can let one run per step in between succeed.
-        if len(between) <= hops and all(item.ts - change.ts <= timedelta(minutes=hops) for item in between if item.ts):
+        # When the error quotes what this change introduced, it cannot be older than the change, however many runs that takes.
+        introduced = any(name in str(new).lower() and name not in str(old).lower() for name in shared) and bool(hits)
+        if (len(between) <= hops or (hops and introduced)) and all(item.ts - change.ts <= timedelta(minutes=hops) for item in between if item.ts):
             between = []
         if between:
-            checks.append(Check("order", "FAIL", f"{len(between)} run(s) succeeded after the change and before the first failure.",
+            checks.append(Check("order", "FAIL", f"{len(between)} {'run(s) succeeded' if hits else 'normal reading(s) came'} after the change and before the "
+                                f"{'first failure' if hits else 'first abnormal one'}.",
                                 [change.id, between[-1].id]))
         else:
             checks.append(Check("order", "PASS", f"The change came {_length(gap)} before the first failure.",
@@ -475,7 +496,8 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     if counter is not None and counter.result == "UNKNOWN":
         worked, cited = contrast(component, change, hits, observations, series)
         if worked:
-            counter = Check("counterfactual", "SUPPORTED", f"{counter.explanation} {component} worked before the change and failed after it.",
+            counter = Check("counterfactual", "SUPPORTED", f"{counter.explanation} {component} "
+                            f"{'worked before the change and failed after it' if hits else 'was normal before the change and not after it'}.",
                             [*counter.evidence, *cited, *[item.id for item in hits[:1]]])
     if counter is None:
         worked, cited = contrast(component, change, hits, observations, series)
@@ -492,10 +514,16 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
             counter = Check("counterfactual", "SUPPORTED",
                             f"The failure names {', '.join(shared[:2])}, which this change altered. No earlier success was retrieved.", evidence)
         elif worked:
-            counter = Check("counterfactual", "SUPPORTED", f"{component} worked before the change and failed after it.", evidence)
+            counter = Check("counterfactual", "SUPPORTED", f"{component} worked before the change and failed after it." if hits else
+                            f"{component} was in its normal range before the change and left it afterwards.", evidence)
         else:
             counter = Check("counterfactual", "UNKNOWN", "Nothing retrieved shows how the component behaved before the change.", [change.id])
     checks.append(counter)
+    if hits and between and len(between) <= LUCKY_RUNS and counter.result == "PASS" and counter.calculation and mechanism.relation == "capacity" \
+            and _SIMULTANEOUS.search(f"{parameter} {text}"):
+        # Such a limit is hit only when enough work really overlaps, so a few runs may slip through.
+        checks[0] = Check("order", "PASS", f"The change came {_length(gap)} before the first failure. {len(between)} run(s) in between still succeeded, "
+                          "which a limit on simultaneous work allows.", [change.id, between[0].id, hits[0].id])
 
     results = {check.name: check.result for check in checks}
     accepted = results["order"] == "PASS" and results["place"] == "PASS" and results["compatibility"] == "PASS" \

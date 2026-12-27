@@ -1,6 +1,6 @@
 # Reasoning trace: two-incidents, revision 1
 
-Verdict: **CONFIRMED_INCIDENT**. CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered.
+Verdict: **CONFIRMED_INCIDENT**. CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered. Separate problems were also found: invoice_ingest (framework or application-code defect).
 
 Read 4 of 4 sources. Stopped because: Every readable source was read.
 

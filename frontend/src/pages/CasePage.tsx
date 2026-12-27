@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DATA_MODE } from '../services/api';
-import { review, type CaseView, type Check, type Finding, type OtherCause, type Package } from '../services/api/review';
+import { review, type CaseView, type Check, type Confidence as Grading, type Finding, type Package } from '../services/api/review';
 import { usePoll } from '../hooks/usePoll';
 import { Card, CONTROL_CLS } from '../components/common/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { ConfidenceBadge } from '../components/common/Badges';
 import { Cite, ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
 import { DecisionPanel } from '../components/cases/DecisionPanel';
+import { Hypotheses, Known, Signals, TraceTimes, Workflow } from '../components/cases/Reasoning';
 import { ImpactGraph } from '../components/cases/ImpactGraph';
 import { cx, fmtDateTime } from '../utils/format';
 
@@ -57,11 +58,12 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
         <p className="mt-1 text-[13px] text-muted">{[finding?.severity, finding?.failure_domain_title, fmtDateTime(pkg.created_at)].filter(Boolean).join(', ')}</p>
         {pkg.findings.length > 1 && (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Incidents in this case">
-            {pkg.findings.map((f, i) => <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cx('rounded-md px-3 py-1 text-[13px] ring-1', i === index ? 'bg-raised text-fg ring-accent' : 'text-muted ring-line')}>{f.component}</button>)}
+            {pkg.findings.map((f, i) => <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cx('rounded-md px-3 py-1 text-[13px] ring-1', i === index ? 'bg-raised text-fg ring-accent' : 'text-muted ring-line')}>{f.component}{pkg.findings.some((o) => o !== f && o.component === f.component) ? `: ${f.failure_domain_title}` : ''}</button>)}
           </div>
         )}
       </header>
 
+      <Workflow pkg={pkg} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           {pkg.reviewer_question && (
@@ -71,11 +73,12 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
               {pkg.reviewer_question.sources_withdrawn.length > 0 && <p className="mt-2 text-xs text-faint">Left out: {pkg.reviewer_question.sources_withdrawn.join(', ')}</p>}
             </Card>
           )}
-          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : <Card title="Verdict"><p className="text-sm leading-relaxed">{pkg.summary}</p></Card>}
+          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : <><Card title="Verdict"><p className="text-sm leading-relaxed">{pkg.summary}</p></Card><Signals pkg={pkg} open={setRecord} /></>}
           <Investigation pkg={pkg} />
         </div>
         <aside className="min-w-0 space-y-5">
           <DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} />
+          {confirmed && <Score title="Something is wrong" of={pkg.detection_confidence} />}
           {finding && confirmed && <Confidence pkg={pkg} finding={finding} />}
           {pkg.missing_evidence.length > 0 && <Card title="Missing evidence"><List items={pkg.missing_evidence} /></Card>}
           {pkg.untrusted_instructions.length > 0 && (
@@ -97,13 +100,14 @@ const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 mt-
 
 function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; open: (id: string) => void }) {
   const r = finding.recommendation;
-  const others: [string, OtherCause[]][] = [['Fits equally well', finding.competing_causes], ['Ruled out', finding.ruled_out]];
   return (
     <>
       <Card title={TITLE[finding.root_cause_status] ?? 'Finding'}>
         <p className="break-words text-[15px] leading-relaxed">{finding.root_cause}</p>
         {finding.contradicting_evidence.map((c, i) => <div key={i} className="mt-3 text-[13px] text-warn">{c.statement}<Cite ids={c.evidence} onOpen={open} /></div>)}
       </Card>
+      <Signals pkg={pkg} open={open} />
+      <TraceTimes pkg={pkg} open={open} />
       <Card title="Causal chain">
         <ol className="space-y-4">
           {finding.causal_chain.map((link, i) => (
@@ -126,7 +130,13 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
           </dl>
         </Card>
       )}
-      <Card title="Impact"><ImpactGraph pkg={pkg} finding={finding} /></Card>
+      <Hypotheses finding={finding} open={open} />
+      <Known finding={finding} />
+      <Card title="Impact">
+        <ImpactGraph pkg={pkg} finding={finding} />
+        <Sub>Observed</Sub><List items={r.impact.observed.statements.map((s) => <>{s.component}: {s.statement}</>)} />
+        <Sub>Estimated</Sub><p className="text-[13px] text-muted">{r.impact.estimated.basis} {r.impact.estimated.components_at_risk.length > 0 && `At risk: ${r.impact.estimated.components_at_risk.join(', ')}. `}{r.impact.estimated.user_facing}</p>
+      </Card>
       <Card title="Recommendation" actions={<span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span>}>
         {r.action ? (
           <>
@@ -147,39 +157,45 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
         {r.validation && (
           <>
             <Sub>How to check it worked</Sub>
-            <List items={r.validation.after.map((a) => <>{a.measure}: {a.pass_if}</>)} />
+            <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-[13px]">
+              <thead className="text-xs text-faint"><tr>{['Measure', 'Now', 'Pass if', 'Fail if'].map((h) => <th key={h} className="pb-1.5 pr-3 font-normal">{h}</th>)}</tr></thead>
+              <tbody className="divide-y divide-line text-muted">{r.validation.after.map((a) => <tr key={a.measure} className="align-top">{[a.measure, a.now, a.pass_if, a.fail_if].map((x, i) => <td key={i} className="break-words py-1.5 pr-3">{x}</td>)}</tr>)}</tbody>
+            </table></div>
             <p className="mt-1 text-xs text-faint">Watch for {r.validation.watch_for}</p>
           </>
         )}
-        {r.rollback && <><Sub>Roll back when</Sub><List items={r.rollback.when} /><Sub>How to roll back</Sub><List items={r.rollback.steps} /></>}
+        {r.rollback && <><Sub>Roll back when</Sub><List items={r.rollback.when} /><Sub>How to roll back</Sub><List items={r.rollback.steps} /><p className="mt-1 text-[13px] text-muted">Last known-good: {r.rollback.known_good.setting && `${r.rollback.known_good.setting} = ${show(r.rollback.known_good.value)}. `}{r.rollback.known_good.note}</p>{r.rollback.limitations.length > 0 && <><Sub>What the rollback cannot do</Sub><List items={r.rollback.limitations} /></>}</>}
+        {r.risk.areas.length > 0 && (
+          <><Sub>What could go wrong</Sub><div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-[13px]">
+            <thead className="text-xs text-faint"><tr>{['Area', 'Likelihood', 'Severity', 'Why'].map((h) => <th key={h} className="pb-1.5 pr-3 font-normal">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line text-muted">{r.risk.areas.map((a) => <tr key={a.area} className="align-top"><td className="py-1.5 pr-3 text-fg">{a.area}</td><td className="py-1.5 pr-3">{a.likelihood.toLowerCase()}</td><td className="py-1.5 pr-3">{a.severity.toLowerCase()}</td><td className="py-1.5">{a.reason}</td></tr>)}</tbody>
+          </table></div></>
+        )}
         {r.risk.factors && <details className="mt-4 text-[13px]"><summary className="cursor-pointer text-muted">Why the risk is {r.risk.level.toLowerCase()}</summary><div className="mt-2"><List items={r.risk.factors.map((f) => <>{f.factor}: {f.level.toLowerCase()}. {f.reason}</>)} /></div></details>}
       </Card>
-      {others.some(([, items]) => items.length) && (
-        <Card title="Other changes considered">
-          {others.map(([title, items]) => items.length > 0 && (
-            <div key={title} className="mb-3 last:mb-0">
-              <h3 className="mb-1.5 text-[13px] font-medium">{title}</h3>
-              <ul className="space-y-2 text-[13px]">{items.slice(0, 8).map((o, i) => <li key={i} className="break-words">{o.change}<span className="block text-muted">{o.reason}</span></li>)}</ul>
-            </div>
-          ))}
-        </Card>
-      )}
     </>
   );
 }
 
-function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
-  const { grade, score, rubric, note } = finding.confidence;
-  const origins = [...new Set(Object.values(finding.origins).flat())];
+function Score({ title, of: { grade, score, rubric, note }, children }: { title: string; of: Grading; children?: ReactNode }) {
   return (
-    <Card title={`Confidence: ${grade.toLowerCase()}`} actions={<span className="font-mono text-[13px]">{score.toFixed(2)}</span>}>
+    <Card title={`${title}: ${grade.toLowerCase()} confidence`} actions={<span className="font-mono text-[13px]">{score.toFixed(2)}</span>}>
       <ul className="space-y-1.5 text-[13px]">
         {rubric.map((p) => <li key={p.criterion} title={p.reason} className="flex justify-between gap-3"><span className={p.earned ? '' : 'text-faint'}>{p.criterion}</span><span className={cx('font-mono text-xs', p.earned < p.possible ? 'text-warn' : 'text-muted')}>{p.earned} / {p.possible}</span></li>)}
       </ul>
-      <p className="mt-3 text-[13px] text-muted">{origins.length === 1 ? `Every key record comes from one origin, ${origins[0]}. Repeats of it do not raise the grade.` : `Supported by ${origins.length} separate origins: ${origins.join(', ')}.`}</p>
-      {finding === pkg.findings[0] && pkg.stability.load_bearing.length > 0 && <p className="mt-2 text-[13px] text-muted">The diagnosis changes if {pkg.stability.load_bearing.join(' or ')} is wrong.</p>}
+      {children}
       <p className="mt-2 text-xs text-faint">{note}</p>
     </Card>
+  );
+}
+
+function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
+  const origins = [...new Set(Object.values(finding.origins).flat())];
+  return (
+    <Score title="This is the cause" of={finding.confidence}>
+      <p className="mt-3 text-[13px] text-muted">{origins.length === 1 ? `Every key record comes from one origin, ${origins[0]}. Repeats of it do not raise the grade.` : `Supported by ${origins.length} separate origins: ${origins.join(', ')}.`}</p>
+      {finding === pkg.findings[0] && pkg.stability.load_bearing.length > 0 && <p className="mt-2 text-[13px] text-muted">The diagnosis changes if {pkg.stability.load_bearing.join(' or ')} is wrong.</p>}
+    </Score>
   );
 }
 
@@ -219,7 +235,7 @@ function Evidence({ pkg, id, close }: { pkg: Package; id: string; close: () => v
       {item ? (
         <>
           <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">{item.text}</p>
-          <p className="mt-3 text-xs text-muted">{[item.kind, item.component, item.at && fmtDateTime(item.at), `recorded by ${item.origin}`].filter(Boolean).join(', ')}</p>
+          <p className="mt-3 text-xs text-muted">{[item.kind, item.component, item.at && fmtDateTime(item.at), `recorded by ${item.origin}`, `${item.reliability.toLowerCase()} reliability`, item.trace_id && `trace ${item.trace_id}, span ${item.span_id}`].filter(Boolean).join(', ')}</p>
           <p className="mt-1 break-all font-mono text-[11px] text-faint">Source SHA-256 {item.source_sha256}</p>
         </>
       ) : <p className="mt-2 text-sm text-muted">This record is not in the package.</p>}

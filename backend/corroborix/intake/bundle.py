@@ -91,6 +91,16 @@ class BundleEvidence:
             raise IntakeError(f"the bundle holds more than {MAX_FILES} files")
         if not paths:
             raise IntakeError("the bundle contains no files")
+        if only and paths[0].suffix.lower() == ".json":
+            # Nothing else is in this case, so an unreadable file must not turn into a verdict.
+            try:
+                json.loads(paths[0].read_text(encoding="utf-8-sig"))
+            except json.JSONDecodeError:
+                raise IntakeError("the file is not valid JSON") from None
+            except ValueError:
+                raise IntakeError("the file is not UTF-8 text") from None
+            except RecursionError:
+                raise IntakeError("the JSON is nested too deeply") from None
         declared: dict[str, dict[str, Any]] = {}
         for path in paths:
             relative = path.relative_to(self._root).as_posix()
@@ -110,7 +120,7 @@ class BundleEvidence:
 
         try:
             payload = json.loads(self._gateway.call("read_text", locator, purpose="TRIAGE").content or "")
-        except (GatewayError, ValueError):
+        except (GatewayError, ValueError, RecursionError):
             return {}
         entries = payload.get("sources") or payload.get("files") if isinstance(payload, dict) else None
         found: dict[str, dict[str, Any]] = {}
@@ -164,7 +174,7 @@ class BundleEvidence:
 
         try:
             payload = json.loads(content)
-        except ValueError:
+        except (ValueError, RecursionError):
             return False
         if isinstance(payload, dict) and len(payload) == 1 and isinstance(next(iter(payload.values())), dict):
             payload = next(iter(payload.values()))
@@ -218,7 +228,7 @@ class BundleEvidence:
             else:
                 parser = parse_source(source_id, source.locator, result.content or "", emitter=source.emitter,
                                       hint=source.kinds[0] if source.kinds else None)
-        except (GatewayError, ValueError) as exc:
+        except (GatewayError, ValueError, RecursionError) as exc:
             source.status = "unreadable"
             source.detail = str(exc) if str(exc).startswith("not valid") else type(exc).__name__
             return []
@@ -226,7 +236,7 @@ class BundleEvidence:
         source.records = len(parser.items)
         source.masked = dict(parser.report.masked)
         source.injections = parser.report.injections
-        source.detail = "; ".join(parser.warnings)
+        source.detail = "; ".join([*parser.warnings, *([f"{parser.repeated} repeated record(s) counted once"] if parser.repeated else [])])
         self._report.merge(parser.report)
         return parser.items
 

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
@@ -12,7 +14,7 @@ from typing import Any
 from corroborix.agent import Investigation, Planner, investigate
 from corroborix.agent.loop import DEFAULT_BUDGET
 from corroborix.agent.model_planner import planner_from_env
-from corroborix.approval import CaseStore, DecisionError, build_package, render_markdown
+from corroborix.approval import Accounts, CaseStore, DecisionError, build_package, render_markdown
 from corroborix.approval.package import answer_question
 from corroborix.intake import EvidenceStore, IntakeError, open_bundle
 from corroborix.intake.bundle import MAX_TOTAL_BYTES
@@ -20,11 +22,20 @@ from corroborix.intake.parse import kind_hints
 from corroborix.reasoning.assess import Gap
 from corroborix.security import sanitize_text
 
+log = logging.getLogger("corroborix.cases")
 MAX_UPLOAD = min(50 * 1024 * 1024, MAX_TOTAL_BYTES)
 
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", sanitize_text(name).lower()).strip("-")[:40] or "incident"
+
+
+def _content(package: dict[str, Any]) -> str:
+    """Everything a package says, without what only identifies it or says when it was made."""
+
+    said = {key: value for key, value in package.items() if key not in ("revision", "created_at", "package_id", "package_sha256")}
+    said["sources"] = [{key: value for key, value in source.items() if key != "retrieved_at"} for source in package["sources"]]
+    return json.dumps(said, sort_keys=True, default=str)
 
 
 class CaseService:
@@ -33,6 +44,7 @@ class CaseService:
     def __init__(self, root: str | Path, *, planner: Callable[[], Planner] = planner_from_env, budget: int = DEFAULT_BUDGET) -> None:
         self.root = Path(root)
         self.store = CaseStore(self.root / "corroborix.sqlite3")
+        self.accounts = Accounts(self.store)
         self.planner = planner  # a new one per investigation, so token counts never mix
         self.budget = budget
 
@@ -70,6 +82,7 @@ class CaseService:
         if question:
             kinds = kind_hints(question) or ("log", "metric", "change", "config", "run")
             focus = Gap("reviewer", question, tuple(kinds), None, "reviewer question")
+        began = time.monotonic()
         run = investigate(evidence, planner=self.planner(), budget=budget or self.budget, focus=focus, exclude=exclude, question=question)
         digest = hashlib.sha256("|".join(sorted(f"{s.id}:{s.sha256}" for s in run.sources)).encode()).hexdigest()[:10]
         case_id = case_id or f"{_slug(name.rsplit('.', 1)[0])}-{digest}"
@@ -77,8 +90,12 @@ class CaseService:
         self.store.add_case(case_id, sanitize_text(name), evidence.mode, input_path)
         package = build_package(run, case_id=case_id, revision=self.store.next_revision(case_id), input_name=sanitize_text(name),
                                 mode=evidence.mode, reviewer_note=note)
+        if not question and (before := self.store.package(case_id)) and _content(before) == _content(package):
+            return before  # the same evidence led to the same result, so the package and any decision on it stand
         self.store.add_package(package)
         self._write(package)
+        log.info("package sealed", extra={"event": "package_sealed", "case_id": case_id, "revision": package["revision"], "package_id": package["package_id"],
+                                          "verdict": package["verdict"], "sources": len(run.steps), "seconds": round(time.monotonic() - began, 2)})
         return package
 
     @staticmethod
@@ -96,7 +113,7 @@ class CaseService:
         return note
 
     # -- decide ----------------------------------------------------------------------
-    def decide(self, case_id: str, revision: int, *, decision: str, reviewer: str, reason: str, package_sha256: str,
+    def decide(self, case_id: str, revision: int, *, decision: str, username: str, reason: str, package_sha256: str,
                withdraw: Sequence[str] = ()) -> dict[str, Any]:
         """Record a decision. Sending a package back starts another investigation round."""
 
@@ -107,9 +124,11 @@ class CaseService:
         known = {source["source_id"] for source in package["sources"]}
         if unknown := [item for item in withdraw if item not in known]:
             raise DecisionError("invalid", f"Unknown source: {unknown[0]}")
-        record = self.store.decide(case_id, revision, decision=decision, reviewer=reviewer, reason=sanitize_text(reason),
+        record = self.store.decide(case_id, revision, decision=decision, username=username, reason=sanitize_text(reason),
                                    package_sha256=package_sha256)
         self._write(package, record)
+        log.info("decision recorded", extra={"event": "decision", "case_id": case_id, "revision": revision, "package_id": package.get("package_id"),
+                                             "decision": decision, "actor": username})
         outcome: dict[str, Any] = {"decision": record, "next_package": None, "next_error": None}
         if decision == "SENT_BACK":
             path = case["input_path"]

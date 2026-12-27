@@ -4,12 +4,19 @@ name: shipment-platform
 poll_interval_s: 2
 # Consecutive failed runs before an incident is opened.
 failures_to_open: 2
+# Consecutive readings of a metric outside its normal range before a slowdown opens one.
+slow_readings_to_open: 3
+# Separate failures among the last 10 runs before a fault that comes and goes opens one.
+flaky_failures_to_open: 3
+# Polls in a row without an answer before a service counts as down.
+silent_polls_to_open: 2
 paths:
   logs: /evidence/logs
   runs: /evidence/runs
   changes: /evidence/changes
   metrics: /evidence/metrics
   config: /evidence/config
+  traces: /evidence/traces
   dependencies: /evidence/dependencies
 services:
   carrier-feed: ${CARRIER_FEED_URL:-http://127.0.0.1:8201}

@@ -9,6 +9,9 @@ mechanisms:
       - '(?:region|zone) (?:asia|us|europe)-\w+\d.{0,60}(?:outage|degrad|unavailable|disruption)'
     self_rooted: The provider's own errors or status notice show the service was degraded.
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\b(?:bigquery|dataflow|dataproc|pub/?sub|cloud (?:storage|sql|run|functions|composer|spanner)|gcs|bigtable|vertex|spanner|composer)\b', '\bdown\b|outage|problem|troubl|internal errors?|server errors?|unavailable|(?:not|n''t) (?:answer|respond|work)|\bslow|offline|degrad|disrupt']
     triggers: {terms: ['region|zone|endpoint|location'], relation: identifier}
     remedy: ride_out_provider_incident
     metric_after: cloud API error rate
@@ -20,6 +23,9 @@ mechanisms:
       - 'quota ?exceeded|exceeded (?:your |the |its )?.{0,40}quota|RESOURCE_EXHAUSTED|quotaExceeded|insufficient .{0,30}quota|slot quota|(?:custom )?quota .{0,40}(?:reached|exceeded)'
     saturation: {name: 'quota', threshold: 0.98}
     specificity: 4
+    plain_weight: 4
+    plain:
+      - ['\b(?:bigquery|dataflow|dataproc|pub/?sub|cloud (?:storage|sql|run|functions|composer|spanner)|gcs|bigtable|vertex|spanner|composer)\b', 'quota|allowance|\blimit', 'used up|\bhit\b|reached|exceed|r[au]n out|exhaust|\bspent\b|\bover\b']
     triggers: {terms: ['quota|slot|reservation|limit|capacity|concurren|parallel|schedule|frequency'], relation: capacity, resource: 'quota|slot|request|usage|bytes'}
     demand_root: true
     remedy: revert_parameter
@@ -31,6 +37,9 @@ mechanisms:
     evidence:
       - '(?:location|region) mismatch|not found in location|dataset .{0,60}(?:location|region)|api .{0,60}(?:has not been used|is disabled|not enabled)|SERVICE_DISABLED|billing (?:account )?.{0,30}(?:disabled|closed)|subscription .{0,60}(?:deleted|not found|detached)|topic .{0,60}(?:deleted|not found)'
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\b(?:bigquery|dataflow|dataproc|pub/?sub|cloud (?:storage|sql|run|functions|composer|spanner)|gcs|bigtable|vertex|spanner|composer)\b', 'switched off|turned off|not (?:been )?(?:enabled|switched|turned)|disabled|wrong (?:region|project|location)|does ?n[o'']t exist|deleted']
     triggers: {terms: ['.'], relation: identifier}
     remedy: revert_parameter
     metric_after: successful cloud API calls

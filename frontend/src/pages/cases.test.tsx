@@ -7,7 +7,7 @@ import saved from '../test/fixtures/case.json';
 
 const pkg = saved as unknown as Package; // written by the backend from fixtures/mvp_incident
 const finding = pkg.findings[0];
-const view = (changes: object = {}) => ({ package: pkg, decisions: [], latest_revision: 1, state: 'PENDING', records_intact: true, ...changes });
+const view = (changes: object = {}) => ({ package: pkg, decisions: [], latest_revision: 1, state: 'PENDING', records_intact: true, approval: { valid: false, reason: 'No one has decided yet.' }, audit: [], ...changes });
 const one = `/review/cases/${pkg.case_id}`;
 const decision = `${one}/revisions/1/decision`;
 const row = {
@@ -24,7 +24,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 async function open(path: string, routes: Routes = {}, mode = 'api') {
   vi.resetModules();
   vi.stubEnv('VITE_DATA_MODE', mode);
-  const calls = stubBackend({ ...realRoutes(), '/review/cases': { body: { cases: [row], token_required: false } }, '/review/live': { body: { configured: false } }, [one]: { body: view() }, ...routes });
+  const calls = stubBackend({ ...realRoutes(), '/review/cases': { body: { cases: [row], token_required: false } }, '/review/live': { body: { configured: false } }, [one]: { body: view() }, '/review/session': { body: { account: { username: 'one', name: 'Reviewer One', role: 'approver' } } }, ...routes });
   window.history.pushState({}, '', path);
   const { default: App } = await import('../App');
   render(<App />);
@@ -34,7 +34,6 @@ const text = () => document.body.textContent ?? '';
 const page = `/cases/${pkg.case_id}`;
 
 function fill(reason = 'The evidence supports it.') {
-  fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Reviewer One' } });
   fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: reason } });
 }
 
@@ -70,7 +69,7 @@ it('approves this exact package', async () => {
   const sent = calls.filter((c) => c.method === 'POST');
   expect(sent.map((c) => c.url)).toEqual([decision]);
   expect(sent[0].headers['X-Corroborix-Request']).toBe('1');
-  expect(JSON.parse(sent[0].body as string)).toEqual({ decision: 'APPROVED', reviewer: 'Reviewer One', reason: 'The evidence supports it.', withdraw: [], package_sha256: pkg.package_sha256 });
+  expect(JSON.parse(sent[0].body as string)).toEqual({ decision: 'APPROVED', reason: 'The evidence supports it.', withdraw: [], package_sha256: pkg.package_sha256 });
 });
 
 it('sends back a question with evidence left out', async () => {
@@ -105,6 +104,34 @@ it('opens the masked record behind a citation', async () => {
   const id = finding.causal_chain[0].evidence[0];
   fireEvent.click((await screen.findAllByText(id))[0]);
   await waitFor(() => expect(text()).toContain(pkg.evidence.find((e) => e.id === id)!.source_sha256));
+});
+
+it('compares explanations and separates the two kinds of confidence', async () => {
+  await open(page);
+  await screen.findByText('Explanations compared');
+  for (const h of finding.hypotheses) expect(text()).toContain(h.reason);
+  for (const a of finding.recommendation.risk.areas) expect(text()).toContain(a.reason);
+  for (const s of pkg.workflow) expect(text()).toContain(s.did);
+  expect(text()).toContain(`Something is wrong: ${pkg.detection_confidence.grade.toLowerCase()} confidence`);
+  expect(text()).toContain(`This is the cause: ${finding.confidence.grade.toLowerCase()} confidence`);
+});
+
+it('asks for a sign-in, and gives a viewer no buttons', async () => {
+  const calls = await open(page, { '/review/session': { body: { account: null } } });
+  fireEvent.change(await screen.findByLabelText('User name'), { target: { value: 'one' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'only-used-in-tests' } });
+  expect(screen.queryByText('Approve')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/review/session')).toBe(true));
+  cleanup();
+  await open(page, { '/review/session': { body: { account: { username: 'r', name: 'A Reader', role: 'viewer' } } } });
+  await screen.findByText(/may read cases but not decide them/);
+  expect(screen.queryByText('Approve')).toBeNull();
+});
+
+it('says when an approval no longer holds', async () => {
+  await open(page, { [one]: { body: view({ state: 'APPROVED', approval: { valid: false, reason: 'Revision 2 has replaced this package.' } }) } });
+  await screen.findByText(/This approval no longer holds. Revision 2/);
 });
 
 it('says cases need the backend in mock mode', async () => {

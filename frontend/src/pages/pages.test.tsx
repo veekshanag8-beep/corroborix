@@ -32,7 +32,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const PAGES = ['/', '/monitoring', '/incidents', `/investigation/${DIAGNOSED}`, `/diagnosis/${DIAGNOSED}`, `/integrity/${DIAGNOSED}`, '/audit', '/settings'];
+const PAGES = ['/overview', '/monitoring', '/incidents', `/investigation/${DIAGNOSED}`, `/diagnosis/${DIAGNOSED}`, `/integrity/${DIAGNOSED}`, '/audit', '/settings'];
 /** Strings that exist only in the bundled mock dataset. */
 const MOCK_ONLY = /INC-20|orders-db|mock\.local|Mock data/;
 
@@ -62,7 +62,7 @@ describe('API mode', () => {
   });
 
   it('does not turn a missing answer into zero incidents', async () => {
-    await open('/', Object.fromEntries(Object.keys(realRoutes()).map((p) => [p, 'offline' as const])));
+    await open('/overview', Object.fromEntries(Object.keys(realRoutes()).map((p) => [p, 'offline' as const])));
     await screen.findByText('Incidents unavailable');
     const tile = screen.getByText('Total incidents').closest('div[class*="rounded"]');
     expect(tile?.textContent).toContain('—');
@@ -75,7 +75,7 @@ describe('API mode', () => {
     expect(document.querySelector('main .animate-spin, main .animate-pulse')).not.toBeNull();
   });
 
-  it.each(['/', '/incidents', '/investigation', '/diagnosis', '/integrity', '/audit'])('%s has an empty state before any run', async (path) => {
+  it.each(['/overview', '/incidents', '/investigation', '/diagnosis', '/integrity', '/audit'])('%s has an empty state before any run', async (path) => {
     await open(path, emptyRoutes());
     await waitFor(() => expect(text()).toContain('No live run has been recorded yet.'));
     expect(text()).not.toMatch(MOCK_ONLY);
@@ -128,7 +128,7 @@ describe('API mode', () => {
   it('labels samples that are not current and does not call them healthy', async () => {
     const t = fixtures.telemetry;
     const stale = { ...t.data, detector: { ...t.data.detector, evaluated: false, not_evaluated_reason: 'These samples are not current.' } };
-    await open('/', { ...emptyRoutes(), '/api/telemetry': { body: { ...t, state: 'last_known', notice: 'Prometheus could not be reached.', data: stale } } });
+    await open('/overview', { ...emptyRoutes(), '/api/telemetry': { body: { ...t, state: 'last_known', notice: 'Prometheus could not be reached.', data: stale } } });
     await waitFor(() => expect(text()).toContain('No current telemetry'));
     expect(text()).toContain('Last known');
     expect(text()).not.toContain('Healthy');

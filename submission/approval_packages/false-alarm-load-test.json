@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "false-alarm-load-test-741ac84d1d",
  "revision": 1,
- "created_at": "2026-12-27T05:43:26Z",
+ "created_at": "2026-12-27T13:17:21Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -33,6 +33,69 @@
    ]
   }
  ],
+ "anomalies": [
+  {
+   "component": "depot_worker",
+   "signal": "requests_per_second",
+   "class": "traffic",
+   "observed": 410.0,
+   "baseline": 50.5,
+   "threshold": 75.75,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2027-03-04T13:03:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "3 reading(s) above the normal limit of 75.75, learned from its own earlier readings. Before, it was about 50.5.",
+   "evidence": [
+    "metrics.json#2",
+    "metrics.json#5",
+    "metrics.json#6",
+    "metrics.json#7"
+   ],
+   "incident": null,
+   "earliest": true
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "NONE",
+  "score": 0.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.25,
+    "possible": 0.35,
+    "reason": "0 failure record(s), 1 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "0 failure(s), at most 3 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "at least 1.5 times the allowed margin"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 0 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:15:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
  "findings": [],
  "stability": {
   "tested": false,
@@ -43,11 +106,25 @@
  "missing_evidence": [],
  "timeline": [
   {
+   "at": "2027-03-04T12:45:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "requests_per_second=51",
+   "evidence": "metrics.json#2"
+  },
+  {
    "at": "2027-03-04T13:02:00Z",
    "kind": "log",
    "component": "depot_worker",
    "text": "2027-03-04T13:02:00Z INFO depot_worker: scheduled load test started",
    "evidence": "app.log#1"
+  },
+  {
+   "at": "2027-03-04T13:03:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "requests_per_second=400",
+   "evidence": "metrics.json#5"
   },
   {
    "at": "2027-03-04T13:09:00Z",
@@ -57,14 +134,38 @@
    "evidence": "alert.json#1"
   },
   {
+   "at": "2027-03-04T13:09:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "requests_per_second=410",
+   "evidence": "metrics.json#6"
+  },
+  {
    "at": "2027-03-04T13:10:00Z",
    "kind": "log",
    "component": "depot_worker",
    "text": "2027-03-04T13:10:00Z INFO depot_worker: all requests served, 0 errors",
    "evidence": "app.log#2"
+  },
+  {
+   "at": "2027-03-04T13:15:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "requests_per_second=400",
+   "evidence": "metrics.json#7"
   }
  ],
  "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
  "precedents": [],
  "evidence": [
   {
@@ -75,7 +176,12 @@
    "at": "2027-03-04T13:02:00Z",
    "component": "depot_worker",
    "text": "2027-03-04T13:02:00Z INFO depot_worker: scheduled load test started",
-   "source_sha256": "ea3e8a5a54cbdf36f023f9ee04b64b1dc859208ea967d0e698a46338b8f117ae"
+   "source_sha256": "ea3e8a5a54cbdf36f023f9ee04b64b1dc859208ea967d0e698a46338b8f117ae",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
   },
   {
    "id": "app.log#2",
@@ -85,7 +191,72 @@
    "at": "2027-03-04T13:10:00Z",
    "component": "depot_worker",
    "text": "2027-03-04T13:10:00Z INFO depot_worker: all requests served, 0 errors",
-   "source_sha256": "ea3e8a5a54cbdf36f023f9ee04b64b1dc859208ea967d0e698a46338b8f117ae"
+   "source_sha256": "ea3e8a5a54cbdf36f023f9ee04b64b1dc859208ea967d0e698a46338b8f117ae",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#2",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T12:45:00Z",
+   "component": "depot_worker",
+   "text": "requests_per_second=51",
+   "source_sha256": "fa985339b54c3f1d286a4457750f50105892f6cb14385bfe8c9ef32d154f1a63",
+   "role": "CONTEXT",
+   "observed": 51.0,
+   "expected": 50.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#5",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:03:00Z",
+   "component": "depot_worker",
+   "text": "requests_per_second=400",
+   "source_sha256": "fa985339b54c3f1d286a4457750f50105892f6cb14385bfe8c9ef32d154f1a63",
+   "role": "CONTEXT",
+   "observed": 400.0,
+   "expected": 50.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#6",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "depot_worker",
+   "text": "requests_per_second=410",
+   "source_sha256": "fa985339b54c3f1d286a4457750f50105892f6cb14385bfe8c9ef32d154f1a63",
+   "role": "CONTEXT",
+   "observed": 410.0,
+   "expected": 50.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#7",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:15:00Z",
+   "component": "depot_worker",
+   "text": "requests_per_second=400",
+   "source_sha256": "fa985339b54c3f1d286a4457750f50105892f6cb14385bfe8c9ef32d154f1a63",
+   "role": "CONTEXT",
+   "observed": 400.0,
+   "expected": 50.5,
+   "reliability": "HIGH",
+   "missing_fields": []
   }
  ],
  "sources": [
@@ -101,7 +272,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T13:17:21Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -118,7 +289,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T13:17:21Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -135,7 +306,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T05:43:26Z",
+   "retrieved_at": "2026-12-27T13:17:21Z",
    "records": 7,
    "masked": {},
    "instruction_like_records": 0
@@ -216,5 +387,44 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_sha256": "3fd37dc6ae5933ba13d04b5c523686088b3acea495cdec9588ab5c30c32184cb"
+ "package_id": "PKG-E40E039FF83E",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 1 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Verdict: FALSE_ALARM."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "Nothing to verify."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Nothing to remediate."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "9513bac9588ad7997fd948c080defe8369162bb9c1160ed1c1f75ab409acdc04"
 }

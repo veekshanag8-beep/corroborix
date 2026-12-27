@@ -15,7 +15,7 @@
       "domain_accuracy": "66/66 (100%)",
       "causal_chain_correct": "48/48 (100%)",
       "incident_count_correct": "78/78 (100%)",
-      "citations_resolving": "382/382",
+      "citations_resolving": "390/390",
       "claims_by_grade": {
         "HIGH": {
           "claims": 33,
@@ -36,7 +36,7 @@
       },
       "mean_reads": 3.9,
       "mean_sources": 3.9,
-      "slowest_seconds": 0.246
+      "slowest_seconds": 0.369
     },
     "without_independence": {
       "cases_graded_higher": 3,
@@ -63,12 +63,12 @@
         "chain_ok": true,
         "grade": "HIGH",
         "score": 0.9,
-        "citations": 14,
-        "citations_valid": 14,
+        "citations": 15,
+        "citations_valid": 15,
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.246,
+        "seconds": 0.369,
         "cause": "CHG-900 changed db.max_connections on depot_worker from 60 to 12. As a result, depot_worker ran out of database connections. Demand of about 59.4 (99% of the old limit of 60 was in use before the chan"
       },
       {
@@ -86,12 +86,12 @@
         "chain_ok": true,
         "grade": "HIGH",
         "score": 0.9,
-        "citations": 10,
-        "citations_valid": 10,
+        "citations": 12,
+        "citations_valid": 12,
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.058,
+        "seconds": 0.077,
         "cause": "CHG-900 changed db.max_connections on parcel_exporter from 60 to 12. As a result, parcel_exporter ran out of database connections. Demand of about 59.4 (99% of the old limit of 60 was in use before th"
       },
       {
@@ -109,12 +109,12 @@
         "chain_ok": true,
         "grade": "HIGH",
         "score": 0.9,
-        "citations": 10,
-        "citations_valid": 10,
+        "citations": 12,
+        "citations_valid": 12,
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.064,
+        "seconds": 0.081,
         "cause": "CHG-900 changed db.max_connections on manifest_sync from 100 to 20. As a result, manifest_sync ran out of database connections. Demand of about 99 (99% of the old limit of 100 was in use before the ch"
       },
       {
@@ -131,13 +131,13 @@
         "cause_ok": true,
         "chain_ok": null,
         "grade": "LOW",
-        "score": 0.33,
-        "citations": 2,
-        "citations_valid": 2,
+        "score": 0.4,
+        "citations": 3,
+        "citations_valid": 3,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.019,
         "cause": "depot_worker ran out of database connections, but what set this off is not established."
       },
       {
@@ -154,13 +154,13 @@
         "cause_ok": true,
         "chain_ok": null,
         "grade": "LOW",
-        "score": 0.33,
-        "citations": 2,
-        "citations_valid": 2,
+        "score": 0.4,
+        "citations": 3,
+        "citations_valid": 3,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.013,
         "cause": "parcel_exporter ran out of database connections, but what set this off is not established."
       },
       {
@@ -177,9 +177,9 @@
         "cause_ok": true,
         "chain_ok": null,
         "grade": "LOW",
-        "score": 0.33,
-        "citations": 2,
-        "citations_valid": 2,
+        "score": 0.4,
+        "citations": 3,
+        "citations_valid": 3,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
@@ -206,7 +206,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.015,
         "cause": "depot_worker ran out of memory, but what set this off is not established."
       },
       {
@@ -229,7 +229,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.013,
         "cause": "parcel_exporter ran out of memory, but what set this off is not established."
       },
       {
@@ -252,7 +252,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.01,
+        "seconds": 0.015,
         "cause": "manifest_sync ran out of memory, but what set this off is not established."
       },
       {
@@ -275,7 +275,7 @@
         "incidents_ok": true,
         "reads": 6,
         "sources": 6,
-        "seconds": 0.078,
+        "seconds": 0.092,
         "cause": "CHG-31 changed resources.limits.memory on depot_worker from 4Gi to 2Gi. As a result, depot_worker ran out of memory. Demand of about 3.1 GB (peak memory_working_set_bytes before the change) fits the o"
       },
       {
@@ -298,7 +298,7 @@
         "incidents_ok": true,
         "reads": 6,
         "sources": 6,
-        "seconds": 0.081,
+        "seconds": 0.182,
         "cause": "CHG-31 changed resources.limits.memory on parcel_exporter from 4Gi to 2Gi. As a result, parcel_exporter ran out of memory. Demand of about 3.1 GB (peak memory_working_set_bytes before the change) fits"
       },
       {
@@ -321,7 +321,7 @@
         "incidents_ok": true,
         "reads": 6,
         "sources": 6,
-        "seconds": 0.08,
+        "seconds": 0.15,
         "cause": "CHG-31 changed resources.limits.memory on manifest_sync from 4Gi to 2Gi. As a result, manifest_sync ran out of memory. Demand of about 3.1 GB (peak memory_working_set_bytes before the change) fits the"
       },
       {
@@ -344,7 +344,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.103,
+        "seconds": 0.127,
         "cause": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, depot_worker lost a permission it needs. depot_worker worked before the chang"
       },
       {
@@ -367,7 +367,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.135,
+        "seconds": 0.088,
         "cause": "CHG-52 changed iam.dispatch_mart on parcel_exporter from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, parcel_exporter lost a permission it needs. parcel_exporter worked before "
       },
       {
@@ -390,7 +390,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.109,
+        "seconds": 0.067,
         "cause": "CHG-52 changed iam.dispatch_mart on manifest_sync from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, manifest_sync lost a permission it needs. manifest_sync worked before the ch"
       },
       {
@@ -413,7 +413,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.013,
+        "seconds": 0.02,
         "cause": "depot_worker used a credential that no longer works: authentication failed: client certificate expired at 2027-03-04T13:08:00Z. The evidence states that the credential itself expired or was rejected."
       },
       {
@@ -436,7 +436,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.014,
+        "seconds": 0.017,
         "cause": "parcel_exporter used a credential that no longer works: authentication failed: client certificate expired at 2027-03-04T15:10:00Z. The evidence states that the credential itself expired or was rejecte"
       },
       {
@@ -459,7 +459,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.014,
+        "seconds": 0.016,
         "cause": "manifest_sync used a credential that no longer works: authentication failed: client certificate expired at 2027-03-04T14:30:00Z. The evidence states that the credential itself expired or was rejected."
       },
       {
@@ -482,7 +482,7 @@
         "incidents_ok": true,
         "reads": 6,
         "sources": 6,
-        "seconds": 0.059,
+        "seconds": 0.084,
         "cause": "CHG-61 on depot_worker: Producer release renamed weight_kg to weight_grams. As a result, invoice_ingest received data without a column it expects. invoice_ingest worked before the change. The failure "
       },
       {
@@ -505,7 +505,7 @@
         "incidents_ok": true,
         "reads": 6,
         "sources": 6,
-        "seconds": 0.066,
+        "seconds": 0.08,
         "cause": "CHG-61 on parcel_exporter: Producer release renamed weight_kg to weight_grams. As a result, route_enricher received data without a column it expects. route_enricher worked before the change. The failu"
       },
       {
@@ -551,7 +551,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.019,
+        "seconds": 0.022,
         "cause": "invoice_ingest received data without a column it expects: received schema: missing declared_value. The expected and received schemas differ directly."
       },
       {
@@ -574,7 +574,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.016,
+        "seconds": 0.021,
         "cause": "route_enricher received data without a column it expects: received schema: missing declared_value. The expected and received schemas differ directly."
       },
       {
@@ -597,7 +597,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.022,
+        "seconds": 0.02,
         "cause": "invoice_loader received data without a column it expects: received schema: missing declared_value. The expected and received schemas differ directly."
       },
       {
@@ -620,7 +620,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.058,
+        "seconds": 0.075,
         "cause": "9f3ab21 on depot_worker: Use CAST instead of SAFE_CAST for stop_count. As a result, depot_worker failed to convert a value in a SQL transformation. depot_worker worked before the change. The failure n"
       },
       {
@@ -643,7 +643,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.057,
+        "seconds": 0.093,
         "cause": "9f3ab21 on parcel_exporter: Use CAST instead of SAFE_CAST for stop_count. As a result, parcel_exporter failed to convert a value in a SQL transformation. parcel_exporter worked before the change. The "
       },
       {
@@ -666,7 +666,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.067,
+        "seconds": 0.097,
         "cause": "9f3ab21 on manifest_sync: Use CAST instead of SAFE_CAST for stop_count. As a result, manifest_sync failed to convert a value in a SQL transformation. manifest_sync worked before the change. The failur"
       },
       {
@@ -689,7 +689,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.028,
+        "seconds": 0.041,
         "cause": "CHG-77 changed client.concurrency on depot_worker from 4 to 32. As a result, depot_worker was rate limited by a service it calls. depot_worker worked before the change and failed after it."
       },
       {
@@ -712,7 +712,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.028,
+        "seconds": 0.033,
         "cause": "CHG-77 changed client.concurrency on parcel_exporter from 4 to 32. As a result, parcel_exporter was rate limited by a service it calls. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -735,7 +735,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.03,
+        "seconds": 0.035,
         "cause": "CHG-77 changed client.concurrency on manifest_sync from 4 to 32. As a result, manifest_sync was rate limited by a service it calls. manifest_sync worked before the change and failed after it."
       },
       {
@@ -758,7 +758,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.019,
         "cause": "depot_worker failed because a service it calls was down: vendor API returned 503 service unavailable after 5 attempts. weather-vendor-api feeds depot_worker and was already recorded as DOWN when the f"
       },
       {
@@ -781,7 +781,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.02,
         "cause": "parcel_exporter failed because a service it calls was down: vendor API returned 503 service unavailable after 5 attempts. weather-vendor-api feeds parcel_exporter and was already recorded as DOWN when"
       },
       {
@@ -804,7 +804,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.019,
+        "seconds": 0.018,
         "cause": "manifest_sync failed because a service it calls was down: vendor API returned 503 service unavailable after 5 attempts. weather-vendor-api feeds manifest_sync and was already recorded as DOWN when the"
       },
       {
@@ -827,7 +827,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.019,
         "cause": "depot_worker depended on a degraded cloud service: BigQuery job failed: backendError 503, please retry. The provider's own errors or status notice show the service was degraded."
       },
       {
@@ -850,7 +850,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.024,
         "cause": "parcel_exporter depended on a degraded cloud service: BigQuery job failed: backendError 503, please retry. The provider's own errors or status notice show the service was degraded."
       },
       {
@@ -873,7 +873,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.016,
+        "seconds": 0.021,
         "cause": "manifest_sync depended on a degraded cloud service: BigQuery job failed: backendError 503, please retry. The provider's own errors or status notice show the service was degraded."
       },
       {
@@ -896,7 +896,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.083,
+        "seconds": 0.094,
         "cause": "CHG-88 changed scratch.disk_gb on depot_worker from 200 to 20. As a result, depot_worker ran out of storage. Demand of about 62 GB (peak disk_used_gb before the change) fits the old limit of 200 GB (3"
       },
       {
@@ -919,7 +919,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.085,
+        "seconds": 0.098,
         "cause": "CHG-88 changed scratch.disk_gb on parcel_exporter from 200 to 20. As a result, parcel_exporter ran out of storage. Demand of about 62 GB (peak disk_used_gb before the change) fits the old limit of 200"
       },
       {
@@ -942,7 +942,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.084,
+        "seconds": 0.116,
         "cause": "CHG-88 changed scratch.disk_gb on manifest_sync from 200 to 20. As a result, manifest_sync ran out of storage. Demand of about 62 GB (peak disk_used_gb before the change) fits the old limit of 200 GB "
       },
       {
@@ -965,7 +965,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.036,
+        "seconds": 0.048,
         "cause": "depot_worker received source data with missing or invalid values: check=not_null(postcode), component=depot_worker, timestamp=2027-03-04T13:09:00Z, status=FAILED, observed=0.41, expected=0.01. The sou"
       },
       {
@@ -988,7 +988,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.038,
+        "seconds": 0.044,
         "cause": "parcel_exporter received source data with missing or invalid values: check=not_null(postcode), component=parcel_exporter, timestamp=2027-03-04T15:11:00Z, status=FAILED, observed=0.41, expected=0.01. T"
       },
       {
@@ -1011,7 +1011,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.041,
+        "seconds": 0.042,
         "cause": "manifest_sync received source data with missing or invalid values: check=not_null(postcode), component=manifest_sync, timestamp=2027-03-04T14:31:00Z, status=FAILED, observed=0.41, expected=0.01. The s"
       },
       {
@@ -1034,7 +1034,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.017,
+        "seconds": 0.023,
         "cause": "rel-4.2.0 on depot_worker: Refactor compute_eta_window. As a result, depot_worker crashed on an unhandled code error. depot_worker worked before the change. The failure names compute_eta_window, which"
       },
       {
@@ -1057,7 +1057,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.032,
         "cause": "rel-4.2.0 on parcel_exporter: Refactor compute_eta_window. As a result, parcel_exporter crashed on an unhandled code error. parcel_exporter worked before the change. The failure names compute_eta_wind"
       },
       {
@@ -1080,7 +1080,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.018,
+        "seconds": 0.045,
         "cause": "rel-4.2.0 on manifest_sync: Refactor compute_eta_window. As a result, manifest_sync crashed on an unhandled code error. manifest_sync worked before the change. The failure names compute_eta_window, wh"
       },
       {
@@ -1103,7 +1103,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.033,
         "cause": ""
       },
       {
@@ -1126,7 +1126,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.03,
         "cause": ""
       },
       {
@@ -1149,35 +1149,12 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.014,
+        "seconds": 0.018,
         "cause": ""
       },
       {
         "scenario": "alert_without_problem",
         "seed": 1,
-        "expected": "FALSE_ALARM",
-        "verdict": "FALSE_ALARM",
-        "verdict_ok": true,
-        "domain_expected": null,
-        "domain": null,
-        "domain_ok": null,
-        "should_abstain": true,
-        "claimed": false,
-        "cause_ok": true,
-        "chain_ok": null,
-        "grade": "NONE",
-        "score": 0.0,
-        "citations": 0,
-        "citations_valid": 0,
-        "incidents_ok": true,
-        "reads": 3,
-        "sources": 3,
-        "seconds": 0.007,
-        "cause": ""
-      },
-      {
-        "scenario": "alert_without_problem",
-        "seed": 2,
         "expected": "FALSE_ALARM",
         "verdict": "FALSE_ALARM",
         "verdict_ok": true,
@@ -1200,6 +1177,29 @@
       },
       {
         "scenario": "alert_without_problem",
+        "seed": 2,
+        "expected": "FALSE_ALARM",
+        "verdict": "FALSE_ALARM",
+        "verdict_ok": true,
+        "domain_expected": null,
+        "domain": null,
+        "domain_ok": null,
+        "should_abstain": true,
+        "claimed": false,
+        "cause_ok": true,
+        "chain_ok": null,
+        "grade": "NONE",
+        "score": 0.0,
+        "citations": 0,
+        "citations_valid": 0,
+        "incidents_ok": true,
+        "reads": 3,
+        "sources": 3,
+        "seconds": 0.007,
+        "cause": ""
+      },
+      {
+        "scenario": "alert_without_problem",
         "seed": 3,
         "expected": "FALSE_ALARM",
         "verdict": "FALSE_ALARM",
@@ -1218,7 +1218,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.006,
         "cause": ""
       },
       {
@@ -1241,7 +1241,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.004,
+        "seconds": 0.005,
         "cause": ""
       },
       {
@@ -1310,7 +1310,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.006,
+        "seconds": 0.009,
         "cause": "depot_worker is failing. The cause is not established: refresh failed unexpectedly"
       },
       {
@@ -1333,7 +1333,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.007,
+        "seconds": 0.01,
         "cause": "parcel_exporter is failing. The cause is not established: refresh failed unexpectedly"
       },
       {
@@ -1356,7 +1356,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.012,
         "cause": "manifest_sync is failing. The cause is not established: refresh failed unexpectedly"
       },
       {
@@ -1379,7 +1379,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.011,
+        "seconds": 0.024,
         "cause": "depot_worker is failing. The cause is not established: step 4 failed"
       },
       {
@@ -1402,7 +1402,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.011,
+        "seconds": 0.019,
         "cause": "parcel_exporter is failing. The cause is not established: step 4 failed"
       },
       {
@@ -1425,7 +1425,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.012,
+        "seconds": 0.017,
         "cause": "manifest_sync is failing. The cause is not established: step 4 failed"
       },
       {
@@ -1448,7 +1448,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.011,
+        "seconds": 0.013,
         "cause": "depot_worker crashed on an unhandled code error. Several changes explain this equally well: CHG-2 on depot_worker: Deploy hotfix 5.1.1; CHG-1 on depot_worker: Deploy release 5.1."
       },
       {
@@ -1471,7 +1471,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.017,
         "cause": "parcel_exporter crashed on an unhandled code error. Several changes explain this equally well: CHG-2 on parcel_exporter: Deploy hotfix 5.1.1; CHG-1 on parcel_exporter: Deploy release 5.1."
       },
       {
@@ -1494,7 +1494,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.011,
+        "seconds": 0.022,
         "cause": "manifest_sync crashed on an unhandled code error. Several changes explain this equally well: CHG-2 on manifest_sync: Deploy hotfix 5.1.1; CHG-1 on manifest_sync: Deploy release 5.1."
       },
       {
@@ -1517,7 +1517,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.074,
+        "seconds": 0.095,
         "cause": "CHG-11 on depot_worker: Revoked role on yard_mart. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names yard_mart, which this change altered."
       },
       {
@@ -1540,7 +1540,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.087,
+        "seconds": 0.1,
         "cause": "CHG-11 on parcel_exporter: Revoked role on yard_mart. As a result, parcel_exporter lost a permission it needs. parcel_exporter worked before the change. The failure names yard_mart, which this change "
       },
       {
@@ -1563,7 +1563,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.086,
+        "seconds": 0.092,
         "cause": "CHG-11 on manifest_sync: Revoked role on yard_mart. As a result, manifest_sync lost a permission it needs. manifest_sync worked before the change. The failure names yard_mart, which this change altere"
       },
       {
@@ -1586,7 +1586,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.053,
+        "seconds": 0.077,
         "cause": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, depot_worker lost a permission it needs. depot_worker worked before the chang"
       },
       {
@@ -1609,7 +1609,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.063,
+        "seconds": 0.075,
         "cause": "CHG-52 changed iam.dispatch_mart on parcel_exporter from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, parcel_exporter lost a permission it needs. parcel_exporter worked before "
       },
       {
@@ -1632,7 +1632,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.117,
+        "seconds": 0.065,
         "cause": "CHG-52 changed iam.dispatch_mart on manifest_sync from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, manifest_sync lost a permission it needs. manifest_sync worked before the ch"
       },
       {
@@ -1655,7 +1655,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.009,
+        "seconds": 0.006,
         "cause": "depot_worker is failing. The cause is not established: run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED"
       },
       {
@@ -1678,7 +1678,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.009,
+        "seconds": 0.006,
         "cause": "parcel_exporter is failing. The cause is not established: run_id=R1, job=parcel_exporter, started_at=2027-03-04T14:58:00Z, ended_at=2027-03-04T15:01:00Z, status=FAILED"
       },
       {
@@ -1701,7 +1701,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.006,
+        "seconds": 0.007,
         "cause": "manifest_sync is failing. The cause is not established: run_id=R1, job=manifest_sync, started_at=2027-03-04T14:18:00Z, ended_at=2027-03-04T14:21:00Z, status=FAILED"
       },
       {
@@ -1724,7 +1724,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.051,
+        "seconds": 0.092,
         "cause": "depot_worker could not reach a service over the network, but what set this off is not established."
       },
       {
@@ -1747,7 +1747,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.048,
+        "seconds": 0.081,
         "cause": "parcel_exporter could not reach a service over the network, but what set this off is not established."
       },
       {
@@ -1770,7 +1770,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.058,
+        "seconds": 0.09,
         "cause": "manifest_sync could not reach a service over the network, but what set this off is not established."
       },
       {
@@ -1793,7 +1793,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.176,
+        "seconds": 0.217,
         "cause": "rel-8 on depot_worker: Rewrite merge_stop_times. As a result, depot_worker crashed on an unhandled code error. depot_worker worked before the change. The failure names merge_stop_times, which this cha"
       },
       {
@@ -1816,7 +1816,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.155,
+        "seconds": 0.213,
         "cause": "rel-8 on parcel_exporter: Rewrite merge_stop_times. As a result, parcel_exporter crashed on an unhandled code error. parcel_exporter worked before the change. The failure names merge_stop_times, which"
       },
       {
@@ -1839,7 +1839,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.169,
+        "seconds": 0.308,
         "cause": "rel-8 on manifest_sync: Rewrite merge_stop_times. As a result, manifest_sync crashed on an unhandled code error. manifest_sync worked before the change. The failure names merge_stop_times, which this "
       }
     ]
@@ -1881,7 +1881,7 @@
       },
       "mean_reads": 3.6,
       "mean_sources": 3.6,
-      "slowest_seconds": 0.162
+      "slowest_seconds": 0.881
     },
     "without_independence": {
       "cases_graded_higher": 0,
@@ -1911,7 +1911,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.162,
+        "seconds": 0.484,
         "cause": "D-5 on depot_worker: REVOKE SELECT ON raw_events. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names raw_events, which this change altered."
       },
       {
@@ -1934,7 +1934,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.145,
+        "seconds": 0.881,
         "cause": "D-5 on parcel_exporter: REVOKE SELECT ON raw_events. As a result, parcel_exporter lost a permission it needs. parcel_exporter worked before the change. The failure names raw_events, which this change "
       },
       {
@@ -1957,7 +1957,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.148,
+        "seconds": 0.432,
         "cause": "D-5 on manifest_sync: REVOKE SELECT ON raw_events. As a result, manifest_sync lost a permission it needs. manifest_sync worked before the change. The failure names raw_events, which this change altere"
       },
       {
@@ -1980,7 +1980,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.021,
+        "seconds": 0.041,
         "cause": "tf-331 changed spark.executor.memory on depot_worker from 10g to 5g. As a result, depot_worker ran out of memory. Demand of about 5.6 GB (5.6 GB in use when it failed) fits the old limit of 10 GB (56%"
       },
       {
@@ -2003,7 +2003,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.023,
+        "seconds": 0.041,
         "cause": "tf-331 changed spark.executor.memory on parcel_exporter from 10g to 5g. As a result, parcel_exporter ran out of memory. Demand of about 5.6 GB (5.6 GB in use when it failed) fits the old limit of 10 G"
       },
       {
@@ -2026,7 +2026,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.018,
+        "seconds": 0.04,
         "cause": "tf-331 changed spark.executor.memory on manifest_sync from 10g to 5g. As a result, manifest_sync ran out of memory. Demand of about 5.6 GB (5.6 GB in use when it failed) fits the old limit of 10 GB (5"
       },
       {
@@ -2049,7 +2049,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.04,
         "cause": "c0ffee1: depot_worker: drop dedup step on order_id to speed up the model. As a result, depot_worker loaded duplicate records. The failure names order_id, which this change altered. No earlier success "
       },
       {
@@ -2072,7 +2072,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.021,
+        "seconds": 0.033,
         "cause": "c0ffee1: parcel_exporter: drop dedup step on order_id to speed up the model. As a result, parcel_exporter loaded duplicate records. The failure names order_id, which this change altered. No earlier su"
       },
       {
@@ -2095,7 +2095,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.026,
         "cause": "c0ffee1: manifest_sync: drop dedup step on order_id to speed up the model. As a result, manifest_sync loaded duplicate records. The failure names order_id, which this change altered. No earlier succes"
       },
       {
@@ -2118,7 +2118,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.052,
+        "seconds": 0.082,
         "cause": "PR-882 on depot_worker: Drop unused column carrier_scac from dim_carrier. As a result, invoice_ingest ran a SQL statement the engine rejected. invoice_ingest worked before the change. The failure name"
       },
       {
@@ -2141,7 +2141,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.048,
+        "seconds": 0.115,
         "cause": "PR-882 on parcel_exporter: Drop unused column carrier_scac from dim_carrier. As a result, route_enricher ran a SQL statement the engine rejected. route_enricher worked before the change. The failure n"
       },
       {
@@ -2164,7 +2164,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.064,
+        "seconds": 0.108,
         "cause": "PR-882 on manifest_sync: Drop unused column carrier_scac from dim_carrier. As a result, invoice_loader ran a SQL statement the engine rejected. invoice_loader worked before the change. The failure nam"
       },
       {
@@ -2187,7 +2187,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.029,
         "cause": "CHG-5 changed max_workers on depot_worker from 20 to 2. As a result, depot_worker fell behind its input. Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) b"
       },
       {
@@ -2210,7 +2210,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.027,
         "cause": "CHG-5 changed max_workers on parcel_exporter from 20 to 2. As a result, parcel_exporter fell behind its input. Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% u"
       },
       {
@@ -2233,7 +2233,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.025,
+        "seconds": 0.031,
         "cause": "CHG-5 changed max_workers on manifest_sync from 20 to 2. As a result, manifest_sync fell behind its input. Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used)"
       },
       {
@@ -2256,7 +2256,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.019,
+        "seconds": 0.044,
         "cause": "sec-19 on depot_worker: Rotated partner API key; new version 7 in vault. As a result, depot_worker used a credential that no longer works. depot_worker worked before the change and failed after it."
       },
       {
@@ -2279,7 +2279,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.023,
+        "seconds": 0.036,
         "cause": "sec-19 on parcel_exporter: Rotated partner API key; new version 7 in vault. As a result, parcel_exporter used a credential that no longer works. parcel_exporter worked before the change and failed aft"
       },
       {
@@ -2302,7 +2302,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.018,
+        "seconds": 0.025,
         "cause": "sec-19 on manifest_sync: Rotated partner API key; new version 7 in vault. As a result, manifest_sync used a credential that no longer works. manifest_sync worked before the change and failed after it."
       },
       {
@@ -2325,7 +2325,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.04,
+        "seconds": 0.063,
         "cause": "cfg-8 changed statement_timeout on depot_worker from 300s to 30s. As a result, depot_worker gave up before normal work could finish. Normal work takes up to 110 s. That fits the old timeout of 300 s b"
       },
       {
@@ -2348,7 +2348,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.044,
+        "seconds": 0.082,
         "cause": "cfg-8 changed statement_timeout on parcel_exporter from 300s to 30s. As a result, parcel_exporter gave up before normal work could finish. Normal work takes up to 110 s. That fits the old timeout of 3"
       },
       {
@@ -2371,7 +2371,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.038,
+        "seconds": 0.044,
         "cause": "cfg-8 changed statement_timeout on manifest_sync from 300s to 30s. As a result, manifest_sync gave up before normal work could finish. Normal work takes up to 110 s. That fits the old timeout of 300 s"
       },
       {
@@ -2394,7 +2394,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.027,
+        "seconds": 0.037,
         "cause": "invoice_ingest received source data with missing or invalid values: Expectation failed: values in column fx_rate must be between 0.001 and 1000; 312 rows out of range. The source data itself failed it"
       },
       {
@@ -2417,7 +2417,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.033,
+        "seconds": 0.064,
         "cause": "route_enricher received source data with missing or invalid values: Expectation failed: values in column fx_rate must be between 0.001 and 1000; 312 rows out of range. The source data itself failed it"
       },
       {
@@ -2440,7 +2440,7 @@
         "incidents_ok": true,
         "reads": 5,
         "sources": 5,
-        "seconds": 0.031,
+        "seconds": 0.041,
         "cause": "invoice_loader received source data with missing or invalid values: Expectation failed: values in column fx_rate must be between 0.001 and 1000; 312 rows out of range. The source data itself failed it"
       },
       {
@@ -2463,7 +2463,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.027,
+        "seconds": 0.051,
         "cause": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1. As a result, depot_worker ran with an incompatible library or framework version. depot_worker worked before the change. The fail"
       },
       {
@@ -2486,7 +2486,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.043,
         "cause": "img-20270304 on parcel_exporter: Rebuild image; markupsafe 2.0.1 -> 2.1.1. As a result, parcel_exporter ran with an incompatible library or framework version. parcel_exporter worked before the change."
       },
       {
@@ -2509,7 +2509,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.05,
         "cause": "img-20270304 on manifest_sync: Rebuild image; markupsafe 2.0.1 -> 2.1.1. As a result, manifest_sync ran with an incompatible library or framework version. manifest_sync worked before the change. The f"
       },
       {
@@ -2532,7 +2532,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.013,
+        "seconds": 0.017,
         "cause": "depot_worker exceeded a cloud quota because jobs_in_flight grew from 41 to 100 with no change recorded."
       },
       {
@@ -2555,7 +2555,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.036,
         "cause": "parcel_exporter exceeded a cloud quota because jobs_in_flight grew from 41 to 100 with no change recorded."
       },
       {
@@ -2578,7 +2578,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.02,
         "cause": "manifest_sync exceeded a cloud quota because jobs_in_flight grew from 41 to 100 with no change recorded."
       },
       {
@@ -2601,7 +2601,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.037,
         "cause": "FW-4 on depot_worker: Tightened egress firewall allow-list. As a result, depot_worker could not reach a service over the network. depot_worker worked before the change and failed after it."
       },
       {
@@ -2624,7 +2624,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.016,
+        "seconds": 0.042,
         "cause": "FW-4 on parcel_exporter: Tightened egress firewall allow-list. As a result, parcel_exporter could not reach a service over the network. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -2647,7 +2647,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.032,
         "cause": "FW-4 on manifest_sync: Tightened egress firewall allow-list. As a result, manifest_sync could not reach a service over the network. manifest_sync worked before the change and failed after it."
       },
       {
@@ -2670,7 +2670,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.008,
+        "seconds": 0.015,
         "cause": ""
       },
       {
@@ -2693,7 +2693,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.008,
+        "seconds": 0.012,
         "cause": ""
       },
       {
@@ -2716,7 +2716,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.009,
+        "seconds": 0.012,
         "cause": ""
       },
       {
@@ -2762,7 +2762,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.007,
+        "seconds": 0.012,
         "cause": ""
       },
       {
@@ -2785,7 +2785,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.007,
+        "seconds": 0.016,
         "cause": ""
       },
       {
@@ -2808,7 +2808,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.016,
         "cause": "depot_worker crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -2831,7 +2831,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.021,
         "cause": "parcel_exporter crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -2854,7 +2854,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.007,
+        "seconds": 0.015,
         "cause": "manifest_sync crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -2877,7 +2877,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.007,
+        "seconds": 0.006,
         "cause": "depot_worker is failing. The cause is not established: depot_worker: servo torque interlock engaged on lane 4"
       },
       {
@@ -2900,7 +2900,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.005,
+        "seconds": 0.021,
         "cause": "parcel_exporter is failing. The cause is not established: parcel_exporter: servo torque interlock engaged on lane 4"
       },
       {
@@ -2923,7 +2923,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.005,
+        "seconds": 0.019,
         "cause": "manifest_sync is failing. The cause is not established: manifest_sync: servo torque interlock engaged on lane 4"
       },
       {
@@ -2946,7 +2946,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.034,
         "cause": "CHG-21 changed landing.bucket on depot_worker from landing-eu-1 to landing-eu-2. As a result, depot_worker was given a configuration value it could not use. depot_worker worked before the change. The "
       },
       {
@@ -2969,7 +2969,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.024,
+        "seconds": 0.033,
         "cause": "CHG-21 changed landing.bucket on parcel_exporter from landing-eu-1 to landing-eu-2. As a result, parcel_exporter was given a configuration value it could not use. parcel_exporter worked before the cha"
       },
       {
@@ -2992,7 +2992,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.02,
+        "seconds": 0.04,
         "cause": "CHG-21 changed landing.bucket on manifest_sync from landing-eu-1 to landing-eu-2. As a result, manifest_sync was given a configuration value it could not use. manifest_sync worked before the change. T"
       }
     ]
@@ -3013,7 +3013,7 @@
       "domain_accuracy": "36/39 (92%)",
       "causal_chain_correct": "39/39 (100%)",
       "incident_count_correct": "60/60 (100%)",
-      "citations_resolving": "177/177",
+      "citations_resolving": "180/180",
       "claims_by_grade": {
         "HIGH": {
           "claims": 3,
@@ -3034,14 +3034,16 @@
       },
       "mean_reads": 3.4,
       "mean_sources": 3.4,
-      "slowest_seconds": 0.035
+      "slowest_seconds": 0.15
     },
     "without_independence": {
-      "cases_graded_higher": 0,
+      "cases_graded_higher": 3,
       "of": 60,
-      "single_witness_cases_graded_higher": {},
+      "single_witness_cases_graded_higher": {
+        "rate_limit_after_concurrency": 3
+      },
       "high_with": 3,
-      "high_without": 3
+      "high_without": 6
     },
     "rows": [
       {
@@ -3064,7 +3066,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.022,
+        "seconds": 0.039,
         "cause": "CHG-71 changed consumer.replicas on depot_worker from 12 to 3. As a result, depot_worker fell behind its input. Demand of about 12 (peak consumers_active before the change) fits the old limit of 12 (1"
       },
       {
@@ -3087,7 +3089,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.023,
+        "seconds": 0.049,
         "cause": "CHG-71 changed consumer.replicas on parcel_exporter from 12 to 3. As a result, parcel_exporter fell behind its input. Demand of about 12 (peak consumers_active before the change) fits the old limit of"
       },
       {
@@ -3110,7 +3112,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.025,
+        "seconds": 0.036,
         "cause": "CHG-71 changed consumer.replicas on manifest_sync from 12 to 3. As a result, manifest_sync fell behind its input. Demand of about 12 (peak consumers_active before the change) fits the old limit of 12 "
       },
       {
@@ -3133,7 +3135,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.051,
         "cause": "OPS-3 changed jvm.max_heap_mb on depot_worker from 8192 to 1024. As a result, depot_worker ran out of memory. jvm.max_heap_mb fell from 8192 to 1024, but nothing retrieved shows how much was needed. d"
       },
       {
@@ -3156,7 +3158,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.049,
         "cause": "OPS-3 changed jvm.max_heap_mb on parcel_exporter from 8192 to 1024. As a result, parcel_exporter ran out of memory. jvm.max_heap_mb fell from 8192 to 1024, but nothing retrieved shows how much was nee"
       },
       {
@@ -3179,7 +3181,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.017,
+        "seconds": 0.036,
         "cause": "OPS-3 changed jvm.max_heap_mb on manifest_sync from 8192 to 1024. As a result, manifest_sync ran out of memory. jvm.max_heap_mb fell from 8192 to 1024, but nothing retrieved shows how much was needed."
       },
       {
@@ -3202,7 +3204,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.032,
         "cause": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING. As a result, invoice_ingest failed to convert a value in a SQL transformation. invoice_ingest worked before the change. The fail"
       },
       {
@@ -3225,7 +3227,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.039,
         "cause": "MR-55 changed event_time.type on parcel_exporter from TIMESTAMP to STRING. As a result, route_enricher failed to convert a value in a SQL transformation. route_enricher worked before the change. The f"
       },
       {
@@ -3248,7 +3250,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.02,
+        "seconds": 0.024,
         "cause": "MR-55 changed event_time.type on manifest_sync from TIMESTAMP to STRING. As a result, invoice_loader failed to convert a value in a SQL transformation. invoice_loader worked before the change. The fai"
       },
       {
@@ -3271,7 +3273,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.053,
         "cause": "DEP-14 changed model.sql on depot_worker from JOIN tariffs t ON s.zone = t.zone AND s.day = t.day to JOIN tariffs t ON s.zone = t.zone. As a result, depot_worker loaded duplicate records. depot_worker"
       },
       {
@@ -3294,7 +3296,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.016,
+        "seconds": 0.018,
         "cause": "DEP-14 changed model.sql on parcel_exporter from JOIN tariffs t ON s.zone = t.zone AND s.day = t.day to JOIN tariffs t ON s.zone = t.zone. As a result, parcel_exporter loaded duplicate records. parcel"
       },
       {
@@ -3317,7 +3319,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.019,
         "cause": "DEP-14 changed model.sql on manifest_sync from JOIN tariffs t ON s.zone = t.zone AND s.day = t.day to JOIN tariffs t ON s.zone = t.zone. As a result, manifest_sync loaded duplicate records. manifest_s"
       },
       {
@@ -3340,7 +3342,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.021,
         "cause": "depot_worker used a credential that no longer works: depot_worker: SSL: CERTIFICATE_VERIFY_FAILED certificate has expired (not after 2027-03-04T13:07:00Z). The evidence states that the credential itse"
       },
       {
@@ -3363,7 +3365,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.01,
+        "seconds": 0.014,
         "cause": "parcel_exporter used a credential that no longer works: parcel_exporter: SSL: CERTIFICATE_VERIFY_FAILED certificate has expired (not after 2027-03-04T15:09:00Z). The evidence states that the credentia"
       },
       {
@@ -3386,7 +3388,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.007,
+        "seconds": 0.02,
         "cause": "manifest_sync used a credential that no longer works: manifest_sync: SSL: CERTIFICATE_VERIFY_FAILED certificate has expired (not after 2027-03-04T14:29:00Z). The evidence states that the credential it"
       },
       {
@@ -3409,7 +3411,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.033,
         "cause": "depot_worker called an API in a way it no longer accepts: depot_worker: HTTP 410 Gone: API version v1 was retired, use v2. The API stated that the version or endpoint was retired."
       },
       {
@@ -3432,7 +3434,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.025,
         "cause": "parcel_exporter called an API in a way it no longer accepts: parcel_exporter: HTTP 410 Gone: API version v1 was retired, use v2. The API stated that the version or endpoint was retired."
       },
       {
@@ -3455,7 +3457,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.012,
+        "seconds": 0.016,
         "cause": "manifest_sync called an API in a way it no longer accepts: manifest_sync: HTTP 410 Gone: API version v1 was retired, use v2. The API stated that the version or endpoint was retired."
       },
       {
@@ -3478,7 +3480,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.033,
+        "seconds": 0.15,
         "cause": "REL-9.2 changed version on depot_worker from 9.1 to 9.2. As a result, depot_worker crashed on an unhandled code error. depot_worker worked before the change and failed after it."
       },
       {
@@ -3501,7 +3503,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.034,
+        "seconds": 0.088,
         "cause": "REL-9.2 changed version on parcel_exporter from 9.1 to 9.2. As a result, parcel_exporter crashed on an unhandled code error. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -3524,7 +3526,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.035,
+        "seconds": 0.068,
         "cause": "REL-9.2 changed version on manifest_sync from 9.1 to 9.2. As a result, manifest_sync crashed on an unhandled code error. manifest_sync worked before the change and failed after it."
       },
       {
@@ -3547,7 +3549,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.01,
+        "seconds": 0.023,
         "cause": "depot_worker ran out of storage, but what set this off is not established."
       },
       {
@@ -3570,7 +3572,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.011,
+        "seconds": 0.02,
         "cause": "parcel_exporter ran out of storage, but what set this off is not established."
       },
       {
@@ -3593,7 +3595,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.01,
+        "seconds": 0.026,
         "cause": "manifest_sync ran out of storage, but what set this off is not established."
       },
       {
@@ -3616,7 +3618,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.019,
+        "seconds": 0.039,
         "cause": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none. As a result, depot_worker lost a permission it needs. depot_worker worked before the change and failed after it."
       },
       {
@@ -3639,7 +3641,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.029,
         "cause": "IAM-77 changed iam.role on parcel_exporter from storage.objectViewer to none. As a result, parcel_exporter lost a permission it needs. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -3662,7 +3664,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.029,
         "cause": "IAM-77 changed iam.role on manifest_sync from storage.objectViewer to none. As a result, manifest_sync lost a permission it needs. manifest_sync worked before the change and failed after it."
       },
       {
@@ -3685,7 +3687,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.029,
+        "seconds": 0.059,
         "cause": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5. As a result, depot_worker ran out of database connections. db.connection_limit fell from 40 to 5, but nothing retrieved shows how much w"
       },
       {
@@ -3708,7 +3710,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.031,
+        "seconds": 0.059,
         "cause": "CHG-1 changed db.connection_limit on parcel_exporter from 40 to 5. As a result, parcel_exporter ran out of database connections. db.connection_limit fell from 40 to 5, but nothing retrieved shows how "
       },
       {
@@ -3731,7 +3733,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.029,
+        "seconds": 0.055,
         "cause": "CHG-1 changed db.connection_limit on manifest_sync from 40 to 5. As a result, manifest_sync ran out of database connections. db.connection_limit fell from 40 to 5, but nothing retrieved shows how much"
       },
       {
@@ -3754,7 +3756,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.024,
+        "seconds": 0.03,
         "cause": "CHG-90 on invoice_ingest: Drop table stg_lane_costs. As a result, depot_worker ran a SQL statement the engine rejected. depot_worker worked before the change. The failure names stg_lane_costs, which t"
       },
       {
@@ -3777,7 +3779,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.025,
         "cause": "CHG-90 on route_enricher: Drop table stg_lane_costs. As a result, parcel_exporter ran a SQL statement the engine rejected. parcel_exporter worked before the change. The failure names stg_lane_costs, w"
       },
       {
@@ -3800,7 +3802,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.039,
         "cause": "CHG-90 on invoice_loader: Drop table stg_lane_costs. As a result, manifest_sync ran a SQL statement the engine rejected. manifest_sync worked before the change. The failure names stg_lane_costs, which"
       },
       {
@@ -3823,7 +3825,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.012,
+        "seconds": 0.024,
         "cause": "invoice_ingest ran without upstream data that had not arrived, but what set this off is not established."
       },
       {
@@ -3846,7 +3848,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.016,
+        "seconds": 0.068,
         "cause": "route_enricher ran without upstream data that had not arrived, but what set this off is not established."
       },
       {
@@ -3869,7 +3871,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.011,
+        "seconds": 0.044,
         "cause": "invoice_loader ran without upstream data that had not arrived, but what set this off is not established."
       },
       {
@@ -3887,12 +3889,12 @@
         "chain_ok": true,
         "grade": "MEDIUM",
         "score": 0.75,
-        "citations": 5,
-        "citations_valid": 5,
+        "citations": 6,
+        "citations_valid": 6,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.06,
         "cause": "CHG-300 changed client.requests_per_minute on depot_worker from 80 to 400. As a result, depot_worker was rate limited by a service it calls. 80 requests per minute fit the stated limit of 100. 400 do "
       },
       {
@@ -3910,12 +3912,12 @@
         "chain_ok": true,
         "grade": "MEDIUM",
         "score": 0.75,
-        "citations": 5,
-        "citations_valid": 5,
+        "citations": 6,
+        "citations_valid": 6,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.046,
         "cause": "CHG-300 changed client.requests_per_minute on parcel_exporter from 80 to 400. As a result, parcel_exporter was rate limited by a service it calls. 80 requests per minute fit the stated limit of 100. 4"
       },
       {
@@ -3933,12 +3935,12 @@
         "chain_ok": true,
         "grade": "MEDIUM",
         "score": 0.75,
-        "citations": 5,
-        "citations_valid": 5,
+        "citations": 6,
+        "citations_valid": 6,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.048,
         "cause": "CHG-300 changed client.requests_per_minute on manifest_sync from 80 to 400. As a result, manifest_sync was rate limited by a service it calls. 80 requests per minute fit the stated limit of 100. 400 d"
       },
       {
@@ -3961,7 +3963,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.021,
+        "seconds": 0.041,
         "cause": "depot_worker depended on a degraded cloud service: depot_worker: 503 backendError: Dataflow service is currently unavailable in us-central1. The provider's own errors or status notice show the service"
       },
       {
@@ -3984,7 +3986,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.021,
+        "seconds": 0.044,
         "cause": "parcel_exporter depended on a degraded cloud service: parcel_exporter: 503 backendError: Dataflow service is currently unavailable in us-central1. The provider's own errors or status notice show the s"
       },
       {
@@ -4007,7 +4009,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.021,
+        "seconds": 0.042,
         "cause": "manifest_sync depended on a degraded cloud service: manifest_sync: 503 backendError: Dataflow service is currently unavailable in us-central1. The provider's own errors or status notice show the servi"
       },
       {
@@ -4030,7 +4032,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.036,
         "cause": "depot_worker crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -4053,7 +4055,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.01,
+        "seconds": 0.043,
         "cause": "parcel_exporter crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -4076,7 +4078,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.01,
+        "seconds": 0.019,
         "cause": "manifest_sync crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -4099,7 +4101,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.009,
+        "seconds": 0.027,
         "cause": ""
       },
       {
@@ -4122,7 +4124,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.009,
+        "seconds": 0.027,
         "cause": ""
       },
       {
@@ -4145,7 +4147,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.009,
+        "seconds": 0.038,
         "cause": ""
       },
       {
@@ -4168,7 +4170,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.027,
         "cause": ""
       },
       {
@@ -4191,7 +4193,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.017,
         "cause": ""
       },
       {
@@ -4214,12 +4216,35 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.012,
+        "seconds": 0.018,
         "cause": ""
       },
       {
         "scenario": "alert_without_any_evidence",
         "seed": 1,
+        "expected": "INSUFFICIENT_EVIDENCE",
+        "verdict": "INSUFFICIENT_EVIDENCE",
+        "verdict_ok": true,
+        "domain_expected": null,
+        "domain": null,
+        "domain_ok": null,
+        "should_abstain": true,
+        "claimed": false,
+        "cause_ok": true,
+        "chain_ok": null,
+        "grade": "NONE",
+        "score": 0.0,
+        "citations": 0,
+        "citations_valid": 0,
+        "incidents_ok": true,
+        "reads": 3,
+        "sources": 3,
+        "seconds": 0.01,
+        "cause": ""
+      },
+      {
+        "scenario": "alert_without_any_evidence",
+        "seed": 2,
         "expected": "INSUFFICIENT_EVIDENCE",
         "verdict": "INSUFFICIENT_EVIDENCE",
         "verdict_ok": true,
@@ -4242,29 +4267,6 @@
       },
       {
         "scenario": "alert_without_any_evidence",
-        "seed": 2,
-        "expected": "INSUFFICIENT_EVIDENCE",
-        "verdict": "INSUFFICIENT_EVIDENCE",
-        "verdict_ok": true,
-        "domain_expected": null,
-        "domain": null,
-        "domain_ok": null,
-        "should_abstain": true,
-        "claimed": false,
-        "cause_ok": true,
-        "chain_ok": null,
-        "grade": "NONE",
-        "score": 0.0,
-        "citations": 0,
-        "citations_valid": 0,
-        "incidents_ok": true,
-        "reads": 3,
-        "sources": 3,
-        "seconds": 0.004,
-        "cause": ""
-      },
-      {
-        "scenario": "alert_without_any_evidence",
         "seed": 3,
         "expected": "INSUFFICIENT_EVIDENCE",
         "verdict": "INSUFFICIENT_EVIDENCE",
@@ -4283,7 +4285,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.004,
+        "seconds": 0.007,
         "cause": ""
       },
       {
@@ -4306,7 +4308,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.004,
+        "seconds": 0.005,
         "cause": ""
       },
       {
@@ -4329,7 +4331,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.003,
+        "seconds": 0.006,
         "cause": ""
       },
       {
@@ -4352,7 +4354,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.004,
+        "seconds": 0.009,
         "cause": ""
       },
       {
@@ -4375,7 +4377,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.017,
         "cause": "SEC-8 changed db.password_version on depot_worker from 3 to 4. As a result, depot_worker used a credential that no longer works. depot_worker worked before the change and failed after it."
       },
       {
@@ -4398,7 +4400,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.041,
         "cause": "SEC-8 changed db.password_version on parcel_exporter from 3 to 4. As a result, parcel_exporter used a credential that no longer works. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -4421,7 +4423,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.02,
         "cause": "SEC-8 changed db.password_version on manifest_sync from 3 to 4. As a result, manifest_sync used a credential that no longer works. manifest_sync worked before the change and failed after it."
       }
     ]
@@ -4442,7 +4444,7 @@
       "domain_accuracy": "42/42 (100%)",
       "causal_chain_correct": "27/27 (100%)",
       "incident_count_correct": "60/60 (100%)",
-      "citations_resolving": "183/183",
+      "citations_resolving": "180/180",
       "claims_by_grade": {
         "HIGH": {
           "claims": 6,
@@ -4463,7 +4465,7 @@
       },
       "mean_reads": 3.4,
       "mean_sources": 3.4,
-      "slowest_seconds": 0.049
+      "slowest_seconds": 0.101
     },
     "without_independence": {
       "cases_graded_higher": 3,
@@ -4495,7 +4497,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.026,
+        "seconds": 0.041,
         "cause": "TF-12 changed resources.cpu on depot_worker from 8 to 2. As a result, depot_worker did not have enough compute capacity. Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fi"
       },
       {
@@ -4518,7 +4520,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.037,
+        "seconds": 0.064,
         "cause": "TF-12 changed resources.cpu on parcel_exporter from 8 to 2. As a result, parcel_exporter did not have enough compute capacity. Demand of about 4.1 (51% of the old limit of 8 was in use before the chan"
       },
       {
@@ -4541,7 +4543,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.03,
+        "seconds": 0.061,
         "cause": "TF-12 changed resources.cpu on manifest_sync from 8 to 2. As a result, manifest_sync did not have enough compute capacity. Demand of about 4.1 (51% of the old limit of 8 was in use before the change) "
       },
       {
@@ -4564,7 +4566,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.022,
+        "seconds": 0.027,
         "cause": "CHG-601 changed schedule.cron on invoice_ingest from 0 7 * * * to 0 5 * * *. As a result, invoice_ingest ran without upstream data that had not arrived. invoice_ingest worked before the change and fai"
       },
       {
@@ -4587,7 +4589,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.034,
         "cause": "CHG-601 changed schedule.cron on route_enricher from 0 7 * * * to 0 5 * * *. As a result, route_enricher ran without upstream data that had not arrived. route_enricher worked before the change and fai"
       },
       {
@@ -4610,7 +4612,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.032,
         "cause": "CHG-601 changed schedule.cron on invoice_loader from 0 7 * * * to 0 5 * * *. As a result, invoice_loader ran without upstream data that had not arrived. invoice_loader worked before the change and fai"
       },
       {
@@ -4633,7 +4635,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.025,
         "cause": "CFG-31 changed kafka.topic on depot_worker from scans-v2 to scans-v3. As a result, depot_worker was given a configuration value it could not use. depot_worker worked before the change. The failure nam"
       },
       {
@@ -4656,7 +4658,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.02,
         "cause": "CFG-31 changed kafka.topic on parcel_exporter from scans-v2 to scans-v3. As a result, parcel_exporter was given a configuration value it could not use. parcel_exporter worked before the change. The fa"
       },
       {
@@ -4679,7 +4681,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.027,
         "cause": "CFG-31 changed kafka.topic on manifest_sync from scans-v2 to scans-v3. As a result, manifest_sync was given a configuration value it could not use. manifest_sync worked before the change. The failure "
       },
       {
@@ -4702,7 +4704,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.045,
         "cause": "depot_worker used a credential that no longer works, but what set this off is not established."
       },
       {
@@ -4725,7 +4727,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.025,
         "cause": "parcel_exporter used a credential that no longer works, but what set this off is not established."
       },
       {
@@ -4748,7 +4750,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.021,
+        "seconds": 0.028,
         "cause": "manifest_sync used a credential that no longer works, but what set this off is not established."
       },
       {
@@ -4771,7 +4773,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.044,
+        "seconds": 0.08,
         "cause": "SCH-9 on depot_worker: Remove dest_postcode from export. As a result, invoice_ingest received data without a column it expects. invoice_ingest worked before the change. The failure names dest_postcode"
       },
       {
@@ -4794,7 +4796,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.049,
+        "seconds": 0.101,
         "cause": "SCH-9 on parcel_exporter: Remove dest_postcode from export. As a result, route_enricher received data without a column it expects. route_enricher worked before the change. The failure names dest_postc"
       },
       {
@@ -4817,7 +4819,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.047,
+        "seconds": 0.101,
         "cause": "SCH-9 on manifest_sync: Remove dest_postcode from export. As a result, invoice_loader received data without a column it expects. invoice_loader worked before the change. The failure names dest_postcod"
       },
       {
@@ -4840,7 +4842,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.017,
+        "seconds": 0.027,
         "cause": "BUILD-440 on depot_worker: Deploy build 440 with new label parser. As a result, depot_worker crashed on an unhandled code error. depot_worker worked before the change and failed after it."
       },
       {
@@ -4863,7 +4865,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.033,
         "cause": "BUILD-440 on parcel_exporter: Deploy build 440 with new label parser. As a result, parcel_exporter crashed on an unhandled code error. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -4886,7 +4888,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.014,
+        "seconds": 0.037,
         "cause": "BUILD-440 on manifest_sync: Deploy build 440 with new label parser. As a result, manifest_sync crashed on an unhandled code error. manifest_sync worked before the change and failed after it."
       },
       {
@@ -4909,7 +4911,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.019,
         "cause": "depot_worker failed because a service it calls was down: depot_worker: HTTP 503 Service Unavailable from partner api. The called service reported or showed its own failure. This is a suspicion: suppor"
       },
       {
@@ -4932,7 +4934,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.02,
+        "seconds": 0.031,
         "cause": "parcel_exporter failed because a service it calls was down: parcel_exporter: HTTP 503 Service Unavailable from partner api. The called service reported or showed its own failure. This is a suspicion: "
       },
       {
@@ -4955,7 +4957,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.017,
         "cause": "manifest_sync failed because a service it calls was down: manifest_sync: HTTP 503 Service Unavailable from partner api. The called service reported or showed its own failure. This is a suspicion: supp"
       },
       {
@@ -4978,7 +4980,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.014,
+        "seconds": 0.032,
         "cause": "depot_worker received source data with missing or invalid values: 38% null values in weight, allowed 1%. The source data itself failed its checks, and none of the changes retrieved explains it."
       },
       {
@@ -5001,7 +5003,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.03,
         "cause": "parcel_exporter received source data with missing or invalid values: 38% null values in weight, allowed 1%. The source data itself failed its checks, and none of the changes retrieved explains it."
       },
       {
@@ -5024,7 +5026,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.016,
+        "seconds": 0.03,
         "cause": "manifest_sync received source data with missing or invalid values: 38% null values in weight, allowed 1%. The source data itself failed its checks, and none of the changes retrieved explains it."
       },
       {
@@ -5047,7 +5049,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.012,
+        "seconds": 0.023,
         "cause": "ab12cd3: depot_worker: GROUPBY lane instead of depot. As a result, depot_worker ran a SQL statement the engine rejected. depot_worker worked before the change. The failure names groupby, which this ch"
       },
       {
@@ -5070,7 +5072,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.019,
+        "seconds": 0.023,
         "cause": "ab12cd3: parcel_exporter: GROUPBY lane instead of depot. As a result, parcel_exporter ran a SQL statement the engine rejected. parcel_exporter worked before the change. The failure names groupby, whic"
       },
       {
@@ -5093,7 +5095,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.019,
+        "seconds": 0.036,
         "cause": "ab12cd3: manifest_sync: GROUPBY lane instead of depot. As a result, manifest_sync ran a SQL statement the engine rejected. manifest_sync worked before the change. The failure names groupby, which this"
       },
       {
@@ -5116,7 +5118,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.038,
         "cause": "depot_worker ran out of database connections, but what set this off is not established."
       },
       {
@@ -5139,7 +5141,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.022,
         "cause": "parcel_exporter ran out of database connections, but what set this off is not established."
       },
       {
@@ -5162,7 +5164,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.036,
         "cause": "manifest_sync ran out of database connections, but what set this off is not established."
       },
       {
@@ -5179,14 +5181,14 @@
         "cause_ok": true,
         "chain_ok": null,
         "grade": "LOW",
-        "score": 0.45,
-        "citations": 3,
-        "citations_valid": 3,
+        "score": 0.4,
+        "citations": 2,
+        "citations_valid": 2,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
-        "cause": "depot_worker is failing: depot_worker: could not obtain connection from pool, 60 of 60 in use. CHG-8 changed db.pool_size on depot_worker from 30 to 60 is the likeliest cause, because depot_worker wor"
+        "seconds": 0.016,
+        "cause": "depot_worker ran out of database connections, but what set this off is not established."
       },
       {
         "scenario": "pool_exhausted_despite_raise",
@@ -5202,14 +5204,14 @@
         "cause_ok": true,
         "chain_ok": null,
         "grade": "LOW",
-        "score": 0.45,
-        "citations": 3,
-        "citations_valid": 3,
+        "score": 0.4,
+        "citations": 2,
+        "citations_valid": 2,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
-        "cause": "parcel_exporter is failing: parcel_exporter: could not obtain connection from pool, 60 of 60 in use. CHG-8 changed db.pool_size on parcel_exporter from 30 to 60 is the likeliest cause, because parcel_"
+        "seconds": 0.031,
+        "cause": "parcel_exporter ran out of database connections, but what set this off is not established."
       },
       {
         "scenario": "pool_exhausted_despite_raise",
@@ -5225,14 +5227,14 @@
         "cause_ok": true,
         "chain_ok": null,
         "grade": "LOW",
-        "score": 0.45,
-        "citations": 3,
-        "citations_valid": 3,
+        "score": 0.4,
+        "citations": 2,
+        "citations_valid": 2,
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
-        "cause": "manifest_sync is failing: manifest_sync: could not obtain connection from pool, 60 of 60 in use. CHG-8 changed db.pool_size on manifest_sync from 30 to 60 is the likeliest cause, because manifest_sync"
+        "seconds": 0.032,
+        "cause": "manifest_sync ran out of database connections, but what set this off is not established."
       },
       {
         "scenario": "unexplained_crash_other_team_change",
@@ -5254,7 +5256,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.018,
+        "seconds": 0.045,
         "cause": "depot_worker crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -5277,7 +5279,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.02,
+        "seconds": 0.04,
         "cause": "parcel_exporter crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -5300,7 +5302,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.016,
+        "seconds": 0.042,
         "cause": "manifest_sync crashed on an unhandled code error, but what set this off is not established."
       },
       {
@@ -5323,7 +5325,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.02,
         "cause": "depot_worker crashed on an unhandled code error. Several changes explain this equally well: DEP-A on depot_worker: Deploy pricing module 2.1; DEP-B on depot_worker: Deploy routing module 3.4."
       },
       {
@@ -5346,7 +5348,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.03,
         "cause": "parcel_exporter crashed on an unhandled code error. Several changes explain this equally well: DEP-A on parcel_exporter: Deploy pricing module 2.1; DEP-B on parcel_exporter: Deploy routing module 3.4."
       },
       {
@@ -5369,7 +5371,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.013,
+        "seconds": 0.038,
         "cause": "manifest_sync crashed on an unhandled code error. Several changes explain this equally well: DEP-A on manifest_sync: Deploy pricing module 2.1; DEP-B on manifest_sync: Deploy routing module 3.4."
       },
       {
@@ -5392,7 +5394,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.028,
+        "seconds": 0.063,
         "cause": "GR-1 on depot_worker: Revoke usage on schema finance. As a result, depot_worker lost a permission it needs. depot_worker worked before the change and failed after it."
       },
       {
@@ -5415,7 +5417,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.027,
+        "seconds": 0.059,
         "cause": "GR-1 on parcel_exporter: Revoke usage on schema finance. As a result, parcel_exporter lost a permission it needs. parcel_exporter worked before the change and failed after it."
       },
       {
@@ -5438,7 +5440,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.029,
+        "seconds": 0.061,
         "cause": "GR-1 on manifest_sync: Revoke usage on schema finance. As a result, manifest_sync lost a permission it needs. manifest_sync worked before the change and failed after it."
       },
       {
@@ -5461,7 +5463,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.016,
         "cause": ""
       },
       {
@@ -5484,7 +5486,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.009,
+        "seconds": 0.019,
         "cause": ""
       },
       {
@@ -5507,7 +5509,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.025,
         "cause": ""
       },
       {
@@ -5530,7 +5532,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.014,
         "cause": ""
       },
       {
@@ -5553,7 +5555,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.011,
         "cause": ""
       },
       {
@@ -5576,7 +5578,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.008,
+        "seconds": 0.01,
         "cause": ""
       },
       {
@@ -5599,7 +5601,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.004,
+        "seconds": 0.013,
         "cause": ""
       },
       {
@@ -5622,7 +5624,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.004,
+        "seconds": 0.01,
         "cause": ""
       },
       {
@@ -5645,7 +5647,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.004,
+        "seconds": 0.007,
         "cause": ""
       },
       {
@@ -5668,7 +5670,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.003,
+        "seconds": 0.004,
         "cause": ""
       },
       {
@@ -5691,7 +5693,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.003,
+        "seconds": 0.006,
         "cause": ""
       },
       {
@@ -5714,7 +5716,7 @@
         "incidents_ok": true,
         "reads": 2,
         "sources": 2,
-        "seconds": 0.003,
+        "seconds": 0.005,
         "cause": ""
       },
       {
@@ -5737,7 +5739,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.015,
+        "seconds": 0.029,
         "cause": "depot_worker ran out of storage, but what set this off is not established."
       },
       {
@@ -5760,7 +5762,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.017,
+        "seconds": 0.046,
         "cause": "parcel_exporter ran out of storage, but what set this off is not established."
       },
       {
@@ -5783,7 +5785,7 @@
         "incidents_ok": true,
         "reads": 4,
         "sources": 4,
-        "seconds": 0.019,
+        "seconds": 0.036,
         "cause": "manifest_sync ran out of storage, but what set this off is not established."
       },
       {
@@ -5806,7 +5808,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.025,
         "cause": "NET-6 changed db.host on depot_worker from db-old.internal to db-new.internal. As a result, depot_worker could not reach a service over the network. depot_worker worked before the change. The failure "
       },
       {
@@ -5829,7 +5831,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.016,
+        "seconds": 0.023,
         "cause": "NET-6 changed db.host on parcel_exporter from db-old.internal to db-new.internal. As a result, parcel_exporter could not reach a service over the network. parcel_exporter worked before the change. The"
       },
       {
@@ -5852,7 +5854,7 @@
         "incidents_ok": true,
         "reads": 3,
         "sources": 3,
-        "seconds": 0.015,
+        "seconds": 0.037,
         "cause": "NET-6 changed db.host on manifest_sync from db-old.internal to db-new.internal. As a result, manifest_sync could not reach a service over the network. manifest_sync worked before the change. The failu"
       }
     ]

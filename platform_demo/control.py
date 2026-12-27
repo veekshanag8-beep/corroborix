@@ -22,6 +22,8 @@ from .stages import SETTINGS
 _opener = build_opener(ProxyHandler({}))
 IDEAS = [
     ("Cut the connection pool", "charge-pricing", "db.max_connections", "3"),
+    ("Slow it down, nothing fails", "charge-pricing", "db.max_connections", "10"),
+    ("Stop indexing: slower every run", "charge-pricing", "rates-db.index_new_rows", "false"),
     ("Ship a new pricing release", "charge-pricing", "release.version", "2.0.0"),
     ("Shrink worker memory", "charge-pricing", "worker.memory_limit_kb", "2"),
     ("Change the SQL", "shipment-transform", "sql.query", "SELECT shipment_id, zone, weight AS billable_kg FROM shipments"),

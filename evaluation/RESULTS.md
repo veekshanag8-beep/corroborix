@@ -24,7 +24,9 @@ It named no wrong cause. It missed four causes it could have named, and said so 
 - a pool filled by a traffic surge
 - a data volume that was shrunk
 
-These misses were **not** used to improve the engine. The first score is in `held_out_first_run.json`. After it, three parts changed for reasons found on the live platform: which sources are read to measure reach, how back-to-back incidents are told apart, and which readings count towards demand. The held-out result stayed the same.
+These misses were **not** used to improve the engine. The first score is in `held_out_first_run.json`. After it, three parts changed for reasons found on the live platform: which sources are read to measure reach, how back-to-back incidents are told apart, and which readings count towards demand. Later, everyday-wording rules were added. They first misread one held-out pool failure as a network failure, so a pool rule was added to correct it. That is the one rule this set has influenced. The held-out result stayed the same.
+
+On 27 December 2026 the engine gained trace analysis, new onset rules and evidence checks. The set was run again to catch mistakes, and the result was still 27/39 causes with 0 wrong. After so many repeats it protects against regressions. It is no longer a fresh test.
 
 ## All four sets
 
@@ -40,6 +42,23 @@ These misses were **not** used to improve the engine. The first score is in `hel
 Only the "unseen" rows estimate performance on new incidents. The others show that nothing broke.
 
 One second-look label was corrected after its first run: the error said "API version v1 was retired", and the label had claimed that no cause could be named. The first-run row counts it as scored then.
+
+## Everyday wording
+
+People write "the drive filled up", not `ENOSPC`. The rules for this were frozen in commit 3bc4edb, then scored once on text written by other people: one message, no log level, no metric.
+
+| Text the rules had not seen | Before | Now |
+| --- | --- | --- |
+| Public outage summaries recognised as failures | 97/240 | 153/240 |
+| Failure type right, of 27 summaries that fit a type | 3 | 10 |
+| Failure type wrong, of the same 27 | 1 | 3 |
+| Harmless commit subjects called incidents | 2/78 | 3/78 |
+
+One bug was fixed after that score: a neutral warning such as "connection acquisition slow" had stopped counting as evidence. Scoring again gave the same numbers.
+
+So plain language still often ends in "type unknown". No firm cause was claimed for any of the 240. The summaries come from the public danluu/post-mortems list. We took every fifth one up to number 177, 36 in all, and labelled them before scoring. One of the nine that fit no type was given one anyway. The text is not copied here.
+
+`python -m evaluation.wording` runs our own 75 sentences and gets all of them right (before: 0 of 45 failures typed, 17 of 30 harmless messages called incidents). That is **not** an unseen score: the author of the rules had the sentences in view. It only guards against breakage.
 
 ## Live platform
 

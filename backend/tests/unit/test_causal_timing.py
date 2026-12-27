@@ -56,3 +56,53 @@ def test_a_share_measured_under_another_limit_is_not_used(tmp_path: Path) -> Non
     with open_bundle(tmp_path) as evidence:
         finding = investigate(evidence).assessment.primary
     assert finding.trigger.check("counterfactual").calculation["demand"] == 12.2
+
+
+def test_a_few_lucky_runs_do_not_clear_a_change_proved_by_its_limit() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from corroborix.intake.model import Observation
+    from corroborix.reasoning.causal import examine_change
+    from corroborix.reasoning.knowledge import load_mechanisms
+    from corroborix.topology import DependencyGraph
+
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    limited = next(m for m in load_mechanisms() if m.id == "rate_limited")
+
+    def verdict(lucky: int) -> str:
+        change = Observation("c", "change", "s", start, "ingest", "set", {"parameter": "client.parallel_requests", "old_value": 4, "new_value": 12})
+        good = [Observation(f"g{n}", "run", "s", start + timedelta(seconds=n + 1), "ingest", "", {"status": "SUCCESS"}) for n in range(lucky)]
+        bad = Observation("b", "log", "s", start + timedelta(seconds=9), "ingest", "too many requests: 7 in parallel, limit 6",
+                          {"level": "ERROR", "message": "too many requests: 7 in parallel, limit 6"})
+        return examine_change(change, limited, "ingest", [bad], bad.ts, [change, *good, bad], [], DependencyGraph()).check("order").result
+    assert [verdict(n) for n in (0, 1, 3, 4)] == ["PASS", "PASS", "PASS", "FAIL"]
+
+
+def test_an_error_that_quotes_the_new_value_outweighs_runs_on_older_data() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from corroborix.intake.model import Observation
+    from corroborix.reasoning.causal import examine_change
+    from corroborix.reasoning.knowledge import load_mechanisms
+    from corroborix.topology import DependencyGraph
+
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    missing = next(m for m in load_mechanisms() if m.domain == "schema_contract")
+    graph = DependencyGraph.build([Observation("e", "edge", "s", None, None, "", {"from": "feed", "to": "transform"})])
+
+    def verdict(message: str, seconds: int) -> str:
+        change = Observation("c", "change", "s", start, "feed", "set", {"parameter": "feed.weight_field", "old_value": "weight_kg", "new_value": "weight_grams"})
+        good = [Observation(f"g{n}", "run", "s", start + timedelta(seconds=seconds * (n + 1)), "transform", "", {"status": "SUCCESS"}) for n in range(4)]
+        bad = Observation("b", "log", "s", start + timedelta(seconds=seconds * 5), "transform", message, {"level": "ERROR", "message": message})
+        return examine_change(change, missing, "transform", [bad], bad.ts, [change, *good, bad], [], graph).check("order").result
+    assert verdict("column weight_kg is missing, found weight_grams", 1) == "PASS"
+    assert verdict("column weight_kg is missing", 1) == "FAIL"  # it does not say what this change did
+    assert verdict("column weight_kg is missing, found weight_grams", 120) == "FAIL"  # far too late to be delay
+
+
+def test_a_lone_blip_just_before_a_lasting_change_is_not_its_start() -> None:
+    from corroborix.reasoning.facts import _current_run
+
+    assert _current_run([9, 11, 12, 13, 14]) == [11, 12, 13, 14]
+    assert _current_run([9, 10, 12, 13, 14]) == [9, 10, 12, 13, 14]  # two readings are more than a blip
+    assert _current_run([9, 11, 13, 15]) == [9, 11, 13, 15]  # it keeps coming and going, so all of it counts

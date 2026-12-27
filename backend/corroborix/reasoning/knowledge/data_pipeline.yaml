@@ -7,6 +7,9 @@ mechanisms:
       - '(?:upstream|source|input|partition|file|feed|dataset|landing)\b.{0,80}\b(?:late|not (?:yet )?(?:arrived|available|ready|landed|found)|missing|delayed|stale|empty)|sensor .{0,40}(?:timed? ?out|expired)|waiting for .{0,60}(?:partition|file|upstream|dataset)|0 (?:input )?(?:files|rows) (?:found|matched|read)'
     metrics: [{name: 'fresh|staleness|delay|lateness', change: up, factor: 2}]
     specificity: 2
+    plain_weight: 2
+    plain:
+      - ['\b(?:files?|feeds?|extracts?|inputs?|upstream|data|loads?|source|partition|delivery|export|sensor)\b', '\bnot (?:yet )?(?:arriv|land|deliver|here|come|ready)|\bstill waiting|waiting (?:for|on)|before .{0,50}\b(?:arriv|deliver|land|ready|sent)|\blate\b|overdue|delayed|n''t (?:arriv|land|come)|never (?:arriv|came|land)|yet to (?:arriv|land|come)']
     triggers: {terms: ['schedule|cron|timezone|partition|path|sensor|upstream|dependency|export|trigger|interval'], relation: identifier}
     remedy: rerun_after_input
     metric_after: data freshness
@@ -17,6 +20,9 @@ mechanisms:
     evidence: ['(?:consumer|subscription|processing) lag|backlog (?:grow|increas|of|exceed)|messages? (?:undelivered|unacked)|falling behind|queue depth|watermark (?:stuck|lag|not advancing)']
     metrics: [{name: 'lag|backlog|queue.?depth|unacked|undeliver|oldest', change: up, factor: 3}]
     specificity: 2
+    plain_weight: 2
+    plain:
+      - ['\b(?:messages?|queue|backlog|events?|records?|consumers?|work|jobs?)\b', 'pil\w+ up|(?:fall\w*|fell|running) behind|keep(?:ing)? up|faster than|build\w* up|unprocessed|keeps? growing']
     triggers: {terms: ['worker|replica|batch|concurren|parallel|autoscal|consumer|max|interval|deploy|poll'], relation: capacity, resource: 'worker|consumer|replica|parallel|concurren'}
     remedy: revert_parameter
     metric_after: backlog size
@@ -26,6 +32,9 @@ mechanisms:
     title: was not run correctly by the scheduler
     evidence: ['(?:dag|task|schedule[rd]?|trigger)\b.{0,60}\b(?:import error|broken|paused|skipped|not scheduled|missed|zombie|stuck in queued|cyclic|did not (?:run|start))|upstream_failed|missed schedule|overlapping run|concurrent run|already running|duplicate run']
     specificity: 2
+    plain_weight: 2
+    plain:
+      - ['\b(?:jobs?|dags?|tasks?|runs?|batch|schedul\w+|triggers?|workflow|cron|load)\b', '(?:never|did ?n[o'']t|has ?n[o'']t|not) (?:been )?(?:start|r[au]n|kick|fire|launch|beg[au]n|trigger)|missed (?:its|the)|\bskipped|\bhung\b|\bhanging|\bstuck\b|on top of|at the same time|overlap|ran twice']
     triggers: {terms: ['dag|schedule|cron|timezone|catchup|pause|trigger|depend|concurren|retry|airflow|composer'], relation: identifier}
     remedy: revert_change
     metric_after: on-time successful runs

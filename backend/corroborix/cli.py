@@ -13,6 +13,7 @@ Usage examples:
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import sys
@@ -21,6 +22,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from corroborix.api.app import health
+from corroborix.approval import package_hash
 from corroborix.casework import CaseService
 
 DEFAULT_LIVE_CONFIG = "examples/live.yaml"
@@ -234,9 +236,41 @@ def _command_investigate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _password(prompt: str) -> str:
+    """Asked for, never an argument: arguments end up in shell history and process lists."""
+
+    return os.environ.get("CORROBORIX_PASSWORD") or getpass.getpass(prompt)
+
+
+def _command_account(args: argparse.Namespace) -> int:
+    accounts = _case_service(args).accounts
+    if args.action == "disable":
+        accounts.disable(args.username)
+        print(f"{args.username} can no longer sign in.")
+        return 0
+    added = accounts.add(args.username, args.name or args.username, args.role, _password("New password (at least 12 characters): "))
+    print(f"Added {added['username']} as {added['role']}.")
+    return 0
+
+
+def _command_verify(args: argparse.Namespace) -> int:
+    """Check a package file before someone acts on it. Exit code 0 only if its approval holds."""
+
+    package = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    if not isinstance(package, dict) or "package_sha256" not in package:
+        raise ValueError("this file is not an approval package")
+    if package_hash(package) != package["package_sha256"]:
+        print("NOT VALID. The file was changed after it was sealed.")
+        return 2
+    found = _case_service(args).store.approval(package["case_id"], package["revision"], package["package_sha256"])
+    print(("VALID. " if found["valid"] else "NOT VALID. ") + found["reason"])
+    return 0 if found["valid"] else 2
+
+
 def _command_decide(args: argparse.Namespace) -> int:
     service = _case_service(args)
-    outcome = service.decide(args.case, args.revision, decision=args.decision.upper().replace("-", "_"), reviewer=args.reviewer,
+    account = service.accounts.check(args.user, _password(f"Password for {args.user}: "))
+    outcome = service.decide(args.case, args.revision, decision=args.decision.upper().replace("-", "_"), username=account["username"],
                              reason=args.reason, package_sha256=args.sha256, withdraw=args.withdraw or [])
     record = outcome["decision"]
     print(f"{record['decision']} by {record['reviewer']} recorded at {record['decided_at']}. Nothing was executed.")
@@ -327,7 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     decide_parser.add_argument("case")
     decide_parser.add_argument("revision", type=int)
     decide_parser.add_argument("decision", choices=["approved", "rejected", "sent-back"])
-    decide_parser.add_argument("--reviewer", required=True)
+    decide_parser.add_argument("--user", required=True, help="Your account. The password is asked for.")
     decide_parser.add_argument("--reason", required=True)
     decide_parser.add_argument("--sha256", required=True, help="Hash of the package you reviewed")
     decide_parser.add_argument("--withdraw", action="append", help="Source to leave out of the next round")
@@ -335,7 +369,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     cases_parser = sub.add_parser("cases", help="List cases and their decisions")
     cases_parser.set_defaults(handler=_command_cases)
-    for item in (investigate_parser, decide_parser, cases_parser):
+    account_parser = sub.add_parser("account", help="Add or disable the people who may sign in")
+    account_parser.add_argument("action", choices=["add", "disable"])
+    account_parser.add_argument("username")
+    account_parser.add_argument("--name", default="", help="The person's name, as shown on decisions")
+    account_parser.add_argument("--role", choices=["approver", "viewer"], default="viewer")
+    account_parser.set_defaults(handler=_command_account)
+
+    verify_parser = sub.add_parser("verify", help="Check that a package file is unchanged and its approval still holds")
+    verify_parser.add_argument("file")
+    verify_parser.set_defaults(handler=_command_verify)
+    for item in (investigate_parser, decide_parser, cases_parser, account_parser, verify_parser):
         item.add_argument("--cases-dir", default=os.environ.get("CORROBORIX_CASES_DIR", "runs/casework"))
     return parser
 
