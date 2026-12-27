@@ -10,7 +10,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { path: '/cases', label: 'Cases', Icon: ClipboardCheck, section: 'cases' },
-  { path: '/', label: 'Overview', Icon: LayoutDashboard, section: 'monitor' },
+  { path: '/overview', label: 'Overview', Icon: LayoutDashboard, section: 'monitor' },
   { path: '/monitoring', label: 'Live Monitoring', Icon: Activity, section: 'monitor' },
   { path: '/incidents', label: 'Incidents', Icon: Siren, section: 'monitor' },
   { path: '/investigation', label: 'Investigation', Icon: Microscope, section: 'analyse', incidentScoped: true },
@@ -21,6 +21,5 @@ export const NAV: NavItem[] = [
 ];
 
 export function navForPath(pathname: string): NavItem {
-  const home = NAV.find((n) => n.path === '/')!;
-  return NAV.find((n) => n.path !== '/' && pathname.startsWith(n.path)) ?? home;
+  return NAV.find((n) => pathname.startsWith(n.path)) ?? NAV[0];
 }

@@ -87,11 +87,13 @@ def anomalies(result: Assessment, observations: list[Observation]) -> list[dict[
 
     found = [_metric(line) for line in result.series if line.moved and line.current] + _failures(result, observations)
     found.sort(key=lambda item: (item["first_deviation"] is None, item["first_deviation"] or "", item["component"] or ""))
-    first = next((item for item in found if item["harmful"] and item["persistence"] in ("PERSISTENT", "INTERMITTENT")), None)
     for item in found:
-        item["earliest"] = item is first
         item["incident"] = next((index + 1 for index, finding in enumerate(result.findings) if any(
             same_component(item["component"], name) for name in (finding.component, *(e.component for e in finding.explains)))), None)
+    lasting = [item for item in found if item["harmful"] and item["persistence"] in ("PERSISTENT", "INTERMITTENT")]
+    first = next((item for item in lasting if item["incident"]), lasting[0] if lasting else None)
+    for item in found:
+        item["earliest"] = item is first
     return found[:40]
 
 
@@ -103,8 +105,14 @@ def detection_confidence(result: Assessment, observations: list[Observation]) ->
     def award(name: str, earned: float, possible: float, why: str) -> None:
         factors.append({"criterion": name, "earned": round(earned, 2), "possible": possible, "reason": why})
 
-    severe = [item for item in result.failures if item.kind != "log" or str(item.data.get("level", "")).upper() in BAD_LEVEL]
-    lines = [line for line in result.series if line.abnormal and line.sustained]
+    involved = [name for finding in result.findings for name in (finding.component, *(item.component for item in finding.explains))]
+
+    def belongs(name: str | None) -> bool:  # a brief spike elsewhere does not make this incident more certain
+        return not involved or name is None or any(same_component(name, other) for other in involved)
+
+    severe = [item for item in result.failures if belongs(item.component)
+              and (item.kind != "log" or str(item.data.get("level", "")).upper() in BAD_LEVEL)]
+    lines = [line for line in result.series if line.abnormal and line.sustained and belongs(line.component)]
     award("a fault was observed", 0.35 if severe else 0.25 if lines else 0.1 if result.failures else 0, 0.35,
           f"{len(severe)} failure record(s), {len(lines)} metric(s) out of range")
     longest = max((len(line.current) for line in lines), default=0)

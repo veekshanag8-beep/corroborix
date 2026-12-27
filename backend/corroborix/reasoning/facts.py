@@ -87,6 +87,8 @@ def is_failure(item: Observation) -> bool:
         return bool(_BAD_STATUS.match(status_of(item)))
     if item.kind == "trace":
         code = number(item.data.get("http_status") or item.data.get("status_code") or 0) or 0
+        if 400 <= code < 500 and re.fullmatch(r"(?i)(?:span_kind_)?server|2", str(item.data.get("span_kind") or item.data.get("kind") or "")):
+            return False  # OpenTelemetry: the server answered. Being refused is the caller's failure.
         return code >= 500 or code in (401, 403, 429) or bool(_BAD_STATUS.match(status_of(item))) \
             or item.data.get("error") is True
     if item.kind in ("log", "note"):

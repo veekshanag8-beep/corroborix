@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { DATA_MODE } from './services/api';
 import { RefreshProvider } from './hooks/refresh';
 import { SelectionProvider } from './hooks/selection';
 import { AppLayout } from './components/layout/AppLayout';
@@ -21,7 +22,8 @@ export default function App() {
         <SelectionProvider>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route index element={<OverviewPage />} />
+              <Route index element={<Navigate to={DATA_MODE === 'mock' ? '/overview' : '/cases'} replace />} />
+              <Route path="overview" element={<OverviewPage />} />
               <Route path="cases" element={<CasesPage />} />
               <Route path="cases/:caseId" element={<CasePage />} />
               <Route path="monitoring" element={<MonitoringPage />} />

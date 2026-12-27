@@ -445,7 +445,9 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         if not hits:  # a slow run still succeeds, so only normal readings can clear a change
             between = [] if mechanism.relation in ("capacity", "duration") else _normal_after(change, component, onset, series)
         # Data already past the changed component can let one run per step in between succeed.
-        if len(between) <= hops and all(item.ts - change.ts <= timedelta(minutes=hops) for item in between if item.ts):
+        # When the error quotes what this change introduced, it cannot be older than the change, however many runs that takes.
+        introduced = any(name in str(new).lower() and name not in str(old).lower() for name in shared) and bool(hits)
+        if (len(between) <= hops or (hops and introduced)) and all(item.ts - change.ts <= timedelta(minutes=hops) for item in between if item.ts):
             between = []
         if between:
             checks.append(Check("order", "FAIL", f"{len(between)} {'run(s) succeeded' if hits else 'normal reading(s) came'} after the change and before the "

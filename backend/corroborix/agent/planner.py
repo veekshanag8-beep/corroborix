@@ -36,7 +36,7 @@ class RulePlanner:
         for gap in gaps:
             ranked = sorted((self._distance(gap, source, seen), source.id, source) for source in unread
                             if set(source.kinds[:2]) & set(gap.kinds)
-                            and (not gap.strict or norm(gap.component) in norm(source.id)))
+                            and (not gap.strict or norm(gap.component) in norm(source.id) or any(name in norm(source.id) for name in gap.witnesses)))
             if ranked:
                 source = ranked[0][2]
                 kind = next(k for k in gap.kinds if k in source.kinds[:2])
