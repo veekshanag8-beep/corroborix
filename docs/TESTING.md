@@ -21,7 +21,7 @@ On Linux and macOS use `.venv/bin/python`. CI runs all of this on every push, th
 
 | Suite | Size | Checks |
 | --- | --- | --- |
-| Backend | 840 tests | Both engines, intake, security, approval, live services |
+| Backend | 843 tests | Both engines, intake, security, approval, live services |
 | Dashboard | 93 tests | Pages, sign-in, decisions |
 | Labelled incidents | 82 scenarios, 246 cases | Verdict, cause, abstention, citations |
 | Everyday wording | 75 sentences | Failure type, and harmless sentences left alone |
