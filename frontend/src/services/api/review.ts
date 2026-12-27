@@ -16,6 +16,24 @@ export interface CaseRow {
 }
 export interface Check { name: string; result: 'PASS' | 'SUPPORTED' | 'UNKNOWN' | 'FAIL'; explanation: string; evidence: string[] }
 export interface ChainLink { role: 'trigger' | 'mechanism' | 'symptom' | 'impact'; component: string | null; at: string | null; statement: string; evidence: string[] }
+export interface Account { username: string; name: string; role: 'approver' | 'viewer' }
+export interface Anomaly {
+  component: string; signal: string; class: string; observed: number | string; baseline: number | string; threshold: number | string; first_deviation: string | null;
+  persistence: 'PERSISTENT' | 'INTERMITTENT' | 'RECOVERED' | 'TRANSIENT'; harmful: boolean; incident: number | null; earliest: boolean; why: string; evidence: string[];
+}
+export interface Hypothesis {
+  id: string; statement: string; status: 'SELECTED' | 'LEADING' | 'UNRESOLVED' | 'LESS_LIKELY' | 'REJECTED'; reason: string;
+  supporting_evidence: string[]; contradicting_evidence: string[]; missing: string[];
+}
+export interface Claim { statement: string; evidence: string[] }
+export interface Knowledge { observed_facts: Claim[]; inferences: Claim[]; assumptions: Claim[]; unknowns: Claim[] }
+export interface Verification { result: 'PASS' | 'WARN' | 'FAIL'; rule: string; checks: { check: string; result: 'PASS' | 'WARN' | 'FAIL'; detail: string; evidence: string[] }[] }
+export interface Confidence { grade: Grade; score: number; rubric: { criterion: string; earned: number; possible: number; reason: string }[]; note: string }
+export interface Traces {
+  spans: number; traces: number; method: string; problems: { statement: string; count: number; evidence: string[] }[];
+  own_time: { service: string; operation: string; normal_ms: number; now_ms: number; abnormal: boolean; evidence: string[] }[];
+  critical_path: { service: string; calls?: string | null; operation: string; duration_ms: number; evidence?: string[] }[];
+}
 export interface OtherCause { change: string; component: string | null; at: string | null; evidence: string[]; reason: string }
 export interface Recommendation {
   kind: string; executed: false; reason?: string; checks?: string[];
@@ -23,20 +41,22 @@ export interface Recommendation {
     component: string; summary: string; changes_system: boolean; parameter?: string; current_value?: unknown; proposed_value?: unknown;
     value_source: string; steps: string[]; evidence: string[]; open_decisions?: string[];
   };
-  risk: { level: string; rule?: string; factors?: { factor: string; level: string; reason: string }[]; disruption?: string };
-  impact: { failing_downstream: { component: string }[]; at_risk_downstream: { component: string; hops: number }[]; blast_radius: number; dependency_map: string; if_applied: string; if_not_applied: string };
-  validation: null | { before: string[]; after: { measure: string; expect: string; pass_if: string; source: string }[]; watch_for: string; watch_source: string };
-  rollback: null | { when: string[]; steps: string[]; restore_to?: unknown };
+  risk: { level: string; rule?: string; factors?: { factor: string; level: string; reason: string }[]; disruption?: string; areas: { area: string; likelihood: string; severity: string; level: string; reason: string; evidence: string[] }[] };
+  impact: { failing_downstream: { component: string }[]; at_risk_downstream: { component: string; hops: number }[]; blast_radius: number; dependency_map: string; if_applied: string; if_not_applied: string;
+    observed: { basis: string; statements: (Claim & { component: string })[] }; estimated: { basis: string; components_at_risk: string[]; user_facing: string } };
+  validation: null | { before: string[]; after: { measure: string; now: string; expect: string; pass_if: string; fail_if: string; source: string }[]; watch_for: string; watch_source: string };
+  rollback: null | { when: string[]; steps: string[]; restore_to?: unknown; limitations: string[]; known_good: { available: boolean; note: string; setting?: string; value?: unknown } };
 }
 export interface Finding {
   component: string; failure_domain: string; failure_domain_title: string; mechanism: string | null; root_cause_status: string; root_cause: string;
-  confidence: { grade: Grade; score: number; rubric: { criterion: string; earned: number; possible: number; reason: string }[]; note: string };
+  confidence: Confidence; hypotheses: Hypothesis[]; knowledge: Knowledge; verification: Verification;
   severity: string; severity_reasons: string[]; causal_chain: ChainLink[]; cause_checks: Check[]; origins: Record<string, string[]>;
   competing_causes: OtherCause[]; ruled_out: OtherCause[]; contradicting_evidence: { statement: string; evidence: string[] }[]; recommendation: Recommendation;
 }
 export interface Step { step: number; source: string; question: string; why: string; hypothesis: string; found: string; effect: string; after: string; planner: string }
-export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string }
+export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
 export interface Package {
+  package_id: string; anomalies: Anomaly[]; detection_confidence: Confidence; traces: Traces; workflow: { stage: string; module: string; did: string; uses_model: boolean }[];
   case_id: string; revision: number; created_at: string; input: { name: string; mode: string }; verdict: Verdict; verdict_reasons: string[]; summary: string;
   findings: Finding[]; stability: { tested: boolean; reason: string; removals: { origin: string; records_removed: number; effect: string; detail: string }[]; load_bearing: string[] };
   missing_evidence: string[]; dependency_graph: { from: string; to: string; evidence: string }[]; evidence: EvidenceRecord[];
@@ -46,8 +66,8 @@ export interface Package {
   reviewer_question: null | { question: string; answer: string; sources_withdrawn: string[] }; package_sha256: string;
 }
 export interface DecisionRecord { revision: number; decision: Decision; reviewer: string; reason: string; decided_at: string; package_sha256: string }
-export interface CaseView { package: Package; decisions: DecisionRecord[]; latest_revision: number; state: CaseState; records_intact: boolean }
-export interface LiveState { configured: boolean; platform?: string; services?: string[]; failing?: Record<string, number>; silent?: string[]; checked_at?: string | null; open_case?: string | null; error?: string | null }
+export interface CaseView { package: Package; decisions: DecisionRecord[]; latest_revision: number; state: CaseState; records_intact: boolean; approval: { valid: boolean; reason: string }; audit: { id: number; at: string; event: string; actor: string; revision: number; detail: string }[] }
+export interface LiveState { configured: boolean; platform?: string; services?: string[]; failing?: Record<string, number>; silent?: string[]; slow?: Record<string, string>; checked_at?: string | null; open_case?: string | null; error?: string | null }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -71,10 +91,14 @@ export const review = {
   cases: () => call<{ cases: CaseRow[]; token_required: boolean }>('/cases'),
   one: (id: string, revision?: number) => call<CaseView>(revision ? casePath(id, revision) : `/cases/${encodeURIComponent(id)}`),
   live: () => call<LiveState>('/live'),
+  session: () => call<{ account: Account | null }>('/session'),
+  signIn: (username: string, password: string, token: string) =>
+    call<{ account: Account }>('/session', { method: 'POST', headers: write(token, 'application/json'), body: JSON.stringify({ username, password }) }),
+  signOut: (token: string) => call<{ account: null }>('/session/end', { method: 'POST', headers: write(token, 'application/json') }),
   investigateLive: (token: string) => call<Package>('/live/investigate', { method: 'POST', headers: write(token, 'application/json') }),
   upload: (file: File, token: string) =>
     call<Package>(`/uploads?filename=${encodeURIComponent(file.name)}`, { method: 'POST', headers: write(token, 'application/octet-stream'), body: file }),
-  decide: (p: Package, body: { decision: Decision; reviewer: string; reason: string; withdraw: string[] }, token: string) =>
+  decide: (p: Package, body: { decision: Decision; reason: string; withdraw: string[] }, token: string) =>
     call<{ next_package: Package | null; next_error: string | null }>(`${casePath(p.case_id, p.revision)}/decision`, {
       method: 'POST',
       headers: write(token, 'application/json'),

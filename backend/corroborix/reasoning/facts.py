@@ -7,14 +7,18 @@ import statistics
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from typing import Any, TypeVar
 
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
 
+from .wording import only_mentions, plain_matches, reports_failure
+
 T = TypeVar("T")
+# A fault that comes and goes: this many separate failures among this many runs.
+FLAKY_WINDOW, FLAKY_SPELLS = 10, 3
 BAD_LEVEL = {"ERROR", "SEVERE", "CRITICAL", "FATAL", "ALERT", "EMERGENCY", "PANIC"}
 WARN_LEVEL = {"WARN", "WARNING"}
 _HEALTHY = re.compile(
@@ -31,6 +35,12 @@ _GOOD_STATUS = re.compile(r"(?i)^(?:success\w*|succeeded|ok|pass\w*|complete\w*|
 UP_IS_BAD = re.compile(r"(?i)err|fail|latenc|duration|timeout|lag|backlog|5xx|4xx|reject|retr|null|invalid|duplicat|"
                        r"stale|delay|lateness|throttl|drop|undeliver|pending|in_?flight|waiter|queue|util|usage|dead|unacked|restart|oom")
 DOWN_IS_BAD = re.compile(r"(?i)success|availab|uptime|throughput|row|record|complete|fresh(?!ness)|healthy|volume|written")
+
+# How much work arrives. A sudden fall is a fault nobody logs; a rise is only context.
+TRAFFIC = re.compile(r"(?i)requests?_?(?:per|rate|count|total)|\b(?:rps|qps)\b|traffic|calls_?per|messages?_?(?:in|per)")
+SLOW = re.compile(r"(?i)duration|latenc|elapsed|response_?time")
+# The run time of a batch step jitters by milliseconds. Below a tenth of a second it is noise.
+_STEP_TIME = re.compile(r"(?i)(?:run|job|task|step|batch)_?duration_?(s|sec|seconds|ms|millis\w*)$")
 
 
 def _once(read: Callable[[Observation], T]) -> Callable[[Observation], T]:
@@ -77,6 +87,8 @@ def is_failure(item: Observation) -> bool:
         return bool(_BAD_STATUS.match(status_of(item)))
     if item.kind == "trace":
         code = number(item.data.get("http_status") or item.data.get("status_code") or 0) or 0
+        if 400 <= code < 500 and re.fullmatch(r"(?i)(?:span_kind_)?server|2", str(item.data.get("span_kind") or item.data.get("kind") or "")):
+            return False  # OpenTelemetry: the server answered. Being refused is the caller's failure.
         return code >= 500 or code in (401, 403, 429) or bool(_BAD_STATUS.match(status_of(item))) \
             or item.data.get("error") is True
     if item.kind in ("log", "note"):
@@ -85,9 +97,11 @@ def is_failure(item: Observation) -> bool:
             return True
         if _HEALTHY.search(item.text) and not _NOT_HEALTHY.search(item.text):
             return False
+        if only_mentions(item.text) and not _BAD_STATUS.match(status_of(item)):
+            return False
         if level in WARN_LEVEL:
-            return bool(_FAIL_WORD.search(item.text)) or bool(re.search(r"(?i)slow|waiter|retry|high|lag", item.text))
-        return not level and (bool(_BAD_STATUS.match(status_of(item))) or bool(_FAIL_WORD.search(item.text)))
+            return bool(_FAIL_WORD.search(item.text)) or bool(plain_matches(item.text)) or bool(re.search(r"(?i)slow|waiter|retry|high|lag", item.text))
+        return not level and (bool(_BAD_STATUS.match(status_of(item))) or reports_failure(item.text))
     return False
 
 
@@ -110,7 +124,12 @@ def failed_at(item: Observation) -> datetime | None:
 
     if item.kind == "run" and is_failure(item):
         return parse_time(item.data.get("ended_at") or item.data.get("end_time") or item.data.get("finished_at")) or item.ts
+    if item.kind == "trace" and item.ts:  # a span is stamped with its start, and fails at its end
+        return item.ts + timedelta(milliseconds=max(0.0, number(item.data.get("duration_ms")) or 0.0))
     return item.ts
+
+
+MIN_SLOW_CALLS = 3
 
 
 @dataclass
@@ -129,15 +148,26 @@ class Series:
     onset: datetime | None = None
     evidence: list[str] = field(default_factory=list)
     hits: list[int] = field(default_factory=list)  # which points were out of range
+    current: list[int] = field(default_factory=list)  # the unbroken run of hits that is the incident
+    threshold: float | None = None  # the edge of the normal range that was crossed
+    margin: float = 0.0
+    limit_given: bool = False  # the threshold is stated in the evidence, not learned
+    derived: str = ""  # how the values were calculated, when they are not readings
 
     @property
     def values(self) -> list[float]:
         return [float(item.data["value"]) for item in self.points]
 
+    @property
+    def level(self) -> float | None:
+        """The usual value during the incident. One extreme reading does not move it, unlike the peak."""
+
+        return statistics.median(self.values[index] for index in self.current) if self.current else self.peak
+
     def ratio(self) -> float | None:
         """Peak as a 0-1 share, only for metrics that are named as one."""
 
-        if self.peak is None or not re.search(r"(?i)util|ratio|percent|pct|share|saturation|usage", self.name):
+        if self.peak is None or self.derived or not re.search(r"(?i)util|ratio|percent|pct|share|saturation|usage", self.name):
             return None
         percent = re.search(r"(?i)pct|percent", self.name) or self.peak > 1.5
         return self.peak / 100 if percent else self.peak
@@ -162,13 +192,44 @@ def metric_series(observations: list[Observation], default_component: str) -> li
     return list(grouped.values())
 
 
+def _current_run(hits: list[int]) -> list[int]:
+    """The run of abnormal readings that is the incident. A blip well before it is not its start.
+
+    One or two normal readings do not end a run. Single readings scattered over time are one
+    flapping problem, so then every one counts.
+    """
+
+    runs: list[list[int]] = []
+    for index in hits:
+        if runs and index - runs[-1][-1] <= 3:
+            runs[-1].append(index)
+        else:
+            runs.append([index])
+    run = next((run for run in reversed(runs) if len(run) >= 2), hits)
+    if len(run) >= 4 and run[1] - run[0] > 1 and run[3] - run[1] == 2:
+        return run[1:]  # one reading, back to normal, then a lasting change: the first was a blip
+    return run
+
+
+def analyse_derived(series: Series) -> Series:
+    """The same test for durations calculated from spans."""
+
+    _analyse(series)
+    # One slow call in a trace is a hiccup. The monitor waits for as many readings before it opens a case.
+    series.sustained = series.sustained and len(series.current) >= MIN_SLOW_CALLS
+    return series
+
+
 def _analyse(series: Series) -> None:
     if all(item.ts for item in series.points):
         series.points.sort(key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
     values = series.values
     bad_up, bad_down = bool(UP_IS_BAD.search(series.name)), bool(DOWN_IS_BAD.search(series.name))
-    limits = [number(item.data.get("threshold") or item.data.get("limit") or item.data.get("max")) for item in series.points]
-    base_given = number(series.points[0].data.get("baseline") or series.points[0].data.get("expected"))
+    if series.derived:  # a duration, whatever words the operation's name contains
+        bad_up, bad_down = True, False
+    limits = [number(item.data.get("threshold") or item.data.get("limit") or item.data.get("max")) if not series.derived else None
+              for item in series.points]
+    base_given = None if series.derived else number(series.points[0].data.get("baseline") or series.points[0].data.get("expected"))
     head = values[:max(1, len(values) // 3)]
     series.baseline = base = base_given if base_given is not None else statistics.median(head)
     spread = 1.4826 * statistics.median(abs(value - base) for value in head)
@@ -176,6 +237,10 @@ def _analyse(series: Series) -> None:
     if re.search(r"(?i)rate|ratio|share|percent|pct|util", series.name):
         # A step of under five points in a share is noise, however small the baseline.
         margin = max(margin, 0.05 * (100 if max(map(abs, values)) > 1.5 else 1))
+    if step := _STEP_TIME.search(series.name):
+        margin = max(margin, 100 if step.group(1).lower().startswith("m") else 0.1)
+    if series.derived:
+        margin = max(margin, 10.0)  # milliseconds: below this, scheduling noise
     hits: list[int] = []
     start = 0 if base_given is not None else len(head)
     for index, value in enumerate(values):
@@ -186,19 +251,25 @@ def _analyse(series: Series) -> None:
             if limit is not None and not breach:
                 continue
             hits.append(index)
-    series.peak = max(values, key=lambda value: abs(value - base)) if hits else values[-1]
-    if bad_up and hits:
-        series.peak = max(values[index] for index in hits)
+    series.margin = margin
     if not hits:
+        series.peak = values[-1]
         return
-    named_bad = bad_up or bad_down
+    series.current = now = _current_run(hits)
+    series.peak = max((values[index] for index in now), key=lambda value: abs(value - base))
+    if bad_up:
+        series.peak = max(values[index] for index in now)
+    named_bad = bad_up or bad_down or (bool(TRAFFIC.search(series.name)) and series.peak < base)
     series.moved, series.hits = True, hits
     series.abnormal = named_bad or any(limits)
     tail = len(values) - 1
     series.sustained = len(hits) >= 2 or hits[-1] == tail
     series.direction = "up" if series.peak > base else "down"
-    series.onset = series.points[hits[0]].ts
-    series.evidence = [series.points[index].id for index in hits[:4]]
+    stated = limits[now[0]]
+    series.limit_given = stated is not None
+    series.threshold = stated if stated is not None else base + margin if series.direction == "up" else base - margin
+    series.onset = series.points[now[0]].ts
+    series.evidence = [series.points[index].id for index in now[:4]]
     if start and series.points[start - 1].id not in series.evidence:
         series.evidence.insert(0, series.points[start - 1].id)
 

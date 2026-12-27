@@ -9,8 +9,13 @@ mechanisms:
       - (?:too many|remaining) (?:clients|connections)|connection_pool_exhausted|QueuePool limit
       - (?:connection acquisition|acquir\w+ (?:a )?connection|connection checkout|checkout)\b.{0,40}\b(?:timed? ?out|slow|fail)
       - no connection (?:became )?available|waiting for a connection
+      - (?:could not|cannot|can't|unable to|failed to) (?:get|obtain|acquire|check ?out) (?:a |an )?(?:new |free |database |db )*connection\b(?! to)
     saturation: {name: 'pool|connections?', threshold: 0.85}
-    triggers: {terms: ['max_?conn|pool|connections?\b'], relation: capacity, resource: 'pool|conn'}
+    plain_weight: 3
+    plain:
+      - ['\b(?:connections?|sessions?|pool)\b', '\ball\b.{0,40}\b(?:taken|used|busy|in use)|\bnone (?:left|free)|\bno (?:free|spare|more)\b|used up|r[au]n out|have to queue|\bwait\w* (?:for a|their)|exhaust']
+      - ['\bpool\b', 'timed? ?out|timeout|\bfull\b|exhaust|\bempty\b|\bwait|could ?n[o'']t|cannot|unable|\bfail|in use']
+    triggers: {terms: ['max_?conn|pool|connections?\b|conn(?:ection)?_?(?:wait|timeout|acquire)|(?:acquire|checkout)_?timeout'], relation: capacity, resource: 'pool|conn'}
     remedy: revert_parameter
     metric_after: connection pool utilisation
     checks:
@@ -23,6 +28,9 @@ mechanisms:
       - '\bOOM|out of memory|OutOfMemory|MemoryError|exit code 137|memory limit exceeded|heap space'
       - 'container killed.{0,40}memory|evicted.{0,30}memory|Resources exceeded during query execution'
     saturation: {name: 'mem|heap|rss', threshold: 0.92}
+    plain_weight: 3
+    plain:
+      - ['\b(?:memory|ram|heap)\b', 'exceed|\bover\b|allowance|r[au]n(?:ning)? out|too much|(?:not|n.t) .{0,12}enough|insufficient|\bkill|short of|\bceiling|exhaust|used up|low on|\bfull\b']
     triggers: {terms: ['mem|heap|xmx|executor|worker.?type|machine.?type|resources?\b|batch.?size'], relation: capacity, resource: 'mem|heap|rss|working.?set'}
     remedy: revert_parameter
     metric_after: memory utilisation
@@ -34,6 +42,9 @@ mechanisms:
     title: ran out of storage
     evidence: ['no space left on device|disk (?:is )?full|ENOSPC|disk quota exceeded|storage (?:quota|limit) (?:reached|exceeded)']
     saturation: {name: 'disk|storage|volume.?us|inode', threshold: 0.95}
+    plain_weight: 3
+    plain:
+      - ['\b(?:disk|(?:hard )?drive|volume|storage|file ?system)\b', '\bfull\b|fill\w* up|r[au]n(?:ning)? out|no (?:more )?(?:space|room)|out of (?:space|room)|used up|nothing left']
     triggers: {terms: ['disk|storage|volume|retention|ttl|log.?level|cleanup'], relation: capacity, resource: 'disk|storage|volume'}
     remedy: revert_parameter
     metric_after: storage utilisation
@@ -43,6 +54,9 @@ mechanisms:
     title: did not have enough compute capacity
     evidence: ['cpu throttl|throttled for|(?:thread|worker|executor|slot)s? (?:pool )?(?:exhaust|saturat|starv)|no (?:free|available) (?:slots?|workers?|executors?)|all \d+ workers? (?:busy|in use)']
     saturation: {name: 'cpu|slot|worker|thread|concurren', threshold: 0.95}
+    plain_weight: 2
+    plain:
+      - ['\b(?:cpus?|processors?|cores?|workers|slots|threads)\b', 'pinned|maxed|flat out|hundred per ?cent|\b100 ?%|\ball\b.{0,20}\b(?:busy|taken|in use)|saturat|overload|starv|(?:not|n.t) .{0,12}enough|too few']
     triggers: {terms: ['cpu|replica|worker|slot|thread|concurren|parallel|autoscal|max.?instances|machine.?type'], relation: capacity, resource: 'cpu|slot|worker|thread|concurren|replica'}
     remedy: revert_parameter
     metric_after: compute utilisation
@@ -63,6 +77,9 @@ mechanisms:
       - '(?:invalid|unknown|unrecogni[sz]ed|unsupported|missing|bad) (?:config\w*|setting|parameter|option|environment variable|env var|property|value for)'
       - '(?:config\w*|environment variable|setting|property) .{0,50}(?:not set|is missing|not found|invalid|undefined)|failed to (?:load|parse) config'
       - '(?:bucket|topic|queue|path|directory|endpoint|table|dataset|secret|host) .{0,80}(?:does not exist|not found|no such)|NoSuchBucket|FileNotFoundError'
+    plain_weight: 3
+    plain:
+      - ['\b(?:point(?:s|ed|ing)?|configur\w+|settings?|path|folder|directory|variable|option|parameter)\b', '(?:does|did) ?n[o'']t exist|no such|\bwrong\b|mistyped|typo|misspel\w+|non.?existent|\bblank\b|not set|incorrect|\bunset\b']
     triggers: {terms: ['.'], relation: identifier, kinds: [config, parameter, env, setting, infra, terraform, feature, flag, path, endpoint, variable]}
     remedy: revert_parameter
     metric_after: successful starts and runs

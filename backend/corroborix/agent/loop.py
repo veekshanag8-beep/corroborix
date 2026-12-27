@@ -116,9 +116,15 @@ def _next_gaps(result: Assessment, tested: dict[str, Any], names: Sequence[str])
         gaps.append(Gap("fragile", f"The diagnosis rests on {', '.join(tested['load_bearing'][:3])}. Does anything else agree?",
                         ("config", "code", "metric", "run", "log", "trace"), place, "stability of the leading explanation"))
     # Where sources are split by component, a question about one is answered by its own.
+    candidate = primary.candidate if primary else None
+    seen_by = {item.origin for item in [*candidate.hits, *(line.points[-1] for line in candidate.series)] if item.origin} if candidate else set()
     for gap in gaps:
-        if gap.component and gap.id not in ("impact", "failure") and any(norm(gap.component) in norm(name) for name in names):
+        if not gap.component or gap.id in ("impact", "failure"):
+            continue
+        if any(norm(gap.component) in norm(name) for name in names):
             gap.strict = True
+        elif gap.component == place and any(origin in norm(name) for origin in seen_by for name in names):
+            gap.strict, gap.witnesses = True, tuple(sorted(seen_by))  # it has no sources of its own, so ask whoever calls it
     settled = primary is not None and primary.grade == "HIGH" and result.triage == "CONFIRMED_INCIDENT"
     doubtful = ("change", "log", "run", "quality") if settled or (primary and primary.trigger) else _KNOWN[:-1]
     gaps.append(Gap("refute", "Could an unread source hold a rival cause or contradict this?", doubtful, None, "every competing explanation"))

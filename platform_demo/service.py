@@ -10,12 +10,13 @@ from __future__ import annotations
 import argparse
 import hmac
 import os
+import re
 import secrets
 import threading
 import time
 from collections import deque
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -25,7 +26,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from .stages import CONTRACT, SETTINGS, UPSTREAM, WORK, Feed, HTTPStatus, StageError, coerce, fetch
+from .stages import CONTRACT, SETTINGS, UPSTREAM, WORK, Feed, HTTPStatus, StageError, Tracer, coerce, fetch
 
 
 def now() -> str:
@@ -47,6 +48,7 @@ class Stage:
         self.logs: deque[dict[str, Any]] = deque(maxlen=400)
         self.runs: deque[dict[str, Any]] = deque(maxlen=60)
         self.changes: deque[dict[str, Any]] = deque(maxlen=60)
+        self.spans: deque[dict[str, Any]] = deque(maxlen=1200)
         self.series: dict[str, deque[dict[str, Any]]] = {}
         self.stop = threading.Event()
         self.lock = threading.Lock()
@@ -64,7 +66,8 @@ class Stage:
         started, clock = now(), time.perf_counter()
         error = ""
         try:
-            rows = WORK[self.name](dict(self.settings), self.upstream, self.metric, self.data)
+            with Tracer(self.name, self.spans.append).span(f"{self.name} run"):
+                rows = WORK[self.name](dict(self.settings), self.upstream, self.metric, self.data)
             with self.lock:
                 self.output = rows
             self.log("INFO", f"run {self.number} completed successfully rows={len(rows)}")
@@ -105,7 +108,8 @@ class Stage:
         if new == old:
             raise HTTPException(422, "The setting already has this value.")
         kind = {"release": "deployment", "sql": "sql", "iam": "iam"}.get(body.parameter.split(".")[0], "config")
-        record = {"change_id": f"CHG-{secrets.token_hex(4)}", "component": self.name, "timestamp": now(), "change_type": kind,
+        owner = "rates-db" if body.parameter.startswith("rates-db.") else self.name
+        record = {"change_id": f"CHG-{secrets.token_hex(4)}", "component": owner, "timestamp": now(), "change_type": kind,
                   "parameter": body.parameter, "old_value": old, "new_value": new,
                   "summary": body.summary.strip() or f"Set {body.parameter}"}
         self.changes.append(record)
@@ -130,19 +134,25 @@ def create_app(stage: Stage, token: str) -> FastAPI:
         """The process is up. Whether its work succeeds is a separate question."""
         return {"service": stage.name, "status": "up", "ready": stage.name not in WORK or stage.output is not None, "last_run": stage.runs[-1]["status"] if stage.runs else None, "error": stage.error}
 
+    def serving(name: str, traceparent: str) -> Any:
+        """Continue the caller's trace. A request without one is not part of the pipeline."""
+        found = re.fullmatch(r"00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}", traceparent)
+        return Tracer(stage.name, stage.spans.append, *found.groups()).span(name) if found else nullcontext()
+
     @app.get("/data")
-    def data(role: str = "", page: int = 0) -> dict[str, Any]:
+    def data(role: str = "", page: int = 0, traceparent: str = Header(default="")) -> dict[str, Any]:
         if stage.name != "carrier-feed":
             raise HTTPException(404, "not found")
         try:
-            return stage.feed.page(stage.settings, role, page)
+            with serving("GET /data", traceparent):
+                return stage.feed.page(stage.settings, role, page)
         except HTTPStatus as exc:
             stage.log("WARN", f"request refused with HTTP {exc.status}: {exc.detail}")
             raise HTTPException(exc.status, exc.detail) from None
 
     @app.get("/output")
-    def output() -> dict[str, Any]:
-        with stage.lock:
+    def output(traceparent: str = Header(default="")) -> dict[str, Any]:
+        with serving("GET /output", traceparent), stage.lock:
             if stage.output is None:
                 raise HTTPException(503, f"{stage.name} has no current output, its last run did not finish")
             return {"rows": stage.output}
@@ -155,6 +165,10 @@ def create_app(stage: Stage, token: str) -> FastAPI:
     @app.get("/evidence/logs")
     def logs() -> dict[str, Any]:
         return {"logs": list(stage.logs)}
+
+    @app.get("/evidence/traces")
+    def traces() -> dict[str, Any]:
+        return {"spans": list(stage.spans)}
 
     @app.get("/evidence/runs")
     def runs() -> dict[str, Any]:

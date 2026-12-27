@@ -6,6 +6,9 @@ mechanisms:
     evidence:
       - 'NullPointerException|\b(?:TypeError|AttributeError|ValueError|IndexError|NameError|AssertionError|RuntimeError|ClassCastException|IllegalStateException|IllegalArgumentException|ArithmeticException|ZeroDivisionError|RecursionError|SegmentationFault|KeyNotFoundException|KeyError)\b|segmentation fault|panic:|unhandled exception|uncaught|stack ?overflow|core dumped|deadlock'
     specificity: 3
+    plain_weight: 2
+    plain:
+      - ['null pointer|\bcrash\w*|fell over|falls? over|\bbugs?\b|(?:endless|infinite) loop|unhandled|stack trace|defect in|\bdies\b|\bdied\b|\bquits?\b|blew up', '\b(?:apps?|application|workers?|functions?|code|services?|parser|program|process|jobs?|scripts?|modules?|handler|method)\b']
     triggers: {terms: ['deploy|release|version|code|commit|refactor|merge|build|image|feature|hotfix|library|upgrade'], relation: identifier}
     remedy: revert_change
     metric_after: unhandled exceptions
@@ -15,6 +18,9 @@ mechanisms:
     title: ran with an incompatible library or framework version
     evidence: ['ImportError|ModuleNotFoundError|NoSuchMethodError|ClassNotFoundException|NoClassDefFoundError|UnsupportedClassVersion|undefined symbol|(?:incompatible|conflicting) (?:version|dependenc|librar)|version conflict|requires .{0,40}(?:but|found)|has no attribute .{0,60}(?:version|module)|cannot import name']
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\b(?:library|libraries|package|framework|runtime|sdk|driver)\b', 'upgrad|updat|version|bump', 'will not|won''t|cannot|can''t|\bfail|crash|not start|\bbroke|stopped|no longer|incompatib|clash']
     triggers: {terms: ['upgrade|version|library|librar|package|depend|image|runtime|spark|beam|python|java|bump|requirements|framework'], relation: identifier}
     remedy: revert_change
     metric_after: failed starts
@@ -24,6 +30,9 @@ mechanisms:
     title: slowly used up a resource because of a leak
     evidence: ['memory leak|(?:connection|handle|thread|file descriptor)s? leak|too many open files|not (?:closed|released) .{0,40}(?:connection|handle|cursor)']
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\bleak(?:s|ed|ing)?\b|never (?:closed|released)|not (?:given back|closed|released)', '\b(?:connections?|memory|handles?|files?|threads?|cursors?)\b']
     triggers: {terms: ['deploy|release|version|code|commit|connection|cursor|close|cache'], relation: identifier}
     remedy: revert_change
     metric_after: resource use over time

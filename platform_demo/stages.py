@@ -5,12 +5,17 @@ from __future__ import annotations
 import json
 import random
 import re
+import secrets
 import sqlite3
 import statistics
 import threading
 import time
-from collections.abc import Callable
+from collections import defaultdict
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar, copy_context
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -19,6 +24,55 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 Rows = list[dict[str, Any]]
 _opener = build_opener(ProxyHandler({}))
+# One finished span: name, seconds, parent span, attributes. Set per run by the service.
+_tracer: ContextVar["Tracer | None"] = ContextVar("tracer", default=None)
+
+
+class Tracer:
+    """Records the spans of one run and hands its place in the trace to the next service."""
+
+    def __init__(self, service: str, sink: Callable[[dict[str, Any]], None], trace: str = "", parent: str = "") -> None:
+        self.service, self.sink = service, sink
+        self.trace, self.parent = trace or secrets.token_hex(16), parent
+
+    @contextmanager
+    def span(self, name: str, **facts: Any) -> Iterator[None]:
+        key, began, clock = secrets.token_hex(8), datetime.now(timezone.utc), time.perf_counter()
+        inner = Tracer(self.service, self.sink, self.trace, key)
+        before = _tracer.set(inner)
+        error = ""
+        try:
+            yield
+        except Exception as exc:
+            # OpenTelemetry: a server that refuses a bad request (4xx) has not failed. The caller has.
+            refused = getattr(exc, "status", getattr(exc, "status_code", 500)) < 500
+            error = "" if refused else str(exc)
+            if refused:
+                facts["refused"] = str(exc)[:300]
+            raise
+        finally:
+            _tracer.reset(before)
+            self.sink({"trace_id": self.trace, "span_id": key, **({"parent_span_id": self.parent} if self.parent else {}), "service": self.service,
+                       "operation": name, "start_time": began.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                       "duration_ms": round((time.perf_counter() - clock) * 1000, 1), "status": "ERROR" if error else "UNSET" if "refused" in facts else "OK",
+                       **({"error_message": error[:300]} if error else {}), **facts})
+
+
+@contextmanager
+def traced(name: str, **facts: Any) -> Iterator[None]:
+    tracer = _tracer.get()
+    if tracer is None:
+        yield
+        return
+    with tracer.span(name, **facts):
+        yield
+
+
+def trace_header() -> dict[str, str]:
+    """W3C trace context, so the called service can continue the same trace."""
+
+    tracer = _tracer.get()
+    return {"traceparent": f"00-{tracer.trace}-{tracer.parent}-01"} if tracer and tracer.parent else {}
 
 
 class StageError(RuntimeError):
@@ -30,7 +84,7 @@ def fetch(url: str, timeout: float, **query: Any) -> dict[str, Any]:
 
     target = f"{url}?{urlencode(query)}" if query else url
     try:
-        with _opener.open(Request(target), timeout=timeout) as response:
+        with _opener.open(Request(target, headers=trace_header()), timeout=timeout) as response:
             return dict(json.loads(response.read()))
     except HTTPError as exc:
         try:
@@ -88,8 +142,9 @@ class HTTPStatus(Exception):
 def ingest(settings: dict[str, Any], upstream: str, metric: Callable[[str, float], None], _: Path) -> Rows:
     pages = 12
     with ThreadPoolExecutor(max_workers=max(1, int(settings["client.parallel_requests"]))) as pool:
-        answers = pool.map(lambda n: fetch(f"{upstream}/data", float(settings["client.timeout_s"]), role=settings["client.role"], page=n), range(pages))
-        return [row for answer in answers for row in answer["rows"]]
+        jobs = [pool.submit(copy_context().run, fetch, f"{upstream}/data", float(settings["client.timeout_s"]), role=settings["client.role"], page=n)
+                for n in range(pages)]
+        return [row for job in jobs for row in job.result()["rows"]]
 
 
 # -- transform: real SQL and a real contract check ------------------------------------------
@@ -131,10 +186,29 @@ def price_v2(row: dict[str, Any]) -> float:
     return round({name[0].upper(): rate for name, rate in RATES.items()}[row["zone"]] * (row["billable_kg"] or 0), 2)
 
 
+class RatesDatabase:
+    """The table of past rates that pricing looks up, and that grows with every run.
+
+    SIMULATED: a lookup is a delay, not real work, so the demo does not load the computer.
+    Indexed rows cost nothing extra. Rows left out of the index are read one by one, so once
+    new rows are no longer indexed, every run is a little slower than the one before.
+    """
+
+    def __init__(self) -> None:
+        self.unindexed = 0
+
+    def grow(self, indexed: bool) -> float:
+        """Add this run's rows, and return how long one lookup now takes."""
+
+        self.unindexed = 0 if indexed else self.unindexed + 40_000
+        return 0.25 + self.unindexed * 1e-6
+
+
+RATES_DB: dict[Path, RatesDatabase] = defaultdict(RatesDatabase)  # one per running platform
 RELEASES = {"1.4.0": price_v1, "2.0.0": price_v2}
 
 
-def pricing(settings: dict[str, Any], upstream: str, metric: Callable[[str, float], None], _: Path) -> Rows:
+def pricing(settings: dict[str, Any], upstream: str, metric: Callable[[str, float], None], data: Path) -> Rows:
     rows = fetch(f"{upstream}/output", 5)["rows"]
     limit = max(1, int(settings["db.max_connections"]))
     wait = float(settings["db.connection_wait_s"])
@@ -143,6 +217,8 @@ def pricing(settings: dict[str, Any], upstream: str, metric: Callable[[str, floa
     waiting: list[int] = []
     using = peak = 0
     lock = threading.Lock()
+    database = RATES_DB[data]
+    cost, allowed = database.grow(settings["rates-db.index_new_rows"]), float(settings["db.statement_timeout_s"])
 
     def lookup(_: int) -> None:
         nonlocal using, peak
@@ -155,7 +231,11 @@ def pricing(settings: dict[str, Any], upstream: str, metric: Callable[[str, floa
             with lock:
                 using += 1
                 peak = max(peak, using)
-            time.sleep(0.25)
+            with traced("SELECT rate_history", peer_service="rates-db"):
+                time.sleep(min(cost, allowed))
+                if cost > allowed:
+                    raise StageError(f"canceling statement due to statement timeout: SELECT rate_history read {database.unindexed} rows in a sequential scan, "
+                                     f"limit {allowed:g} s")
         finally:
             with lock:
                 using -= 1
@@ -163,7 +243,8 @@ def pricing(settings: dict[str, Any], upstream: str, metric: Callable[[str, floa
 
     try:
         with ThreadPoolExecutor(max_workers=tasks) as workers:
-            list(workers.map(lookup, range(tasks)))
+            for job in [workers.submit(copy_context().run, lookup, n) for n in range(tasks)]:
+                job.result()
     finally:
         metric("db_connection_pool_utilization", peak / limit)
         metric("db_connections_waiting", len(waiting))
@@ -216,7 +297,7 @@ SETTINGS: dict[str, dict[str, Any]] = {
                      "feed.weight_field": "weight_kg", "feed.missing_weight_share": 0.01, "labels.contact": "carrier team"},
     "shipment-ingest": {"client.parallel_requests": 4, "client.timeout_s": 5, "client.role": "shipment-reader", "log.retention_days": 14},
     "shipment-transform": {"sql.query": QUERY, "quality.max_missing_share": 0.1, "log.retention_days": 14},
-    "charge-pricing": {"db.max_connections": 20, "db.connection_wait_s": 0.4, "worker.memory_limit_kb": 512, "release.version": "1.4.0",
+    "charge-pricing": {"db.max_connections": 20, "db.connection_wait_s": 0.4, "db.statement_timeout_s": 2, "rates-db.index_new_rows": True, "worker.memory_limit_kb": 512, "release.version": "1.4.0",
                        "log.retention_days": 14},
     "revenue-warehouse": {"iam.role": "writer", "backup.window": "02:00", "labels.cost_center": "ops"},
     "ops-dashboard": {"refresh.theme": "dark", "labels.owner": "analytics"},

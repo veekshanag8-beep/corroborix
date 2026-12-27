@@ -25,10 +25,13 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
     lines: list[str] = []
     add = lines.append
     add(f"# Approval package: {_clean(package['case_id'])}, revision {package['revision']}\n")
+    add(f"**Package:** {package['package_id']}  ")
     add(f"**Verdict:** {package['verdict'].replace('_', ' ').lower()}  ")
     first = package["findings"][0] if package["findings"] else None
     if first:
-        add(f"**Confidence:** {first['confidence']['grade']} ({first['confidence']['score']:.2f})  ")
+        sure = package["detection_confidence"]
+        add(f"**Confidence that something is wrong:** {sure['grade']} ({sure['score']:.2f})  ")
+        add(f"**Confidence in the cause:** {first['confidence']['grade']} ({first['confidence']['score']:.2f})  ")
         add(f"**Severity:** {first['severity']} ({_clean('; '.join(first['severity_reasons']))})  ")
         add(f"**Failure domain:** {_clean(first['failure_domain_title'])}  ")
     state = f"{decision['decision']} by {_clean(decision['reviewer'])} at {decision['decided_at']}: {_clean(decision['reason'])}" if decision else "PENDING"
@@ -42,6 +45,7 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
         for item in note["records"][:5]:
             add(f"- {_clean(item['text'])}{_cite(item['evidence'])}")
         add("")
+    _signals(add, package)
     for number, finding in enumerate(package["findings"], 1):
         if len(package["findings"]) > 1:
             add(f"# Incident {number}: {_clean(finding['component'])}\n")
@@ -56,13 +60,27 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
             for check in finding["cause_checks"]:
                 add(f"| {check['name']} | {check['result']} | {_clean(check['explanation'])} |")
             add("")
+        add("## Explanations compared\n")
+        add("| | Explanation | Result | Why | For | Against |\n|---|---|---|---|---|---|")
+        for row in finding["hypotheses"]:
+            why = row["reason"] + (f" Missing: {'; '.join(row['missing'])}." if row["missing"] else "")
+            add(f"| {row['id']} | {_clean(row['statement'])} | {row['status'].replace('_', ' ').lower()} | {_clean(why)} | "
+                f"{_cite(row['supporting_evidence'], 2)} | {_cite(row['contradicting_evidence'], 2)} |")
+        add("")
+        add("## What is known\n")
+        for title, key in (("Observed", "observed_facts"), ("Concluded", "inferences"), ("Taken for granted", "assumptions"), ("Not known", "unknowns")):
+            if finding["knowledge"][key]:
+                add(f"**{title}**\n")
+                for row in finding["knowledge"][key]:
+                    add(f"- {_clean(row['statement'])}{_cite(row['evidence'], 3)}")
+                add("")
         if finding["competing_causes"]:
             add("## Causes that remain possible\n")
             for item in finding["competing_causes"]:
                 add(f"- {_clean(item['change'])}{_cite(item['evidence'])}")
             add("")
         if finding["ruled_out"]:
-            add("## Changes ruled out\n")
+            add("## Changes that do not explain this failure\n")
             for item in finding["ruled_out"][:6]:
                 add(f"- {_clean(item['change'])}: {_clean(item['reason'])}{_cite(item['evidence'])}")
             add("")
@@ -77,6 +95,11 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
         for row in finding["confidence"]["rubric"]:
             add(f"| {row['criterion']} | {row['earned']:.2f} of {row['possible']:.2f} | {_clean(row['reason'])} |")
         add(f"\n{finding['confidence']['note']}\n")
+        add("## Evidence check\n")
+        add(f"Result: **{finding['verification']['result'].lower()}**. {finding['verification']['rule']}\n")
+        for row in finding["verification"]["checks"]:
+            add(f"- {row['result']}: {row['check']}. {_clean(row['detail'])}{_cite(row['evidence'], 2)}")
+        add("")
     if not package["findings"]:
         add("## Why\n")
         for reason in package["verdict_reasons"]:
@@ -125,6 +148,28 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
     return "\n".join(lines) + "\n"
 
 
+def _signals(add: Any, package: dict[str, Any]) -> None:
+    if package["anomalies"]:
+        add("## Abnormal signals, earliest first\n")
+        add("| First seen | Component | Signal | Kind | Observed | Normal | Limit | Lasts |\n|---|---|---|---|---|---|---|---|")
+        for row in package["anomalies"][:12]:
+            add(f"| {row['first_deviation'] or 'unknown'}{' (first)' if row['earliest'] else ''} | {_clean(row['component'] or '')} | {_clean(row['signal'])} | {row['class']} | "
+                f"{row['observed']} | {row['baseline']} | {row['threshold']} | {row['persistence'].lower()} |")
+        add("")
+    traces = package["traces"]
+    if traces["spans"]:
+        add("## Where the time goes\n")
+        add(f"From {traces['spans']} spans in {traces['traces']} traces. {traces['method']}\n")
+        for row in traces["own_time"][:6]:
+            add(f"- {_clean(row['service'])}, {_clean(row['operation'])}: normally {row['normal_ms']} ms, now {row['now_ms']} ms"
+                f"{', **abnormal**' if row['abnormal'] else ''}{_cite(row['evidence'], 2)}")
+        if traces["critical_path"]:
+            add("\nSlowest recent trace: " + " > ".join(f"{_clean(step['calls'] or step['service'])} ({step['duration_ms']} ms)" for step in traces["critical_path"]))
+        for row in traces["problems"]:
+            add(f"- Incomplete: {row['count']} {_clean(row['statement'])}{_cite(row['evidence'], 2)}")
+        add("")
+
+
 def _recommendation(add: Any, item: dict[str, Any]) -> None:
     add("## Recommendation\n")
     if item["kind"] == "READ_ONLY_CHECKS":
@@ -153,7 +198,16 @@ def _recommendation(add: Any, item: dict[str, Any]) -> None:
     add(f"### Risk: {risk['level'].lower()}\n")
     for factor in risk["factors"]:
         add(f"- {factor['factor'].capitalize()}, {factor['level'].lower()}: {_clean(factor['reason'])}{_cite(factor['evidence'], 3)}")
+    if risk["areas"]:
+        add("\n| What could go wrong | Likelihood | Severity | Why |\n|---|---|---|---|")
+        for row in risk["areas"]:
+            add(f"| {row['area'].capitalize()} | {row['likelihood'].lower()} | {row['severity'].lower()} | {_clean(row['reason'])}{_cite(row['evidence'], 2)} |")
     add("\n### Impact\n")
+    add(f"**Observed.** {impact['observed']['basis']}\n")
+    for row in impact["observed"]["statements"]:
+        add(f"- {_clean(row['component'])}: {_clean(row['statement'])}{_cite(row['evidence'], 3)}")
+    add(f"\n**Estimated.** {impact['estimated']['basis']}\n")
+    add(f"- Users: {_clean(impact['estimated']['user_facing'])}")
     add(f"- If applied: {_clean(impact['if_applied'])}")
     add(f"- If not: {_clean(impact['if_not_applied'])}")
     add(f"- Components downstream: {impact['blast_radius']}" if impact["dependency_map"] == "available"
@@ -170,13 +224,15 @@ def _recommendation(add: Any, item: dict[str, Any]) -> None:
         for text in check["before"]:
             add(f"- {_clean(text)}")
         add("\nAfter:\n")
-        add("| Measure | Expect | Pass if | Basis |\n|---|---|---|---|")
+        add("| Measure | Now | Expect | Pass if | Fail if | Basis |\n|---|---|---|---|---|---|")
         for row in check["after"]:
-            add(f"| {_clean(row['measure'])} | {_clean(row['expect'])} | {_clean(row['pass_if'])} | {_clean(row['source'])} |")
+            add(f"| {_clean(row['measure'])} | {_clean(row['now'])} | {_clean(row['expect'])} | {_clean(row['pass_if'])} | {_clean(row['fail_if'])} | {_clean(row['source'])} |")
         add(f"\nWatch for {check['watch_for']}. {check['watch_source']}\n")
     if item["rollback"]:
         back = item["rollback"]
         add("### Rollback\n")
+        good = back["known_good"]
+        add("Last known-good configuration: " + (f"{_clean(good['setting'])} = {_clean(good['value'])}. " if "setting" in good else "") + f"{_clean(good['note'])}\n")
         add("Roll back if any of these happens:\n")
         for text in back["when"]:
             add(f"- {_clean(text)}")
@@ -184,3 +240,6 @@ def _recommendation(add: Any, item: dict[str, Any]) -> None:
         for index, step in enumerate(back["steps"], 1):
             add(f"{index}. {_clean(step)}")
         add(f"\nThen check: {_clean(back['verify'])}\n")
+        for text in back["limitations"]:
+            add(f"- Limit of this rollback: {_clean(text)}")
+        add("")

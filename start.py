@@ -1,10 +1,15 @@
 """Start everything without Docker, on Windows, macOS or Linux:  python start.py
 
 Uses backend/.venv, creating it on the first run. Press Ctrl+C to stop.
+
+    python start.py --demo    also causes one real slowdown and shows how it is handled, up to the
+                              approval gate. Add --exit to stop afterwards instead of staying open.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import shutil
 import socket
@@ -13,7 +18,9 @@ import sys
 import time
 import urllib.request
 import venv
+from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 BACKEND, FRONTEND = ROOT / "backend", ROOT / "frontend"
@@ -57,7 +64,77 @@ def wait(url: str, seconds: float = 40) -> bool:
     return False
 
 
+def call(url: str, body: dict[str, Any] | None = None) -> Any:
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "X-Requested-With": "platform-control"})
+    with urllib.request.urlopen(request, timeout=20) as answer:
+        return json.loads(answer.read())
+
+
+def demo() -> bool:
+    """One gradual fault, from the change to the approval gate. Everything printed comes from the running system."""
+
+    app, control = f"http://127.0.0.1:{APP}", f"http://127.0.0.1:{CONTROL}"
+
+    def say(text: str) -> None:
+        print(f"[{datetime.now():%H:%M:%S}] {text}", flush=True)
+
+    say("Learning what normal looks like (about 30 seconds)...")
+    time.sleep(30)
+    if any(state["last_run"] != "SUCCESS" for state in call(control + "/state") if state["stage"] != STAGES[0]):  # the first only answers
+        say("A service is not healthy yet, so the demo was not started.")
+        return False
+    decoy = call(control + "/change", {"stage": "charge-pricing", "parameter": "log.retention_days", "value": "30"})
+    say(f"Changed by us: {decoy['change_id']}, logs are kept longer. This is harmless, and there to mislead.")
+    change = call(control + "/change", {"stage": "charge-pricing", "parameter": "rates-db.index_new_rows", "value": "false"})
+    broken = time.time()
+    say(f"Changed by us: {change['change_id']}, new rates are no longer indexed. "
+        "Each lookup now gets a little slower (the delay is simulated). Corroborix is not told.")
+    case = None
+    while case is None and time.time() - broken < 120:
+        time.sleep(1)
+        case = next(iter(call(app + "/review/cases")["cases"]), None)
+    if case is None:
+        say("No case was opened within two minutes.")
+        return False
+    failed = [state["stage"] for state in call(control + "/state") if state["last_run"] != "SUCCESS" and state["stage"] != STAGES[0]]
+    say(f"Corroborix opened a case {time.time() - broken:.0f} s after the change. "
+        + (f"Failing by now: {', '.join(failed)}." if failed else "No run has failed: it is slow, not broken.") + "\n")
+    package = call(f"{app}/review/cases/{case['case_id']}")["package"]
+    for number, stage in enumerate(package["workflow"], 1):
+        print(f"  {number}. {stage['stage']:<28} {stage['did']}")
+    print()
+    for item in [item for item in package["anomalies"] if item["harmful"] and item["incident"]][:3]:
+        print(f"  Abnormal   {item['component']}: {item['signal']} is {item['observed']}, normally {item['baseline']}, limit {item['threshold']}")
+    if path := package["traces"]["critical_path"]:
+        print("  Trace      " + " > ".join(f"{step.get('calls') or step['service']} ({step['duration_ms']} ms)" for step in path))
+    if not package["findings"]:
+        print(f"\n  {package['summary']}")
+        return False
+    finding = package["findings"][0]
+    print("\n  Explanations compared")
+    for row in finding["hypotheses"][:5]:
+        print(f"    {row['id']} {row['status']:<11} {row['statement']}\n       {row['reason']}")
+    advice, sure = finding["recommendation"], package["detection_confidence"]
+    print(f"\n  Sure that something is wrong: {sure['grade']} ({sure['score']}). Sure of the cause: {finding['confidence']['grade']} ({finding['confidence']['score']}).")
+    print(f"  Evidence   {finding['verification']['result']}, {len(package['evidence'])} cited records")
+    print(f"  Advice     {advice['action']['summary'] if advice['action'] else advice['reason']}")
+    print(f"  Risk       {advice['risk']['level']}")
+    if advice["validation"]:
+        first = advice["validation"]["after"][0]
+        print(f"  Check      {first['measure']}: now {first['now']}, passes if {first['pass_if']}")
+        print(f"  Roll back  {advice['rollback']['steps'][0]}")
+    print(f"\n  {package['package_id']}  SHA-256 {package['package_sha256']}")
+    print(f"\n  STOPPED AT THE APPROVAL GATE. Nothing was changed. Decide here:\n  {app}/cases/{package['case_id']}")
+    print(f"  The fault is still active. End it on the platform control page: {control}\n", flush=True)
+    return change["change_id"] in finding["root_cause"] and decoy["change_id"] not in finding["root_cause"]
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Start Corroborix and the sample platform.")
+    parser.add_argument("--demo", action="store_true", help="cause one real slowdown and show how it is handled")
+    parser.add_argument("--exit", action="store_true", help="with --demo: stop afterwards. Exit code 0 only if the cause was named.")
+    args = parser.parse_args()
     prepare()
     ports = [APP, CONTROL, *range(FIRST, FIRST + len(STAGES))]
     if taken := [port for port in ports if busy(port)]:
@@ -66,7 +143,9 @@ def main() -> int:
     data = ROOT / ".run" / "platform"
     data.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "PYTHONPATH": str(ROOT), "CORROBORIX_LIVE_SOURCES": str(BACKEND / "examples" / "platform.yaml"),
-           "CORROBORIX_STATIC_DIR": str(FRONTEND / "dist")}
+           "CORROBORIX_STATIC_DIR": str(FRONTEND / "dist"), "PYTHONUTF8": "1"}
+    if args.demo:  # its own case folder, so earlier cases stay as they are
+        env["CORROBORIX_CASES_DIR"] = str(ROOT / ".run" / f"demo-{datetime.now():%Y%m%d-%H%M%S}")
     running: list[subprocess.Popen[bytes]] = []
     try:
         for index, name in enumerate(STAGES):
@@ -83,7 +162,11 @@ def main() -> int:
         if not wait(f"http://127.0.0.1:{APP}/health") or not wait(f"http://127.0.0.1:{CONTROL}/health"):
             print("A service did not start. See the messages above.")
             return 1
-        print(f"\nCorroborix        http://127.0.0.1:{APP}\nPlatform control  http://127.0.0.1:{CONTROL}\n\nPress Ctrl+C to stop.", flush=True)
+        print(f"\nCorroborix        http://127.0.0.1:{APP}\nPlatform control  http://127.0.0.1:{CONTROL}\n\nPress Ctrl+C to stop.\n", flush=True)
+        if args.demo:
+            worked = demo()
+            if args.exit:
+                return 0 if worked else 1
         while all(process.poll() is None for process in running):
             time.sleep(1)
         print("A service stopped unexpectedly.")

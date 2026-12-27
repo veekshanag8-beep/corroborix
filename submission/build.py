@@ -9,6 +9,7 @@ what Corroborix returns for them. Nothing in the output is edited by hand.
 from __future__ import annotations
 
 import json
+import secrets
 import shutil
 import sys
 import tempfile
@@ -96,7 +97,8 @@ def main() -> None:
             package = service.investigate_path(path)
             save(name, package)
             if name == "textbook-pool-limit":
-                result = service.decide(package["case_id"], 1, decision="SENT_BACK", reviewer="Example reviewer",
+                service.accounts.add("example", "Example reviewer", "approver", secrets.token_urlsafe(16))
+                result = service.decide(package["case_id"], 1, decision="SENT_BACK", username="example",
                                         reason="Does this still hold without the metrics?",
                                         package_sha256=package["package_sha256"], withdraw=["metrics.json"])
                 save(f"{name}-revision-2", result["next_package"])

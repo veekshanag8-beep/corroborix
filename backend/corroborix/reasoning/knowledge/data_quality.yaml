@@ -9,6 +9,9 @@ mechanisms:
     specificity: 2
     quality_check: 'null|complete|valid|range|accepted|regex|format|between'
     self_rooted: The source data itself failed its checks, and none of the changes retrieved explains it.
+    plain_weight: 2
+    plain:
+      - ['\b(?:records?|rows?|values?|columns?|fields?|parcels?|shipments?|orders?|entries|data|feed|file|dates?|codes?|items?|customers?|address\w*|weights?|prices?|amounts?|quantit\w+)\b', '\bblanks?\b|\bempty\b|\bnulls?\b|negative|gibberish|garbage|garbled|nonsens|impossible|(?:not|no \w+) (?:filled|set|given)|unreadable|\binvalid|in the future|\byear \d{4}|corrupt|placeholder|implausible']
     triggers: {terms: ['null|join|missing|empty|complete|default|column|field|mapping|source|vendor|producer|form|valid|filter|coalesce|pars|enum|currency|unit|format'], relation: identifier}
     remedy: quarantine_data
     metric_after: share of invalid values
@@ -21,6 +24,9 @@ mechanisms:
     specificity: 2
     quality_check: 'uniq|duplic|distinct|primary'
     self_rooted: The records themselves are duplicated, and none of the changes retrieved explains it.
+    plain_weight: 2
+    plain:
+      - ['\btwice\b|duplicat|repeated|double.?(?:count|load|book)|more than once|several times', '\b(?:loaded|rows?|records?|invoices?|orders?|shipments?|parcels?|entries|events?|appears?|payments?|customers?|transactions?)\b']
     triggers: {terms: ['dedup|join|union|group by|key|merge|idempot|retry|replay|backfill|ack|window|unique|distinct|insert'], relation: identifier}
     remedy: quarantine_data
     metric_after: duplicate rate
@@ -33,6 +39,9 @@ mechanisms:
     specificity: 1
     quality_check: 'volume|row.?count|count|freshness'
     self_rooted: The source sent an abnormal volume, and none of the changes retrieved explains it.
+    plain_weight: 2
+    plain:
+      - ['\b(?:half|third|quarter|tenth|fraction|fewer|less|more|only|double|times)\b', '\busual|\bnormal|\bexpected|than (?:yesterday|last|before)|typical|\baverage']
     triggers: {terms: ['filter|join|where|source|partition|schedule|extract|region|query|limit|window|sampling|export'], relation: identifier}
     remedy: quarantine_data
     metric_after: input row count against its normal range
