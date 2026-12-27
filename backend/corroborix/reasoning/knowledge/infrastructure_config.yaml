@@ -9,12 +9,13 @@ mechanisms:
       - (?:too many|remaining) (?:clients|connections)|connection_pool_exhausted|QueuePool limit
       - (?:connection acquisition|acquir\w+ (?:a )?connection|connection checkout|checkout)\b.{0,40}\b(?:timed? ?out|slow|fail)
       - no connection (?:became )?available|waiting for a connection
+      - (?:could not|cannot|can't|unable to|failed to) (?:get|obtain|acquire|check ?out) (?:a |an )?(?:new |free |database |db )*connection\b(?! to)
     saturation: {name: 'pool|connections?', threshold: 0.85}
     plain_weight: 3
     plain:
       - ['\b(?:connections?|sessions?|pool)\b', '\ball\b.{0,40}\b(?:taken|used|busy|in use)|\bnone (?:left|free)|\bno (?:free|spare|more)\b|used up|r[au]n out|have to queue|\bwait\w* (?:for a|their)|exhaust']
       - ['\bpool\b', 'timed? ?out|timeout|\bfull\b|exhaust|\bempty\b|\bwait|could ?n[o'']t|cannot|unable|\bfail|in use']
-    triggers: {terms: ['max_?conn|pool|connections?\b'], relation: capacity, resource: 'pool|conn'}
+    triggers: {terms: ['max_?conn|pool|connections?\b|conn(?:ection)?_?(?:wait|timeout|acquire)|(?:acquire|checkout)_?timeout'], relation: capacity, resource: 'pool|conn'}
     remedy: revert_parameter
     metric_after: connection pool utilisation
     checks:

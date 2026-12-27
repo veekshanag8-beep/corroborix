@@ -20,6 +20,7 @@ from corroborix.casework import CaseService
 from corroborix.dashboard import DashboardService, DashboardSettings, build_router
 from corroborix.intake.live import LiveSources
 from corroborix.live.monitor import LiveMonitor
+from corroborix.logs import configure as configure_logs
 
 from .review import build_review_router
 
@@ -35,6 +36,7 @@ def health() -> dict[str, str | int]:
 
 
 def create_app(settings: DashboardSettings | None = None) -> FastAPI:
+    configure_logs()
     resolved = settings if settings is not None else DashboardSettings.from_env()
     cases = CaseService(os.environ.get("CORROBORIX_CASES_DIR") or "runs/casework")
     live = os.environ.get("CORROBORIX_LIVE_SOURCES")
