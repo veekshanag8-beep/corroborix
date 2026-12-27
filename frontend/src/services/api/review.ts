@@ -18,7 +18,7 @@ export interface Check { name: string; result: 'PASS' | 'SUPPORTED' | 'UNKNOWN' 
 export interface ChainLink { role: 'trigger' | 'mechanism' | 'symptom' | 'impact'; component: string | null; at: string | null; statement: string; evidence: string[] }
 export interface OtherCause { change: string; component: string | null; at: string | null; evidence: string[]; reason: string }
 export interface Recommendation {
-  kind: string; executed: false; reason?: string; safe_checks?: string[];
+  kind: string; executed: false; reason?: string; checks?: string[];
   action: null | {
     component: string; summary: string; changes_system: boolean; parameter?: string; current_value?: unknown; proposed_value?: unknown;
     value_source: string; steps: string[]; evidence: string[]; open_decisions?: string[];

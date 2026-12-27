@@ -104,7 +104,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
         <div className="space-y-2 border-t border-line px-4 py-3 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-faint">Telemetry</span>
+            <span className="text-faint">Level 1 telemetry</span>
             <span className={cx('flex items-center gap-1.5', mock ? 'text-mock' : 'text-muted')}>
               {mock ? <span className="h-2 w-2 rounded-full border border-mock" aria-hidden /> : <HealthDot state={telState} />}
               {telLabel}
