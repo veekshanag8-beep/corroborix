@@ -6,6 +6,9 @@ mechanisms:
     evidence:
       - '\bCAST\b.{0,80}(?:error|fail|invalid)|(?:error|fail\w*|invalid|bad) .{0,40}\bCAST\b|(?:bad|invalid) (?:int64|numeric|float64?|double|date|timestamp|decimal|input syntax) ?(?:value|for)|could not (?:convert|parse) .{0,60}(?:to|as)|conversion failed|invalid input syntax for|cannot convert'
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\b(?:turn|convert|cast|change|parse|read|interpret)\w*\b', '\b(?:in)?to an? (?:number|date|integer|decimal|timestamp|boolean)|\bas an? (?:number|date|integer|decimal|timestamp)', '\b(?:cannot|can''t|could ?n[o'']t|unable|never|not|no longer|n''t|fail\w*|stopp\w+)\b|chok']
     triggers: {terms: ['cast|sql|query|transform|model|conver|pars|column|view'], relation: identifier}
     remedy: revert_change
     metric_after: conversion errors
@@ -16,6 +19,9 @@ mechanisms:
     evidence:
       - 'syntax error|SQL compilation error|unrecogni[sz]ed name|invalid identifier|ambiguous (?:column|name)|not a GROUP BY expression|neither grouped nor aggregated|(?:relation|view|function) .{0,60}does not exist|invalidQuery|ProgrammingError|division by zero|scalar subquery'
     specificity: 3
+    plain_weight: 3
+    plain:
+      - ['\b(?:quer(?:y|ies)|sql|select|join|statement|view|alias|group by|aggregation)\b', 'divi\w+ by|typo|syntax|not defined|undefined|does ?n[o'']t exist|unknown|misspel|ambiguous|\brejected|\binvalid|\bbroken\b|wrong name|not (?:valid|parse)']
     triggers: {terms: ['sql|query|model|view|transform|macro|dbt|join|select|aggregat'], relation: identifier}
     remedy: revert_change
     metric_after: failed queries
@@ -27,6 +33,9 @@ mechanisms:
       - '(?:fan.?out|join explosion|cartesian|duplicate(?:d)? (?:rows|keys)|row count) .{0,80}(?:expected|exceed|increase|differ|doubled|mismatch|dropped)|rows? (?:out|written).{0,30}(?:differs?|dropped|exceeds?)|reconciliation (?:failed|mismatch|difference)|totals? (?:do not|does not|don.t) (?:match|reconcile)'
     metrics: [{name: 'rows?.?(?:out|written|count)|row_count|output', change: either, factor: 1.5}]
     specificity: 2
+    plain_weight: 3
+    plain:
+      - ['\b(?:joins?|filters?|quer(?:y|ies)|transformation|logic|aggregat\w+|calculation|model)\b', 'multipl\w+|doubl\w+|\btwice\b|too many|inflat|wrong (?:totals?|results?|numbers?|figures?)|\bloses?\b|\blosing\b|overstat|understat|no longer (?:match|add)']
     triggers: {terms: ['join|filter|where|sql|query|dedup|distinct|transform|model|logic|aggregat|key'], relation: identifier, required: true}
     remedy: revert_change
     metric_after: output row count against its normal range

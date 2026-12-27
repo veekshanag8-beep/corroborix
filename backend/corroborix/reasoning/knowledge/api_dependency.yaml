@@ -6,6 +6,9 @@ mechanisms:
     evidence: ['(?<![\w-])429(?![\w-])|too many requests|rate.?limit\w*|throttl(?:ed|ing) by|retry.after|RateLimitExceeded|requests per (?:second|minute)']
     specificity: 3
     saturation: {name: 'rate.?limit|throttl', threshold: 0.98}
+    plain_weight: 3
+    plain:
+      - ['throttl|slow down|too (?:often|many|fast|frequent)|\bquota|(?:request|call) (?:allowance|limit)|back(?:ing)? off|rate limit', '\b(?:apis?|providers?|partners?|vendors?|suppliers?|carriers?|couriers?|gateway|endpoint|calls?|requests?|calling)\b']
     triggers: {terms: ['rate|request|throughput|concurren|parallel|batch|page.?size|poll|interval|schedule|worker|replica|frequency|retry|limit|qps|rps'], relation: capacity, resource: 'request|call|rate|qps|rps'}
     demand_root: true
     remedy: revert_parameter
@@ -20,6 +23,9 @@ mechanisms:
     specificity: 1
     self_rooted: The called service reported or showed its own failure.
     self_when: '(?:vendor|partner|third.party|external|provider|status page|upstream|dependency)'
+    plain_weight: 1
+    plain:
+      - ['\b(?:apis?|endpoint|providers?|vendors?|partners?|suppliers?|carriers?|couriers?|gateway|third.party|external|remote|(?:\w+ )?(?:service|lookup))\b', '\bdown\b|outage|(?:not|n''t) (?:answer|respond|reply)|no (?:answer|response|reply)|stopped (?:answer|respond)|unavailable|\boffline|server errors?|bounc|unreachable']
     triggers: {terms: ['endpoint|url|version|client|api|retry|base'], relation: identifier}
     remedy: wait_for_dependency
     metric_after: dependency error rate
@@ -31,6 +37,9 @@ mechanisms:
     specificity: 2
     self_rooted: The API stated that the version or endpoint was retired.
     self_when: 'deprecated|removed|sunset|no longer supported|gone'
+    plain_weight: 2
+    plain:
+      - ['\b(?:apis?|endpoint|version \d+|v\d+)\b', 'switched off|turned off|retired|withdrawn|discontinued|no longer (?:offer|support|availab|exist)|shut down|end of life|\bgone\b']
     triggers: {terms: ['api|version|endpoint|client|sdk|url'], relation: identifier}
     remedy: revert_change
     metric_after: API client errors
