@@ -1,0 +1,19 @@
+# Public demo on Render's free plan. Steps: deploy/hosted/README.md
+services:
+  - type: web
+    name: corroborix
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./deploy/hosted/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      # Needed to upload a file or sign in. Render makes both values; read them under Environment.
+      - key: CORROBORIX_REVIEW_TOKEN
+        generateValue: true
+      - key: CORROBORIX_PASSWORD
+        generateValue: true
+      # Render's proxy ends HTTPS, so trust its headers. The sign-in cookie is then HTTPS-only.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"

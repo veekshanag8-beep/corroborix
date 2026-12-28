@@ -59,3 +59,18 @@ jobs:
         run: docker compose logs --tail 60
       - if: always()
         run: docker compose down --volumes
+
+  hosted-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/hosted/Dockerfile -t corroborix-hosted .
+      - name: Run it with the limits of Render's free plan
+        run: >
+          docker run --detach --name hosted --memory 512m --memory-swap 512m --cpus 0.1 --publish 8000:10000
+          --env PORT=10000 --env CORROBORIX_REVIEW_TOKEN=ci-token --env CORROBORIX_PASSWORD=ci-only-password corroborix-hosted
+      - run: python3 deploy/hosted/check.py
+      - run: docker stats --no-stream hosted
+      - if: failure()
+        run: docker logs hosted
