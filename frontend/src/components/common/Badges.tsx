@@ -21,6 +21,9 @@ export const BADGE = 'inline-flex h-5 items-center gap-1 whitespace-nowrap round
 const tint = (c: string) => ({ color: c, background: `${c}1A`, boxShadow: `inset 0 0 0 1px ${c}4D` });
 
 /* ── Severity: red/orange only, never gold. Text carries the level. ── */
+/** Cases write "SEV2", the monitored service writes "SEV-2". One badge shows both. */
+export const toSeverity = (value: string): Severity => value.replace(/^SEV(\d)/, 'SEV-$1') as Severity;
+
 export function SeverityBadge({ severity, label }: { severity: Severity; label?: string }) {
   const cls: Record<Severity, string> = {
     'SEV-1': 'bg-danger text-canvas',
@@ -39,7 +42,7 @@ export function SeverityBadge({ severity, label }: { severity: Severity; label?:
 /* ── Confidence: ordinal steps + word. Never a percentage. ── */
 export const GRADE_COLOR: Record<ConfidenceGrade, string> = {
   HIGH: COLOR.ok,
-  MEDIUM: COLOR.series2,
+  MEDIUM: COLOR.accent,
   LOW: COLOR.warn,
   NONE: COLOR.faint,
 };

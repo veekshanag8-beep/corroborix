@@ -45,11 +45,15 @@ backend to use another origin.
 
 | Route | Page | Answers |
 | --- | --- | --- |
-| `/` | Overview | What is failing, where, current grade, independent origins, stability |
-| `/monitoring` | Live Monitoring | Pool utilisation, p95 latency, 5xx rate vs thresholds; triggered rules; data state (live / last known / unavailable / mock) |
-| `/incidents` | Incidents | Search and filter; open investigation, diagnosis, integrity; export JSON report |
+| `/overview` | Overview | Headline numbers, the live platform, the case to look at first, case frequency and severity, then the monitored demo service |
+| `/monitoring` | Metrics | Health over time against each limit, pool utilisation, p95 latency, 5xx rate, correlation, triggered rules, data state (live / last known / unavailable / mock) |
+| `/services` | Service health | Live services, dependency map from case evidence, where past incidents started |
+| `/cases` | Incident cases | Search, filter and sort (kept in the address); open a row for its symptoms and cause; upload a file |
+| `/cases/:id` | One case | Symptoms against root cause, confidence rules, abnormal signals, metric readings, causal chain, timeline, tests, impact, recommendation, decision |
+| `/reports` | Reports and history | Every investigation with its report and the human decision |
+| `/incidents` | Detected incidents | Search and filter; open investigation, diagnosis, integrity; export JSON report |
 | `/investigation/:id` | Investigation | Timeline of stages actually reported, evidence explorer with lineage, extracted facts |
-| `/diagnosis/:id` | Root Cause Diagnosis | Root cause, ordinal grade with policy rationale, supporting / contradicting / missing evidence, assumptions, coverage, competing hypotheses, **abstention** |
+| `/diagnosis/:id` | Root cause analysis | Root cause, ordinal grade with policy rationale, supporting / contradicting / missing evidence, assumptions, coverage, competing hypotheses, **abstention** |
 | `/integrity/:id` | Evidence Integrity | Provenance graph (origin → source → evidence → hypothesis), shared-origin collapse, independence classes, fragility / removal tests |
 | `/audit` | Audit Trail | Gateway reads, blocked and rejected operations, read-only verification (shown only if every read reports it) |
 | `/settings` | Settings | Read-only configuration and connectivity |
@@ -67,6 +71,8 @@ There are no remediation, restart, rollback or config-changing controls anywhere
 - In `api` mode every page shows its data source: live telemetry, run artifact with its time, last known, or unavailable.
 - “Not run”, “abstained” and “unavailable” are different states with different messages.
 - Fragility is shown as counts and labelled report-only and not a probability.
+- CPU and memory are not collected. The metrics page says so, and shows example curves only on request, labelled "Demonstration data".
+- "Availability" is the share of requests without a 5xx error, taken from the recorded 5xx rate.
 - A failed request clears the data and shows an error. Mock data is never used as a fallback in `api` mode.
 
 ## Architecture
@@ -96,10 +102,15 @@ src/
 | `/api/incidents/{id}/investigation` | Investigation, Diagnosis, Integrity |
 | `/api/incidents/{id}/diagnosis` | Diagnosis, Overview |
 | `/api/incidents/{id}/fragility` | Integrity, Overview |
-| `/api/telemetry?window=60m` | Overview, Monitoring, sidebar |
+| `/api/telemetry?window=60m` | Overview, Metrics, Service health, sidebar |
 | `/api/audit` | Audit |
 | `/api/activity` | Overview |
 | `/api/system` | Settings |
+| `/review/cases`, `/review/cases/{id}` | Overview, Service health, Incident cases, Reports |
+| `/review/live` | Overview, Service health, Incident cases |
+
+Writes go only to Corroborix itself, and only when a person signs in, uploads a file, starts an investigation or records a
+decision. Nothing on any page changes a monitored system.
 
 In `api` mode the page requests data again every 15 seconds while its tab is visible.
 
@@ -123,11 +134,12 @@ Near-black and gold enterprise theme. All colours live in one place:
 
 | Role | Value |
 |---|---|
-| Canvas / sidebar / card / elevated / border | `#0B0B0C` / `#101012` / `#151517` / `#1F1F22` / `#2A2A2E` |
-| Accent (actions, active state, primary series) | `#D9A75B` |
-| Secondary series | `#8FA3B8` |
+| Canvas / sidebar / card / elevated / border | `#090908` / `#0D0C0B` / `#131211` / `#1E1C19` / `#2A2723` |
+| Accent (actions, active state, primary series) | `#DCAB4F` |
+| Secondary series (neutral) | `#9AA1AA` |
 | Critical / warning / success | `#EF5350` / `#F59E42` / `#5CC98B` |
-| Text primary / secondary / muted | `#F2F2F2` / `#A1A1AA` / `#808089` |
+| Text primary / secondary / muted | `#F6F2EA` / `#B0A99C` / `#8C8578` |
 
 Gold is never used for severity. Severity, status and health always pair colour with text or shape.
-Fonts: Geist and Geist Mono from Google Fonts, with system fallbacks when offline.
+`ui-panel` is the standard card, `ui-panel-gold` marks the one conclusion on a page, and `ui-lift` is for cards that open something.
+Fonts: the system sans and mono fonts, so nothing is downloaded.
