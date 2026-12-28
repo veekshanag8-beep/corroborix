@@ -1,0 +1,1080 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-09-88090e48b8",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:03Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-09",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "incident.json/logs#2"
+ ],
+ "summary": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none. As a result, depot_worker lost a permission it needs. depot_worker worked before the change and failed after it.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=export_failed, component=depot_worker, timestamp=2027-03-04T13:27:00Z, severity=high",
+   "at": "2027-03-04T13:27:00Z",
+   "evidence": [
+    "incident.json/alert#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 2 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:25:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "auth_connectivity",
+   "failure_domain_title": "Authentication, permissions or connectivity",
+   "mechanism": "permission_denied",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none. As a result, depot_worker lost a permission it needs. depot_worker worked before the change and failed after it.",
+   "hypotheses": [
+    {
+     "statement": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "depot_worker worked before the change and failed after it.",
+     "supporting_evidence": [
+      "incident.json/changes#1",
+      "incident.json/logs#2",
+      "incident.json/logs#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-321 changed log.retention_days on route_enricher from 7 to 14, and this caused it.",
+     "component": "route_enricher",
+     "status": "REJECTED",
+     "reason": "route_enricher has no known link to depot_worker. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "incident.json/changes#2",
+      "incident.json/logs#2",
+      "incident.json/logs#1"
+     ],
+     "contradicting_evidence": [
+      "incident.json/changes#2"
+     ],
+     "missing": [],
+     "id": "H2"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none.",
+      "evidence": [
+       "incident.json/changes#1"
+      ]
+     },
+     {
+      "statement": "depot_worker lost a permission it needs: 403 Forbidden: caller does not have storage.objects.get access to the bucket",
+      "evidence": [
+       "incident.json/logs#2"
+      ]
+     },
+     {
+      "statement": "The alert export_failed was raised.",
+      "evidence": [
+       "incident.json/alert#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none. As a result, depot_worker lost a permission it needs. depot_worker worked before the change and failed after it.",
+      "evidence": [
+       "incident.json/changes#1",
+       "incident.json/logs#2",
+       "incident.json/alert#1",
+       "incident.json/dependencies#1"
+      ]
+     },
+     {
+      "statement": "A change to 'iam' can lead to this failure.",
+      "evidence": [
+       "incident.json/changes#1"
+      ]
+     },
+     {
+      "statement": "depot_worker worked before the change and failed after it.",
+      "evidence": [
+       "incident.json/changes#1",
+       "incident.json/logs#1",
+       "incident.json/logs#2"
+      ]
+     },
+     {
+      "statement": "At risk downstream, with no failure observed yet: invoice_ingest.",
+      "evidence": [
+       "incident.json/dependencies#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "behaviour before the change: earlier runs, demand or limits",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "5 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:19:00, first sign at 13:25:00.",
+      "evidence": [
+       "incident.json/changes#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "incident.json/changes#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "4 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "incident.json/changes#1",
+       "incident.json/logs#2",
+       "incident.json/alert#1",
+       "incident.json/logs#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.65.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.65,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "lost a permission it needs"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "depot_worker worked before the change and failed after it."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "1 component(s) depend on it"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:19:00Z",
+     "statement": "IAM-77 changed iam.role on depot_worker from storage.objectViewer to none.",
+     "evidence": [
+      "incident.json/changes#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:25:00Z",
+     "statement": "depot_worker lost a permission it needs: 403 Forbidden: caller does not have storage.objects.get access to the bucket",
+     "evidence": [
+      "incident.json/logs#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:27:00Z",
+     "statement": "The alert export_failed was raised.",
+     "evidence": [
+      "incident.json/alert#1"
+     ]
+    },
+    {
+     "role": "impact",
+     "component": "depot_worker",
+     "at": null,
+     "statement": "At risk downstream, with no failure observed yet: invoice_ingest.",
+     "evidence": [
+      "incident.json/dependencies#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 6 min before the first failure.",
+     "evidence": [
+      "incident.json/changes#1",
+      "incident.json/logs#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "incident.json/changes#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "A change to 'iam' can lead to this failure.",
+     "evidence": [
+      "incident.json/changes#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "SUPPORTED",
+     "explanation": "depot_worker worked before the change and failed after it.",
+     "evidence": [
+      "incident.json/changes#1",
+      "incident.json/logs#1",
+      "incident.json/logs#2"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "file:incident.json/changes"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-321 changed log.retention_days on route_enricher from 7 to 14",
+     "component": "route_enricher",
+     "at": "2027-03-04T13:23:00Z",
+     "evidence": [
+      "incident.json/changes#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 2 min before the first failure.",
+       "evidence": [
+        "incident.json/changes#2",
+        "incident.json/logs#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "route_enricher has no known link to depot_worker.",
+       "evidence": [
+        "incident.json/changes#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "incident.json/changes#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "incident.json/changes#2",
+        "incident.json/logs#1",
+        "incident.json/logs#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "route_enricher has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "iam.role",
+     "current_value": "none",
+     "proposed_value": "storage.objectViewer",
+     "changes_system": true,
+     "evidence": [
+      "incident.json/changes#1",
+      "incident.json/logs#1",
+      "incident.json/logs#2"
+     ],
+     "open_decisions": [],
+     "summary": "Set iam.role on depot_worker back from none to storage.objectViewer.",
+     "value_source": "storage.objectViewer is the value recorded before IAM-77.",
+     "steps": [
+      "Confirm iam.role is still none on depot_worker.",
+      "Change iam.role to storage.objectViewer through the normal release process.",
+      "Check that depot_worker has picked up the new value."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.65).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:incident.json/changes. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and none can be put back.",
+       "evidence": [
+        "incident.json/changes#1"
+       ]
+      },
+      {
+       "factor": "security",
+       "level": "MEDIUM",
+       "reason": "Access is being widened or replaced. Confirm that the removal was not deliberate.",
+       "evidence": []
+      },
+      {
+       "factor": "blast radius",
+       "level": "LOW",
+       "reason": "1 component(s) depend on depot_worker.",
+       "evidence": [
+        "incident.json/dependencies#1"
+       ]
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before IAM-77.",
+       "evidence": [
+        "incident.json/changes#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "MEDIUM",
+       "severity": "HIGH",
+       "level": "MEDIUM",
+       "reason": "Access is widened or replaced. Confirm that removing it was not deliberate.",
+       "evidence": [
+        "incident.json/changes#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "1 component(s) depend on depot_worker.",
+       "evidence": [
+        "incident.json/dependencies#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "none can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "incident.json/logs#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [
+       "invoice_ingest"
+      ],
+      "user_facing": "Whoever uses invoice_ingest may see old, slow or missing results.",
+      "expected_benefit": "depot_worker should stop failing this way: depot_worker worked before the change and failed after it."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [
+      {
+       "component": "invoice_ingest",
+       "hops": 1,
+       "path": [
+        "depot_worker",
+        "invoice_ingest"
+       ],
+       "evidence": [
+        "incident.json/dependencies#1"
+       ]
+      }
+     ],
+     "blast_radius": 1,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "depot_worker should stop failing this way: depot_worker worked before the change and failed after it.",
+     "if_not_applied": "Every operation needing this permission keeps failing."
+    },
+    "validation": {
+     "before": [
+      "Confirm iam.role is none now.",
+      "Confirm the failure is still happening: permission-denied errors.",
+      "Compare the identity's current roles with those at the last successful run.",
+      "Check access audit logs for removals."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "incident.json/logs#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "iam.role",
+      "component": "depot_worker",
+      "value": "storage.objectViewer",
+      "note": "In force until IAM-77.",
+      "evidence": [
+       "incident.json/changes#1"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: Every operation needing this permission keeps failing.",
+      "It does not repair anything written while the change was live."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "none",
+     "steps": [
+      "Set iam.role on depot_worker back to none.",
+      "Confirm the running value is none.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:incident.json/changes",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:incident.json/dependencies",
+    "records_removed": 1,
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:incident.json/changes"
+  ]
+ },
+ "missing_evidence": [
+  "behaviour before the change: earlier runs, demand or limits",
+  "a second origin that confirms the failure"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:45:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "export completed successfully",
+   "evidence": "incident.json/logs#1"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Remove unused role",
+   "evidence": "incident.json/changes#1"
+  },
+  {
+   "at": "2027-03-04T13:23:00Z",
+   "kind": "change",
+   "component": "route_enricher",
+   "text": "Raised log retention",
+   "evidence": "incident.json/changes#2"
+  },
+  {
+   "at": "2027-03-04T13:25:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "403 Forbidden: caller does not have storage.objects.get access to the bucket",
+   "evidence": "incident.json/logs#2"
+  },
+  {
+   "at": "2027-03-04T13:27:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=export_failed, component=depot_worker, timestamp=2027-03-04T13:27:00Z, severity=high",
+   "evidence": "incident.json/alert#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "depot_worker",
+   "to": "invoice_ingest",
+   "evidence": "incident.json/dependencies#1"
+  }
+ ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "incident.json/alert#1",
+   "kind": "signal",
+   "source": "incident.json/alert",
+   "origin": "file:incident.json/alert",
+   "at": "2027-03-04T13:27:00Z",
+   "component": "depot_worker",
+   "text": "name=export_failed, component=depot_worker, timestamp=2027-03-04T13:27:00Z, severity=high",
+   "source_sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "incident.json/changes#1",
+   "kind": "change",
+   "source": "incident.json/changes",
+   "origin": "file:incident.json/changes",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "Remove unused role",
+   "source_sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "role": "SUPPORTS",
+   "observed": "none",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "incident.json/changes#2",
+   "kind": "change",
+   "source": "incident.json/changes",
+   "origin": "file:incident.json/changes",
+   "at": "2027-03-04T13:23:00Z",
+   "component": "route_enricher",
+   "text": "Raised log retention",
+   "source_sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "role": "CONTRADICTS",
+   "observed": 14,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "incident.json/dependencies#1",
+   "kind": "edge",
+   "source": "incident.json/dependencies",
+   "origin": "file:incident.json/dependencies",
+   "at": null,
+   "component": "depot_worker",
+   "text": "depot_worker feeds invoice_ingest",
+   "source_sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "incident.json/logs#1",
+   "kind": "log",
+   "source": "incident.json/logs",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:45:00Z",
+   "component": "depot_worker",
+   "text": "export completed successfully",
+   "source_sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "incident.json/logs#2",
+   "kind": "log",
+   "source": "incident.json/logs",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:25:00Z",
+   "component": "depot_worker",
+   "text": "403 Forbidden: caller does not have storage.objects.get access to the bucket",
+   "source_sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "incident.json/alert",
+   "locator": "incident.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "size_bytes": 111,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "incident.json/logs",
+   "locator": "incident.json",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "size_bytes": 302,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "incident.json/changes",
+   "locator": "incident.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "size_bytes": 451,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "incident.json/dependencies",
+   "locator": "incident.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "83a35fd898f8ffab58ea000390bd87bedaa083658dad2bc9c694723949f53af2",
+   "size_bytes": 61,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "incident.json/alert",
+    "question": "What was reported as abnormal?",
+    "why": "incident.json/alert should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "incident.json/logs",
+    "question": "Did depot_worker actually fail?",
+    "why": "incident.json/logs should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (incident.json/logs#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: permission_denied [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "incident.json/changes",
+    "question": "What set off the failure in depot_worker?",
+    "why": "incident.json/changes should hold change records.",
+    "hypothesis": "permission_denied",
+    "found": "2 record(s); 1 now cited (incident.json/changes#1).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: permission_denied [LOW 0.40]",
+    "after": "depot_worker: permission_denied caused by IAM-77 changed iam.role on depot_worker from storage.objectViewer to none [MEDIUM 0.65]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "incident.json/dependencies",
+    "question": "What depends on the failing component?",
+    "why": "incident.json/dependencies should hold dependencies.",
+    "hypothesis": "blast radius",
+    "found": "1 record(s); 1 now cited (incident.json/dependencies#1).",
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "depot_worker: permission_denied caused by IAM-77 changed iam.role on depot_worker from storage.objectViewer to none [MEDIUM 0.65]",
+    "after": "depot_worker: permission_denied caused by IAM-77 changed iam.role on depot_worker from storage.objectViewer to none [MEDIUM 0.65]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-ED7FD8B1E50A",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 1 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 2 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "bd2ef8271c9dd5b7f8de067e0cd0d55ff175905f9a30abf0668ee06244ec7fbc"
+}

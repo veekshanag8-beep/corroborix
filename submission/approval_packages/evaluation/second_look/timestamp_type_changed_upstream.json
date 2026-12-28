@@ -1,0 +1,944 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-03-baa76997ab",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:02Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-03",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "loader.log#2"
+ ],
+ "summary": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING. As a result, invoice_ingest failed to convert a value in a SQL transformation. invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+ "signal": [
+  {
+   "component": "invoice_ingest",
+   "text": "name=load_failed, component=invoice_ingest, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "at": "2027-03-04T13:21:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:20:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "invoice_ingest",
+   "failure_domain": "sql_transformation",
+   "failure_domain_title": "SQL or transformation error",
+   "mechanism": "cast_failure",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING. As a result, invoice_ingest failed to convert a value in a SQL transformation. invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+   "hypotheses": [
+    {
+     "statement": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+     "supporting_evidence": [
+      "schema_changes.json#1",
+      "loader.log#2",
+      "lineage.json#1",
+      "loader.log#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING.",
+      "evidence": [
+       "schema_changes.json#1"
+      ]
+     },
+     {
+      "statement": "invoice_ingest failed to convert a value in a SQL transformation: invoice_ingest: Cannot cast STRING to TIMESTAMP for column event_time in input from depot_worker",
+      "evidence": [
+       "loader.log#2"
+      ]
+     },
+     {
+      "statement": "The alert load_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING. As a result, invoice_ingest failed to convert a value in a SQL transformation. invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+      "evidence": [
+       "schema_changes.json#1",
+       "loader.log#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "statement": "The error and the change both name event_time.",
+      "evidence": [
+       "schema_changes.json#1",
+       "loader.log#2"
+      ]
+     },
+     {
+      "statement": "invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+      "evidence": [
+       "schema_changes.json#1",
+       "loader.log#1",
+       "loader.log#2"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "5 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:15:00, first sign at 13:20:00.",
+      "evidence": [
+       "schema_changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker feeds invoice_ingest.",
+      "evidence": [
+       "lineage.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "4 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "schema_changes.json#1",
+       "loader.log#2",
+       "alert.json#1",
+       "loader.log#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.75.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.75,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "failed to convert a value in a SQL transformation"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "invoice_ingest worked before the change. The failure names event_time, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:15:00Z",
+     "statement": "MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING.",
+     "evidence": [
+      "schema_changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:20:00Z",
+     "statement": "invoice_ingest failed to convert a value in a SQL transformation: invoice_ingest: Cannot cast STRING to TIMESTAMP for column event_time in input from depot_worker",
+     "evidence": [
+      "loader.log#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:21:00Z",
+     "statement": "The alert load_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 5 min before the first failure.",
+     "evidence": [
+      "schema_changes.json#1",
+      "loader.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "depot_worker feeds invoice_ingest.",
+     "evidence": [
+      "schema_changes.json#1",
+      "lineage.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name event_time.",
+     "evidence": [
+      "schema_changes.json#1",
+      "loader.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+     "evidence": [
+      "schema_changes.json#1",
+      "loader.log#1",
+      "loader.log#2"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "invoice-ingest"
+    ],
+    "trigger": [
+     "file:schema_changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "event_time.type",
+     "current_value": "STRING",
+     "proposed_value": "TIMESTAMP",
+     "changes_system": true,
+     "evidence": [
+      "schema_changes.json#1",
+      "loader.log#1",
+      "loader.log#2"
+     ],
+     "open_decisions": [],
+     "summary": "Set event_time.type on depot_worker back from STRING to TIMESTAMP.",
+     "value_source": "TIMESTAMP is the value recorded before MR-55.",
+     "steps": [
+      "Confirm event_time.type is still STRING on depot_worker.",
+      "Change event_time.type to TIMESTAMP through the normal release process.",
+      "Check that depot_worker has picked up the new value."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.75).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without file:schema_changes.json, invoice-ingest. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and STRING can be put back.",
+       "evidence": [
+        "schema_changes.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "LOW",
+       "reason": "0 component(s) depend on invoice_ingest.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before MR-55.",
+       "evidence": [
+        "schema_changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "LOW",
+       "severity": "LOW",
+       "level": "LOW",
+       "reason": "0 component(s) depend on invoice_ingest.",
+       "evidence": [
+        "lineage.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "STRING can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "invoice_ingest",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "loader.log#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "invoice_ingest should stop failing this way: invoice_ingest worked before the change. The failure names event_time, which this change altered."
+     },
+     "affected_component": "invoice_ingest",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "invoice_ingest should stop failing this way: invoice_ingest worked before the change. The failure names event_time, which this change altered.",
+     "if_not_applied": "The transformation keeps stopping at the first bad value."
+    },
+    "validation": {
+     "before": [
+      "Confirm event_time.type is STRING now.",
+      "Confirm the failure is still happening: conversion errors.",
+      "Count the source values that do not match the target type.",
+      "Compare the current query with the last version that succeeded."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "loader.log#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "event_time.type",
+      "component": "depot_worker",
+      "value": "TIMESTAMP",
+      "note": "In force until MR-55.",
+      "evidence": [
+       "schema_changes.json#1"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: The transformation keeps stopping at the first bad value.",
+      "It does not repair anything written while the change was live."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "STRING",
+     "steps": [
+      "Set event_time.type on depot_worker back to STRING.",
+      "Confirm the running value is STRING.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "file:schema_changes.json",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "invoice-ingest",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "file:schema_changes.json",
+   "invoice-ingest"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:41:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T12:41:00Z INFO invoice_ingest: load completed successfully",
+   "evidence": "loader.log#1"
+  },
+  {
+   "at": "2027-03-04T13:15:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Emit event_time as string",
+   "evidence": "schema_changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:20:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T13:20:00Z ERROR invoice_ingest: Cannot cast STRING to TIMESTAMP for column event_time in input from depot_worker",
+   "evidence": "loader.log#2"
+  },
+  {
+   "at": "2027-03-04T13:21:00Z",
+   "kind": "signal",
+   "component": "invoice_ingest",
+   "text": "name=load_failed, component=invoice_ingest, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "depot_worker",
+   "to": "invoice_ingest",
+   "evidence": "lineage.json#1"
+  }
+ ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:21:00Z",
+   "component": "invoice_ingest",
+   "text": "name=load_failed, component=invoice_ingest, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "source_sha256": "1c0d13010101f6616c064790733441931645fa293c0dedee842c77970383ea21",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "lineage.json#1",
+   "kind": "edge",
+   "source": "lineage.json",
+   "origin": "file:lineage.json",
+   "at": null,
+   "component": "depot_worker",
+   "text": "depot_worker feeds invoice_ingest",
+   "source_sha256": "4555ff27f0e1ee0c86fe4ac17202ecd42fc16a51e84002d3731ebdff8d2872fc",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "loader.log#1",
+   "kind": "log",
+   "source": "loader.log",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T12:41:00Z",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T12:41:00Z INFO invoice_ingest: load completed successfully",
+   "source_sha256": "5273a187c5167a305d503d124762ad94ecda25979e43a7f9b94928629598f915",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "loader.log#2",
+   "kind": "log",
+   "source": "loader.log",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T13:20:00Z",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T13:20:00Z ERROR invoice_ingest: Cannot cast STRING to TIMESTAMP for column event_time in input from depot_worker",
+   "source_sha256": "5273a187c5167a305d503d124762ad94ecda25979e43a7f9b94928629598f915",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "schema_changes.json#1",
+   "kind": "change",
+   "source": "schema_changes.json",
+   "origin": "file:schema_changes.json",
+   "at": "2027-03-04T13:15:00Z",
+   "component": "depot_worker",
+   "text": "Emit event_time as string",
+   "source_sha256": "f6e13862d3d5b8ff11edb406208ed9f507c298557d921d97fb6c92e189804776",
+   "role": "SUPPORTS",
+   "observed": "STRING",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "1c0d13010101f6616c064790733441931645fa293c0dedee842c77970383ea21",
+   "size_bytes": 136,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:02Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "lineage.json",
+   "locator": "lineage.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "4555ff27f0e1ee0c86fe4ac17202ecd42fc16a51e84002d3731ebdff8d2872fc",
+   "size_bytes": 79,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:02Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "loader.log",
+   "locator": "loader.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "5273a187c5167a305d503d124762ad94ecda25979e43a7f9b94928629598f915",
+   "size_bytes": 194,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:02Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "schema_changes.json",
+   "locator": "schema_changes.json",
+   "kinds": [
+    "schema",
+    "change"
+   ],
+   "sha256": "f6e13862d3d5b8ff11edb406208ed9f507c298557d921d97fb6c92e189804776",
+   "size_bytes": 285,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:02Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "loader.log",
+    "question": "Did invoice_ingest actually fail?",
+    "why": "loader.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (loader.log#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "invoice_ingest: cast_failure [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "schema_changes.json",
+    "question": "What set off the failure in invoice_ingest?",
+    "why": "schema_changes.json should hold change records.",
+    "hypothesis": "cast_failure",
+    "found": "1 record(s); 1 now cited (schema_changes.json#1).",
+    "effect": "Found what set off the failure.",
+    "before": "invoice_ingest: cast_failure [LOW 0.40]",
+    "after": "invoice_ingest: cast_failure caused by MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING [MEDIUM 0.75]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "lineage.json",
+    "question": "What depends on the failing component?",
+    "why": "lineage.json should hold dependencies.",
+    "hypothesis": "blast radius",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "invoice_ingest: cast_failure caused by MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING [MEDIUM 0.75]",
+    "after": "invoice_ingest: cast_failure caused by MR-55 changed event_time.type on depot_worker from TIMESTAMP to STRING [MEDIUM 0.75]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-6C5FD8DDF208",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 1 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 1 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "d4fd1cbd782ad330bd6321b30754844c3fa0d1c54d3b24b4d77705393841f7a4"
+}

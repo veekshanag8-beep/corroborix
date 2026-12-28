@@ -84,13 +84,14 @@ It covers all nine failure classes of the brief: data pipeline, data quality, sc
 
 ## Submission
 
-| Deliverable | Where |
-| --- | --- |
-| Design document | [submission/DESIGN_DOCUMENT.md](submission/DESIGN_DOCUMENT.md) |
-| Approval packages (JSON and readable) | [submission/approval_packages](submission/approval_packages) |
-| Reasoning traces | [submission/reasoning_traces](submission/reasoning_traces) |
-| Usage declaration | [submission/USAGE_DECLARATION.md](submission/USAGE_DECLARATION.md) |
-| Evaluation results | [evaluation/RESULTS.md](evaluation/RESULTS.md) |
+| # | Deliverable | Where |
+| --- | --- | --- |
+| 1 | Working framework, one-command setup | [Quick start](#quick-start), and [how to run any incident bundle](#investigate-your-own-incident) |
+| 2 | Approval packages, JSON and readable | [All 89 packages](submission/INDEX.md), covering every practice and evaluation incident |
+| 3 | Design document, 4 pages at most | [PDF](submission/DESIGN_DOCUMENT.pdf) · [Markdown](submission/DESIGN_DOCUMENT.md) |
+| 4 | Reasoning traces | One for each package, in [the same list](submission/INDEX.md) |
+| 5 | Live demo | `python start.py --demo` · [Demo guide](docs/DEMO_GUIDE.md) |
+| 6 | Usage declaration | [submission/USAGE_DECLARATION.md](submission/USAGE_DECLARATION.md) |
 
 ## Quick start
 
@@ -169,7 +170,7 @@ The package also holds the risk, impact, validation and rollback steps. Open the
 | [Load test](submission/approval_packages/false-alarm-load-test.md) | Recognising planned work | `FALSE_ALARM` |
 | [Only an alert and a ticket](submission/approval_packages/too-little-evidence.md) | Refusing to guess | `INSUFFICIENT_EVIDENCE`, with a list of what is missing |
 
-`python submission/build.py`, run with the backend's Python, rebuilds all of them.
+`python submission/build.py`, run with the backend's Python, rebuilds all of them, and the packages and traces for all 82 practice and evaluation incidents.
 
 ## Investigate your own incident
 
@@ -195,7 +196,7 @@ File names help but are not required. Every investigation returns an approval pa
 corroborix cases                                  # list cases and decisions
 corroborix decide <case-id> --help                # approve, reject or send back
 corroborix account add <name> --role approver     # add someone who may decide
-corroborix verify <package.json>                  # check that a package is unchanged
+corroborix verify <package.json>                  # check a package from your own cases
 ```
 
 If `corroborix` is not found, use `backend/.venv/Scripts/python -m corroborix.cli` on Windows, or `backend/.venv/bin/python -m corroborix.cli` elsewhere.

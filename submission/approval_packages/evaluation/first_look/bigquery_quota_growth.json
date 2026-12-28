@@ -1,0 +1,973 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-10-cf145505d4",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:05Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-10",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "jobs.jsonl#1"
+ ],
+ "summary": "depot_worker exceeded a cloud quota because jobs_in_flight grew from 41 to 100 with no change recorded.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=query_errors, component=depot_worker, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "at": "2027-03-04T13:21:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [
+  {
+   "component": "depot_worker",
+   "signal": "jobs_in_flight",
+   "class": "deviation",
+   "observed": 100.0,
+   "baseline": 41.0,
+   "threshold": 61.5,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2027-03-04T13:11:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "3 reading(s) above the normal limit of 61.5, learned from its own earlier readings. Before, it was about 41.",
+   "evidence": [
+    "metrics.json#2",
+    "metrics.json#5",
+    "metrics.json#6",
+    "metrics.json#7"
+   ],
+   "incident": 1,
+   "earliest": true
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 1 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 3 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "2 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 0 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:27:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "gcp_service",
+   "failure_domain_title": "Cloud service degradation or misconfiguration",
+   "mechanism": "cloud_quota_exceeded",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "depot_worker exceeded a cloud quota because jobs_in_flight grew from 41 to 100 with no change recorded.",
+   "hypotheses": [
+    {
+     "statement": "depot_worker received more work than its limit allows.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "jobs_in_flight grew from 41 to 100 with no change recorded.",
+     "supporting_evidence": [
+      "metrics.json#1",
+      "metrics.json#6"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "jobs_in_flight grew from 41 to 100 with no change recorded.",
+      "evidence": [
+       "metrics.json#1",
+       "metrics.json#6"
+      ]
+     },
+     {
+      "statement": "depot_worker exceeded a cloud quota: Quota exceeded: Your project exceeded quota for concurrent queries. For more information, see https://cloud.google.com/bigquery",
+      "evidence": [
+       "jobs.jsonl#1"
+      ]
+     },
+     {
+      "statement": "depot_worker: jobs_in_flight moved from 41 to 100",
+      "evidence": [
+       "metrics.json#2",
+       "metrics.json#5",
+       "metrics.json#6"
+      ]
+     },
+     {
+      "statement": "The alert query_errors was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "depot_worker exceeded a cloud quota because jobs_in_flight grew from 41 to 100 with no change recorded.",
+      "evidence": [
+       "metrics.json#1",
+       "metrics.json#6",
+       "jobs.jsonl#1",
+       "metrics.json#2",
+       "metrics.json#5",
+       "alert.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "6 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "6 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "metrics.json#1",
+       "metrics.json#6",
+       "jobs.jsonl#1",
+       "metrics.json#2"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.65.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.65,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "exceeded a cloud quota"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "demand grew"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "stated directly by the evidence"
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "the trigger and mechanism share their evidence"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:19:00Z",
+     "statement": "jobs_in_flight grew from 41 to 100 with no change recorded.",
+     "evidence": [
+      "metrics.json#1",
+      "metrics.json#6"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:19:00Z",
+     "statement": "depot_worker exceeded a cloud quota: Quota exceeded: Your project exceeded quota for concurrent queries. For more information, see https://cloud.google.com/bigquery",
+     "evidence": [
+      "jobs.jsonl#1"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:11:00Z",
+     "statement": "depot_worker: jobs_in_flight moved from 41 to 100",
+     "evidence": [
+      "metrics.json#2",
+      "metrics.json#5",
+      "metrics.json#6"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:21:00Z",
+     "statement": "The alert query_errors was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "depot-worker"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "jobs_in_flight",
+     "current_value": 100.0,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "metrics.json#1",
+      "metrics.json#6"
+     ],
+     "open_decisions": [
+      "Is the growth from 41 to 100 expected?",
+      "What new limit is acceptable?"
+     ],
+     "summary": "Reduce demand on depot_worker, or ask for a limit above the observed 100.",
+     "value_source": "Observed demand. The evidence does not contain an approved new limit.",
+     "steps": [
+      "Find which caller grew.",
+      "Spread or batch its requests, or request a higher limit."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.65).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:metrics.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "The step affects data or access, so keep the original until it is validated.",
+       "evidence": []
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "No earlier measurement of this step was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "Nothing else is touched.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "Record the present state first. The evidence does not show how to undo this step.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "jobs.jsonl#1"
+        ]
+       },
+       {
+        "component": "depot_worker",
+        "statement": "jobs_in_flight went from 41 to 100.",
+        "evidence": [
+         "metrics.json#2",
+         "metrics.json#5",
+         "metrics.json#6"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "Requests should fit the limit again."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "Requests should fit the limit again.",
+     "if_not_applied": "Every job sharing this quota is at risk."
+    },
+    "validation": {
+     "before": [
+      "Confirm jobs_in_flight is 100.0 now.",
+      "Confirm the failure is still happening: quota utilisation.",
+      "Compare usage with the quota in the same project and region.",
+      "Find which job's usage grew."
+     ],
+     "after": [
+      {
+       "measure": "jobs_in_flight on depot_worker",
+       "now": "100",
+       "expect": "near 41, its level before the incident",
+       "pass_if": "at most 61.5",
+       "fail_if": "above 61.5",
+       "source": "Derived from the retrieved samples.",
+       "evidence": [
+        "metrics.json#2",
+        "metrics.json#5",
+        "metrics.json#6"
+       ]
+      },
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "jobs.jsonl#1"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "jobs_in_flight on depot_worker",
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": false,
+      "note": "The last working configuration is not in the evidence. Find it before you start."
+     },
+     "limitations": [
+      "It brings the present fault back: Every job sharing this quota is at risk.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "jobs_in_flight on depot_worker is not at most 61.5",
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": 100.0,
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:metrics.json",
+    "records_removed": 7,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:metrics.json"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:39:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=40",
+   "evidence": "metrics.json#1"
+  },
+  {
+   "at": "2027-03-04T12:47:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=42",
+   "evidence": "metrics.json#2"
+  },
+  {
+   "at": "2027-03-04T13:11:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=99",
+   "evidence": "metrics.json#5"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "Quota exceeded: Your project exceeded quota for concurrent queries. For more information, see https://cloud.google.com/bigquery",
+   "evidence": "jobs.jsonl#1"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=100",
+   "evidence": "metrics.json#6"
+  },
+  {
+   "at": "2027-03-04T13:21:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=query_errors, component=depot_worker, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "evidence": "alert.json#1"
+  },
+  {
+   "at": "2027-03-04T13:27:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=100",
+   "evidence": "metrics.json#7"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:21:00Z",
+   "component": "depot_worker",
+   "text": "name=query_errors, component=depot_worker, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "source_sha256": "6518ed9029c5393ab1a19f0ef02378370104f5721c2beff055d6981ec3d17b8a",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "jobs.jsonl#1",
+   "kind": "log",
+   "source": "jobs.jsonl",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "Quota exceeded: Your project exceeded quota for concurrent queries. For more information, see https://cloud.google.com/bigquery",
+   "source_sha256": "8ec93f6d6a273b74f24c00b63c8f577a20aa6f48a9151c5dc97f0c1bc678e6d4",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#1",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T12:39:00Z",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=40",
+   "source_sha256": "756aea97528b847b0049f848a414773646c23029baa43add93616d0d2d278b62",
+   "role": "SUPPORTS",
+   "observed": 40.0,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#2",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T12:47:00Z",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=42",
+   "source_sha256": "756aea97528b847b0049f848a414773646c23029baa43add93616d0d2d278b62",
+   "role": "SUPPORTS",
+   "observed": 42.0,
+   "expected": 41.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#5",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:11:00Z",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=99",
+   "source_sha256": "756aea97528b847b0049f848a414773646c23029baa43add93616d0d2d278b62",
+   "role": "SUPPORTS",
+   "observed": 99.0,
+   "expected": 41.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#6",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=100",
+   "source_sha256": "756aea97528b847b0049f848a414773646c23029baa43add93616d0d2d278b62",
+   "role": "SUPPORTS",
+   "observed": 100.0,
+   "expected": 41.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#7",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:27:00Z",
+   "component": "depot_worker",
+   "text": "jobs_in_flight=100",
+   "source_sha256": "756aea97528b847b0049f848a414773646c23029baa43add93616d0d2d278b62",
+   "role": "CONTEXT",
+   "observed": 100.0,
+   "expected": 41.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "6518ed9029c5393ab1a19f0ef02378370104f5721c2beff055d6981ec3d17b8a",
+   "size_bytes": 135,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "72346669d8ad1d46d56fe5aca6f30cf8b6f1bc2a497aa919a3a3817178a4b17d",
+   "size_bytes": 18,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "jobs.jsonl",
+   "locator": "jobs.jsonl",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "8ec93f6d6a273b74f24c00b63c8f577a20aa6f48a9151c5dc97f0c1bc678e6d4",
+   "size_bytes": 225,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "metrics.json",
+   "locator": "metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "756aea97528b847b0049f848a414773646c23029baa43add93616d0d2d278b62",
+   "size_bytes": 614,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 7,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "jobs.jsonl",
+    "question": "Did depot_worker actually fail?",
+    "why": "jobs.jsonl should hold run history.",
+    "hypothesis": "real incident against false alarm",
+    "found": "1 record(s), 1 showing failure; 1 now cited (jobs.jsonl#1).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: cloud_quota_exceeded [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "cloud_quota_exceeded",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "depot_worker: cloud_quota_exceeded [LOW 0.40]",
+    "after": "depot_worker: cloud_quota_exceeded [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "metrics.json",
+    "question": "Everything about the failure comes from one origin (depot-worker). Does another agree?",
+    "why": "metrics.json should hold metrics, from an origin not read yet.",
+    "hypothesis": "cloud_quota_exceeded",
+    "found": "7 record(s); 4 now cited (metrics.json#1, metrics.json#6, metrics.json#2).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: cloud_quota_exceeded [LOW 0.40]",
+    "after": "depot_worker: cloud_quota_exceeded [MEDIUM 0.65]",
+    "records": 7,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-18A70F17425D",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 1 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 1 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "8 of 9 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "dc4ead848c35bab3dba9229e29a5fa192eb6f3e83e38443f97cfcb2eb8cf24a7"
+}
