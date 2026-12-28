@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RefreshProvider } from './hooks/refresh';
 import { SelectionProvider } from './hooks/selection';
+import { SessionProvider } from './hooks/session';
+import { ToastProvider } from './hooks/toast';
 import { AppLayout } from './components/layout/AppLayout';
 import { OverviewPage } from './pages/OverviewPage';
 import { MonitoringPage } from './pages/MonitoringPage';
@@ -21,6 +23,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <RefreshProvider>
+        <SessionProvider>
+        <ToastProvider>
         <SelectionProvider>
           <Routes>
             <Route element={<AppLayout />}>
@@ -45,6 +49,8 @@ export default function App() {
             </Route>
           </Routes>
         </SelectionProvider>
+        </ToastProvider>
+        </SessionProvider>
       </RefreshProvider>
     </BrowserRouter>
   );

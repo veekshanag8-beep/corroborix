@@ -3,14 +3,19 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Search, Upload, X } from 'lucide-react';
 import { DATA_MODE } from '../services/api';
 import { review, type CaseRow, type Package } from '../services/api/review';
+import { usePackages } from '../hooks/packages';
+import { useToast } from '../hooks/toast';
 import { usePoll } from '../hooks/usePoll';
 import { Button, Card, CONTROL_CLS, PageHeader } from '../components/common/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { ConfidenceBadge, SeverityBadge, toSeverity } from '../components/common/Badges';
 import { ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
 import { SymptomToCause } from '../components/cases/Insight';
+import { FlowBar } from '../components/cases/InvestigationFlow';
 import { LivePlatform } from '../components/cases/LivePlatform';
 import { isConfirmed, severityOf, sortCases, type SortKey } from '../utils/cases';
+import { flowOf, isRecovered, RANGES, within } from '../utils/flow';
+import { detectedAt } from '../utils/investigation';
 import { cx, fmtDateTime } from '../utils/format';
 
 export function CasesPage() {
@@ -28,13 +33,19 @@ function Cases() {
   const cases = usePoll(review.cases, 'cases', 2);
   const live = usePoll(review.live, 'live', 2);
 
+  const toast = useToast();
+  const { of, ready } = usePackages(sortCases(cases.data?.cases ?? [], 'newest'));
+
   async function start(label: string, work: () => Promise<Package>) {
     setBusy(label);
     setError('');
     try {
-      navigate(`/cases/${(await work()).case_id}`);
+      const made = await work();
+      toast({ tone: 'ok', title: 'Investigation finished', text: made.summary.slice(0, 140) });
+      navigate(`/cases/${made.case_id}`);
     } catch (e) {
       setError((e as Error).message);
+      toast({ tone: 'bad', title: 'The investigation did not start', text: (e as Error).message });
     } finally {
       setBusy('');
       if (file.current) file.current.value = '';
@@ -50,11 +61,11 @@ function Cases() {
     }, { replace: true });
 
   const all = cases.data?.cases ?? [];
-  const [q, verdict, severity, state, sort] = ['q', 'verdict', 'severity', 'state', 'sort'].map((k) => query.get(k) ?? '');
+  const [q, verdict, severity, state, sort, range, health] = ['q', 'verdict', 'severity', 'state', 'sort', 'range', 'health'].map((k) => query.get(k) ?? '');
   const rows = sortCases(
     all.filter((c) =>
       (!q || `${c.component} ${c.name} ${c.summary} ${c.case_id} ${c.failure_domain}`.toLowerCase().includes(q.trim().toLowerCase())) &&
-      (!verdict || c.verdict === verdict) && (!state || c.state === state) && (!severity || (isConfirmed(c) && severityOf(c) === Number(severity)))),
+      (!verdict || c.verdict === verdict) && within(c.created_at, range) && (!health || (isConfirmed(c) && !!of(c) && isRecovered(of(c)) === (health === 'RECOVERED'))) && (!state || c.state === state) && (!severity || (isConfirmed(c) && severityOf(c) === Number(severity)))),
     sort === 'severity' || sort === 'confidence' ? (sort satisfies SortKey) : 'newest',
   );
   return (
@@ -79,10 +90,12 @@ function Cases() {
         <ErrorState error={cases.error} what="cases" />
       ) : !cases.data ? (
         <Card padded={false}><LoadingState label="Loading cases…" /></Card>
+      ) : health && !ready ? (
+        <Card padded={false}><LoadingState label="Reading the cases…" /></Card>
       ) : !rows.length ? (
         <Card padded={false}>{all.length ? <EmptyState title="No case matches these filters" description="Change or clear the filters." /> : <EmptyState title="No cases yet" description="Upload an incident file, or break something on the live platform." />}</Card>
       ) : (
-        <ul className="space-y-2.5">{rows.map((c) => <CaseItem key={c.case_id} row={c} />)}</ul>
+        <ul className="space-y-2.5">{rows.map((c) => <CaseItem key={c.case_id} row={c} pkg={of(c)} />)}</ul>
       )}
     </>
   );
@@ -94,7 +107,7 @@ type Set = (key: string, value: string) => void;
 /** Filters live in the address, so a filtered list can be linked to and survives a reload. */
 function Filters({ query, set, clear, shown, total }: { query: URLSearchParams; set: Set; clear: () => void; shown: number; total: number }) {
   const get = (k: string) => query.get(k) ?? '';
-  const active = ['q', 'verdict', 'severity', 'state', 'mode'].some(get);
+  const active = ['q', 'verdict', 'severity', 'state', 'range', 'health'].some(get);
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <label className="relative flex min-w-[220px] flex-1 items-center sm:max-w-xs">
@@ -115,20 +128,29 @@ function Filters({ query, set, clear, shown, total }: { query: URLSearchParams; 
         <option value="REJECTED">Rejected</option>
         <option value="SENT_BACK">Sent back</option>
       </select>
-      <select aria-label="Sort by" className={CONTROL_CLS} value={get('sort') || 'newest'} onChange={(e) => set('sort', e.target.value === 'newest' ? '' : e.target.value)}>
+      <select aria-label="Signals" className={CONTROL_CLS} value={get('health')} onChange={(e) => set('health', e.target.value)}>
+        <option value="">Any signal state</option>
+        <option value="ACTIVE">Still abnormal</option>
+        <option value="RECOVERED">Back to normal</option>
+      </select>
+      <select aria-label="Time range" className={CONTROL_CLS} value={get('range')} onChange={(e) => set('range', e.target.value)}>
+        <option value="">Any time</option>
+        {Object.entries(RANGES).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
+      </select>
+      <select aria-label="Sort by" className={cx(CONTROL_CLS, 'sm:ml-auto')} value={get('sort') || 'newest'} onChange={(e) => set('sort', e.target.value === 'newest' ? '' : e.target.value)}>
         <option value="newest">Newest first</option>
         <option value="severity">Most serious first</option>
         <option value="confidence">Strongest evidence first</option>
       </select>
       {active && <Button variant="ghost" icon={<X className="h-3.5 w-3.5" />} onClick={clear}>Clear</Button>}
-      <span className="ml-auto font-mono text-xs text-faint" role="status">{shown} of {total}</span>
+      <span className="font-mono text-xs text-faint" role="status">{shown} of {total}</span>
     </div>
   );
 }
 
 const EDGE: Record<number, string> = { 1: 'before:bg-danger', 2: 'before:bg-warn', 3: 'before:bg-warn/50' };
 
-function CaseItem({ row: c }: { row: CaseRow }) {
+function CaseItem({ row: c, pkg }: { row: CaseRow; pkg: Package | null }) {
   const [open, setOpen] = useState(false);
   const confirmed = isConfirmed(c);
   const panel = `case-${c.case_id}`;
@@ -147,7 +169,13 @@ function CaseItem({ row: c }: { row: CaseRow }) {
             <span className="flex items-center gap-2 sm:ml-auto"><ModeBadge mode={c.mode} /><StateBadge value={c.state} /></span>
           </div>
           <p className="mt-1.5 line-clamp-2 max-w-[110ch] text-[13px] leading-relaxed text-muted">{c.summary}</p>
-          <p className="mt-1 font-mono text-[11px] text-faint">{fmtDateTime(c.created_at)}{c.revision > 1 ? `, revision ${c.revision}` : ''}{c.incidents > 1 ? `, ${c.incidents} incidents` : ''}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-faint">
+            <FlowBar steps={pkg ? flowOf(pkg, confirmed ? pkg.findings[0] : undefined) : null} />
+            <span>{pkg && detectedAt(pkg) ? `Detected ${fmtDateTime(detectedAt(pkg))}` : `Opened ${fmtDateTime(c.created_at)}`}</span>
+            {pkg && pkg.anomalies.length > 0 && <span>{pkg.anomalies.length} abnormal signal{pkg.anomalies.length === 1 ? '' : 's'}</span>}
+            {c.revision > 1 && <span>Revision {c.revision}</span>}
+            {c.incidents > 1 && <span>{c.incidents} incidents</span>}
+          </div>
         </Link>
       </div>
       {open && <div id={panel} className="animate-fade-in border-t border-line bg-canvas/40 p-4"><ShortAnswer row={c} /></div>}

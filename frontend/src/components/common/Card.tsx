@@ -19,7 +19,7 @@ export function Card({ title, subtitle, info, actions, children, className, body
   return (
     <section id={id} className={cx('min-w-0 ui-panel', className)}>
       {(title || actions) && (
-        <header className="flex min-h-[48px] items-center justify-between gap-3 border-b border-line/80 px-4 py-2.5">
+        <header className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line/80 px-4 py-2.5">
           <div className="min-w-0">
             {title && (
               <h2 className="flex items-center gap-1.5 ui-card-title">
@@ -27,9 +27,9 @@ export function Card({ title, subtitle, info, actions, children, className, body
                 {info && <InfoTip text={info} />}
               </h2>
             )}
-            {subtitle && <p className="mt-0.5 truncate font-mono text-xs text-faint">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-faint">{subtitle}</p>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
+          {actions && <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
         </header>
       )}
       <div className={cx(padded && 'p-4', bodyClassName)}>{children}</div>
