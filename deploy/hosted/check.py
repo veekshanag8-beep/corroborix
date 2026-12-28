@@ -8,6 +8,15 @@ import time
 import urllib.error
 import urllib.request
 
+# What each prepared case must conclude. A missing evidence file would change this.
+EXPECTED = {
+    "live-slowdown": "CONFIRMED_INCIDENT",
+    "two-hop-column-dropped": "CONFIRMED_INCIDENT",
+    "two-incidents": "CONFIRMED_INCIDENT",
+    "instruction-in-a-log": "CONFIRMED_INCIDENT",
+    "false-alarm-load-test": "FALSE_ALARM",
+    "too-little-evidence": "INSUFFICIENT_EVIDENCE",
+}
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000").rstrip("/")
 
 
@@ -29,7 +38,10 @@ def main() -> None:
     print(f"answered after {time.monotonic() - began:.0f} s")
     assert b"<title>" in get("/"), "the dashboard is not served"
     listed = json.loads(get("/review/cases"))
-    assert len(listed["cases"]) >= 6, "the prepared cases are missing"
+    for name, verdict in EXPECTED.items():
+        shown = [c["verdict"] for c in listed["cases"] if c["case_id"].startswith(name + "-")]
+        if verdict not in shown:
+            sys.exit(f"{name}: expected {verdict}, shown {shown or 'nothing'}")
     assert listed["token_required"], "anyone could upload"
     slow = next(c for c in listed["cases"] if c["case_id"].startswith("live-slowdown"))
     package = json.loads(get(f"/review/cases/{slow['case_id']}"))["package"]
@@ -40,7 +52,7 @@ def main() -> None:
         sys.exit("An upload without the token was accepted.")
     except urllib.error.HTTPError as refused:
         assert refused.code == 401, refused.code
-    print(f"{len(listed['cases'])} cases shown, upload without a token refused")
+    print(f"{len(listed['cases'])} cases shown with the right verdicts, upload without a token refused")
 
 
 if __name__ == "__main__":

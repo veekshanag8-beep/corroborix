@@ -68,3 +68,7 @@ The demo platform was watched while healthy for 44 polls (about 90 seconds): 0 c
 - The optional Claude planner against the real service (only a stand-in client)
 - The live tests use real time, so a computer that stalls for a second or two can really slow a service and open its own case.
   The final version passed the full live suite 8 times in a row on one PC
+
+## If a live test fails
+
+`test_live_platform.py` runs the demo platform and measures real response times. On a busy computer, `test_a_database_that_slows_down_is_found_before_anything_fails` can fail because the computer itself slows the other services down. Close other programs and run that file alone. CI runs it on an otherwise idle machine.
