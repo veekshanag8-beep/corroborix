@@ -1,9 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { FlaskConical } from 'lucide-react';
 import { DATA_MODE } from '../../services/api';
+import { review } from '../../services/api/review';
+import { usePoll } from '../../hooks/usePoll';
+import { useToast } from '../../hooks/toast';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
+
+/** Says when a case opens by itself while someone is looking at another page. */
+function CaseWatch() {
+  const toast = useToast();
+  const cases = usePoll(review.cases, 'watch', 10);
+  const seen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!cases.data) return;
+    const fresh = seen.current ? cases.data.cases.filter((c) => !seen.current!.has(c.case_id)) : [];
+    seen.current = new Set([...(seen.current ?? []), ...cases.data.cases.map((c) => c.case_id)]);
+    for (const c of fresh) toast({ tone: 'alert', title: `New case: ${c.component ?? c.name}`, text: c.summary.slice(0, 140), to: `/cases/${c.case_id}` });
+  }, [cases.data, toast]);
+  return null;
+}
 
 export function AppLayout() {
   const [open, setOpen] = useState(false);
@@ -11,6 +28,7 @@ export function AppLayout() {
 
   return (
     <div className="flex h-full">
+      {DATA_MODE === 'api' && <CaseWatch />}
       <Sidebar open={open} onClose={() => setOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onMenu={() => setOpen(true)} />
@@ -24,7 +42,7 @@ export function AppLayout() {
               </span>
             </div>
           )}
-          <div key={pathname.split('/')[1]} className="mx-auto max-w-[1440px] animate-fade-in px-4 py-6 lg:px-8">
+          <div key={pathname.split('/')[1]} className="mx-auto max-w-[1480px] animate-fade-in px-4 py-6 lg:px-8">
             <Outlet />
           </div>
         </main>

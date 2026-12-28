@@ -8,6 +8,7 @@ import { BUTTON_CLS } from '../common/Card';
 import { Tooltip } from '../common/InfoTip';
 import { cx } from '../../utils/format';
 import { navForPath } from './nav';
+import { SearchPalette } from './SearchPalette';
 
 export function Header({ onMenu }: { onMenu: () => void }) {
   const { pathname } = useLocation();
@@ -17,7 +18,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
   const mock = DATA_MODE === 'mock';
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur-md lg:px-8">
       <button className="rounded p-1.5 text-muted hover:bg-raised lg:hidden" onClick={onMenu} aria-label="Open navigation">
         <Menu className="h-4 w-4" />
       </button>
@@ -37,8 +38,9 @@ export function Header({ onMenu }: { onMenu: () => void }) {
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
+        <SearchPalette />
         {lastUpdated && (
-          <span className="mr-1 hidden whitespace-nowrap font-mono text-xs text-faint lg:inline">
+          <span className="mr-1 hidden whitespace-nowrap font-mono text-xs text-faint xl:inline">
             updated <span className="tabular text-muted">{fmtTime(lastUpdated, true)} UTC</span>
           </span>
         )}

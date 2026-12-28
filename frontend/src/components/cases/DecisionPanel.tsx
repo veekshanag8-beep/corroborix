@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { review, type CaseView, type Decision } from '../../services/api/review';
-import { usePoll } from '../../hooks/usePoll';
+import { useSession } from '../../hooks/session';
+import { useToast } from '../../hooks/toast';
 import { fmtDateTime } from '../../utils/format';
 import { BUTTON_CLS, Card, CONTROL_CLS } from '../common/Card';
 import { StateBadge } from './bits';
@@ -12,8 +13,9 @@ const FILL = 'inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medi
 export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView; tokenRequired: boolean; onDone: () => void }) {
   const { package: pkg, decisions, state, latest_revision } = view;
   const navigate = useNavigate();
-  const session = usePoll(review.session, 'session', 0);
-  const account = session.data?.account ?? null;
+  const session = useSession();
+  const account = session.account;
+  const toast = useToast();
   const [reason, setReason] = useState('');
   const [token, setToken] = useState('');
   const [withdraw, setWithdraw] = useState<string[]>([]);
@@ -34,6 +36,7 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
       setWithdraw([]);
       if (result.next_package) navigate(`/cases/${pkg.case_id}`);
       setMessage({ bad: !!result.next_error, text: result.next_error ?? (result.next_package ? `Revision ${result.next_package.revision} is ready. It answers your question.` : 'Decision recorded. Nothing was executed.') });
+      toast({ tone: 'ok', title: { APPROVED: 'Approved', REJECTED: 'Rejected', SENT_BACK: 'Sent back' }[decision], text: `Recorded for ${pkg.package_id}.` });
       onDone();
     } catch (err) {
       setMessage({ bad: true, text: (err as Error).message });
@@ -113,15 +116,17 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
   );
 }
 
-function SignIn({ token, setToken, tokenRequired, onDone }: { token: string; setToken: (t: string) => void; tokenRequired: boolean; onDone: () => void }) {
+export function SignIn({ token, setToken, tokenRequired, onDone }: { token: string; setToken: (t: string) => void; tokenRequired: boolean; onDone: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const toast = useToast();
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
     try {
-      await review.signIn(username, password, token);
+      const { account } = await review.signIn(username, password, token);
+      toast({ tone: 'ok', title: account ? `Signed in as ${account.name}` : 'Signed in' });
       onDone();
     } catch (err) {
       setError((err as Error).message);
