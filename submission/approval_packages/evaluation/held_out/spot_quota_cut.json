@@ -1,0 +1,1202 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-01-1ac9fc3def",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:01Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-01",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "jobs.log#2"
+ ],
+ "summary": "TF-12 changed resources.cpu on depot_worker from 8 to 2. As a result, depot_worker did not have enough compute capacity. Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=job_aborted, component=depot_worker, timestamp=2027-03-04T13:24:00Z, severity=high",
+   "at": "2027-03-04T13:24:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [
+  {
+   "component": "depot_worker",
+   "signal": "cpu_utilization_percent",
+   "class": "resource use",
+   "observed": 100.0,
+   "baseline": 49.5,
+   "threshold": 74.25,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2027-03-04T13:11:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "3 reading(s) above the normal limit of 74.25, learned from its own earlier readings. Before, it was about 49.5.",
+   "evidence": [
+    "metrics.json#2",
+    "metrics.json#5",
+    "metrics.json#6",
+    "metrics.json#7"
+   ],
+   "incident": 1,
+   "earliest": true
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 1 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 3 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "2 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 0 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:27:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "infrastructure_config",
+   "failure_domain_title": "Infrastructure or configuration change",
+   "mechanism": "compute_saturation",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "TF-12 changed resources.cpu on depot_worker from 8 to 2. As a result, depot_worker did not have enough compute capacity. Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+   "hypotheses": [
+    {
+     "statement": "TF-12 changed resources.cpu on depot_worker from 8 to 2, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "jobs.log#2",
+      "metrics.json#2"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-321 changed log.retention_days on invoice_ingest from 7 to 14, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "REJECTED",
+     "reason": "invoice_ingest has no known link to depot_worker. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "jobs.log#2",
+      "jobs.log#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#2"
+     ],
+     "missing": [],
+     "id": "H2"
+    },
+    {
+     "statement": "depot_worker received more work than usual.",
+     "component": "depot_worker",
+     "status": "UNRESOLVED",
+     "reason": "No measure of incoming work was retrieved.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "Request or input volume of depot_worker"
+     ],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "TF-12 changed resources.cpu on depot_worker from 8 to 2.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker did not have enough compute capacity: depot_worker: job aborted, CPU throttled at 100% for 600 s",
+      "evidence": [
+       "jobs.log#2",
+       "metrics.json#2",
+       "metrics.json#5",
+       "metrics.json#6",
+       "metrics.json#7"
+      ]
+     },
+     {
+      "statement": "The alert job_aborted was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "TF-12 changed resources.cpu on depot_worker from 8 to 2. As a result, depot_worker did not have enough compute capacity. Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+      "evidence": [
+       "changes.json#1",
+       "metrics.json#2",
+       "jobs.log#2",
+       "metrics.json#5",
+       "metrics.json#6",
+       "metrics.json#7"
+      ]
+     },
+     {
+      "statement": "A change to 'cpu' can lead to this failure.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+      "evidence": [
+       "changes.json#1",
+       "metrics.json#2"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The earlier readings show normal behaviour. No longer history was retrieved.",
+      "evidence": []
+     },
+     {
+      "statement": "Origins that record no relation to each other are independent.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "Request or input volume of depot_worker",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "7 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:08:00, first sign at 13:11:00.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "7 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "changes.json#1",
+       "metrics.json#2",
+       "jobs.log#2",
+       "metrics.json#5"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.90.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "HIGH",
+    "score": 0.9,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 1 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "did not have enough compute capacity"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "2 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "TF-12 changed resources.cpu on depot_worker from 8 to 2"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "requests or capacity are affected"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:08:00Z",
+     "statement": "TF-12 changed resources.cpu on depot_worker from 8 to 2.",
+     "evidence": [
+      "changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:08:00Z",
+     "statement": "Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+     "evidence": [
+      "changes.json#1",
+      "metrics.json#2"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:11:00Z",
+     "statement": "depot_worker did not have enough compute capacity: depot_worker: job aborted, CPU throttled at 100% for 600 s",
+     "evidence": [
+      "jobs.log#2",
+      "metrics.json#2",
+      "metrics.json#5",
+      "metrics.json#6",
+      "metrics.json#7"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:24:00Z",
+     "statement": "The alert job_aborted was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 3 min before the first failure.",
+     "evidence": [
+      "changes.json#1",
+      "jobs.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "A change to 'cpu' can lead to this failure.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+     "evidence": [
+      "changes.json#1",
+      "metrics.json#2"
+     ],
+     "calculation": {
+      "parameter": "resources.cpu",
+      "old_limit": 8.0,
+      "new_limit": 2.0,
+      "demand": 4.08,
+      "demand_method": "51% of the old limit of 8 was in use before the change",
+      "share_of_old_limit": 0.51,
+      "share_of_new_limit": 2.04,
+      "estimates": [
+       {
+        "demand": 4.08,
+        "evidence": [
+         "metrics.json#2"
+        ],
+        "censored": false,
+        "method": "51% of the old limit of 8 was in use before the change"
+       }
+      ]
+     }
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker",
+     "file:metrics.json"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-321 changed log.retention_days on invoice_ingest from 7 to 14",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T12:57:00Z",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 14 min before the first failure.",
+       "evidence": [
+        "changes.json#2",
+        "jobs.log#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "invoice_ingest has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#2",
+        "jobs.log#1",
+        "jobs.log#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "invoice_ingest has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "resources.cpu",
+     "current_value": 2,
+     "proposed_value": 8,
+     "changes_system": true,
+     "evidence": [
+      "changes.json#1",
+      "metrics.json#2"
+     ],
+     "open_decisions": [],
+     "summary": "Set resources.cpu on depot_worker back from 2 to 8.",
+     "value_source": "8 is the value recorded before TF-12.",
+     "steps": [
+      "Confirm resources.cpu is still 2 on depot_worker.",
+      "Change resources.cpu to 8 through the normal release process.",
+      "Check that depot_worker has picked up the new value."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "LOW",
+       "reason": "The diagnosis is graded HIGH (0.90).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without file:changes.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and 2 can be put back.",
+       "evidence": [
+        "changes.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before TF-12.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "2 can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "jobs.log#2"
+        ]
+       },
+       {
+        "component": "depot_worker",
+        "statement": "cpu_utilization_percent went from 49.5 to 100.",
+        "evidence": [
+         "metrics.json#2",
+         "metrics.json#5",
+         "metrics.json#6"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "depot_worker should stop failing this way: Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "depot_worker should stop failing this way: Demand of about 4.1 (51% of the old limit of 8 was in use before the change) fits the old limit of 8 (51% used) but not the new limit of 2.",
+     "if_not_applied": "Work queues up and downstream data arrives late."
+    },
+    "validation": {
+     "before": [
+      "Confirm resources.cpu is 2 now.",
+      "Confirm the failure is still happening: compute utilisation.",
+      "Compare requested work with available workers over time.",
+      "Check scaling limits and recent resizing."
+     ],
+     "after": [
+      {
+       "measure": "compute utilisation",
+       "now": "204% of the limit",
+       "expect": "about 51% at the same demand",
+       "pass_if": "below 85%",
+       "fail_if": "85% or more",
+       "source": "Calculated: observed demand divided by the proposed limit.",
+       "evidence": [
+        "changes.json#1",
+        "metrics.json#2"
+       ]
+      },
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "jobs.log#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "compute utilisation",
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "resources.cpu",
+      "component": "depot_worker",
+      "value": 8,
+      "note": "In force until TF-12.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: Work queues up and downstream data arrives late.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "compute utilisation is not below 85%",
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": 2,
+     "steps": [
+      "Set resources.cpu on depot_worker back to 2.",
+      "Confirm the running value is 2.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "WEAKER",
+    "detail": "Same cause, HIGH to MEDIUM."
+   },
+   {
+    "origin": "file:changes.json",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:metrics.json",
+    "records_removed": 7,
+    "effect": "WEAKER",
+    "detail": "Same cause, HIGH to MEDIUM."
+   }
+  ],
+  "load_bearing": [
+   "file:changes.json"
+  ]
+ },
+ "missing_evidence": [
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:43:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:43:00Z INFO depot_worker: job completed successfully in 11 min",
+   "evidence": "jobs.log#1"
+  },
+  {
+   "at": "2027-03-04T12:47:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=51",
+   "evidence": "metrics.json#2"
+  },
+  {
+   "at": "2027-03-04T12:57:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Raised log retention",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T13:08:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Reduce CPU request",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:11:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=99",
+   "evidence": "metrics.json#5"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=100",
+   "evidence": "metrics.json#6"
+  },
+  {
+   "at": "2027-03-04T13:23:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:23:00Z ERROR depot_worker: job aborted, CPU throttled at 100% for 600 s",
+   "evidence": "jobs.log#2"
+  },
+  {
+   "at": "2027-03-04T13:24:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=job_aborted, component=depot_worker, timestamp=2027-03-04T13:24:00Z, severity=high",
+   "evidence": "alert.json#1"
+  },
+  {
+   "at": "2027-03-04T13:27:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=100",
+   "evidence": "metrics.json#7"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:24:00Z",
+   "component": "depot_worker",
+   "text": "name=job_aborted, component=depot_worker, timestamp=2027-03-04T13:24:00Z, severity=high",
+   "source_sha256": "13d4e175329e7f4a4773aeb9240227749f4073b8fa016927e3b9e6f321d6bf8b",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:08:00Z",
+   "component": "depot_worker",
+   "text": "Reduce CPU request",
+   "source_sha256": "cd6e117f4072d2a9a3ea914ee0385f884632ed37d9de5c4218adbf654c0653de",
+   "role": "SUPPORTS",
+   "observed": 2,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#2",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T12:57:00Z",
+   "component": "invoice_ingest",
+   "text": "Raised log retention",
+   "source_sha256": "cd6e117f4072d2a9a3ea914ee0385f884632ed37d9de5c4218adbf654c0653de",
+   "role": "CONTRADICTS",
+   "observed": 14,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "jobs.log#1",
+   "kind": "log",
+   "source": "jobs.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:43:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:43:00Z INFO depot_worker: job completed successfully in 11 min",
+   "source_sha256": "89b5c3818314402f35c122fe26b69610765888726e8c81d8a5afb2351ae166af",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "jobs.log#2",
+   "kind": "log",
+   "source": "jobs.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:23:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:23:00Z ERROR depot_worker: job aborted, CPU throttled at 100% for 600 s",
+   "source_sha256": "89b5c3818314402f35c122fe26b69610765888726e8c81d8a5afb2351ae166af",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#2",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T12:47:00Z",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=51",
+   "source_sha256": "bfb38ab46649eca939812bf78f606c1e616df09ce0d3c402fc7c13c8e86cead0",
+   "role": "SUPPORTS",
+   "observed": 51.0,
+   "expected": 49.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#5",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:11:00Z",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=99",
+   "source_sha256": "bfb38ab46649eca939812bf78f606c1e616df09ce0d3c402fc7c13c8e86cead0",
+   "role": "SUPPORTS",
+   "observed": 99.0,
+   "expected": 49.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#6",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=100",
+   "source_sha256": "bfb38ab46649eca939812bf78f606c1e616df09ce0d3c402fc7c13c8e86cead0",
+   "role": "SUPPORTS",
+   "observed": 100.0,
+   "expected": 49.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#7",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:27:00Z",
+   "component": "depot_worker",
+   "text": "cpu_utilization_percent=100",
+   "source_sha256": "bfb38ab46649eca939812bf78f606c1e616df09ce0d3c402fc7c13c8e86cead0",
+   "role": "SUPPORTS",
+   "observed": 100.0,
+   "expected": 49.5,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "13d4e175329e7f4a4773aeb9240227749f4073b8fa016927e3b9e6f321d6bf8b",
+   "size_bytes": 134,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:00Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "cd6e117f4072d2a9a3ea914ee0385f884632ed37d9de5c4218adbf654c0653de",
+   "size_bytes": 510,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:00Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "jobs.log",
+   "locator": "jobs.log",
+   "kinds": [
+    "run",
+    "log"
+   ],
+   "sha256": "89b5c3818314402f35c122fe26b69610765888726e8c81d8a5afb2351ae166af",
+   "size_bytes": 163,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:00Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "metrics.json",
+   "locator": "metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "bfb38ab46649eca939812bf78f606c1e616df09ce0d3c402fc7c13c8e86cead0",
+   "size_bytes": 623,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 7,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "jobs.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "jobs.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (jobs.log#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: compute_saturation [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "compute_saturation",
+    "found": "2 record(s); 1 now cited (changes.json#1).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: compute_saturation [LOW 0.40]",
+    "after": "depot_worker: compute_saturation caused by TF-12 changed resources.cpu on depot_worker from 8 to 2 [MEDIUM 0.65]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "metrics.json",
+    "question": "Would it have failed without this change?",
+    "why": "metrics.json should hold metrics.",
+    "hypothesis": "compute_saturation",
+    "found": "7 record(s); 4 now cited (metrics.json#2, metrics.json#5, metrics.json#6).",
+    "effect": "Supports the explanation: mechanism seen by a second origin, failure would not have happened otherwise.",
+    "before": "depot_worker: compute_saturation caused by TF-12 changed resources.cpu on depot_worker from 8 to 2 [MEDIUM 0.65]",
+    "after": "depot_worker: compute_saturation caused by TF-12 changed resources.cpu on depot_worker from 8 to 2 [HIGH 0.90]",
+    "records": 7,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-BCA7F217E6BC",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 1 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 3 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "ae3c3d1111198604d2607d451a2d7e3f15cdef32a13f3b686b6b078a76c8b9f3"
+}

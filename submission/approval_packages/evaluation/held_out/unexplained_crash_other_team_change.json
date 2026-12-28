@@ -1,0 +1,879 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-12-5a05b35d45",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:01Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-12",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "app.log#2"
+ ],
+ "summary": "depot_worker crashed on an unhandled code error, but what set this off is not established.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "at": "2027-03-04T13:21:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:20:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "application_defect",
+   "failure_domain_title": "Framework or application-code defect",
+   "mechanism": "code_exception",
+   "root_cause_status": "MECHANISM_ONLY",
+   "root_cause": "depot_worker crashed on an unhandled code error, but what set this off is not established.",
+   "hypotheses": [
+    {
+     "statement": "Something not in the evidence set off the failure of depot_worker.",
+     "component": "depot_worker",
+     "status": "UNRESOLVED",
+     "reason": "Every explanation that could be tested was rejected.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "what changed for depot_worker before the first failure",
+      "a second origin that confirms the failure"
+     ],
+     "id": "H1"
+    },
+    {
+     "statement": "REL-1 on invoice_ingest: Release 5.0, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "REJECTED",
+     "reason": "invoice_ingest has no known link to depot_worker.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "app.log#2",
+      "app.log#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [],
+     "id": "H2"
+    },
+    {
+     "statement": "REL-2 on route_enricher: Release 6.0, and this caused it.",
+     "component": "route_enricher",
+     "status": "REJECTED",
+     "reason": "route_enricher has no known link to depot_worker.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "app.log#2",
+      "app.log#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#2"
+     ],
+     "missing": [],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "depot_worker crashed on an unhandled code error: depot_worker: Segmentation fault (core dumped)",
+      "evidence": [
+       "app.log#2"
+      ]
+     },
+     {
+      "statement": "The alert job_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "depot_worker crashed on an unhandled code error, but what set this off is not established.",
+      "evidence": [
+       "app.log#2",
+       "alert.json#1",
+       "dependencies.json#1"
+      ]
+     },
+     {
+      "statement": "At risk downstream, with no failure observed yet: invoice_ingest.",
+      "evidence": [
+       "dependencies.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "what changed for depot_worker before the first failure",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "3 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "2 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "app.log#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.40.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "LOW",
+    "score": 0.4,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "crashed on an unhandled code error"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "no trigger established"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0,
+      "possible": 0.2,
+      "reason": "no trigger to test"
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "no trigger established"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "1 component(s) depend on it"
+   ],
+   "causal_chain": [
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:20:00Z",
+     "statement": "depot_worker crashed on an unhandled code error: depot_worker: Segmentation fault (core dumped)",
+     "evidence": [
+      "app.log#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:21:00Z",
+     "statement": "The alert job_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    },
+    {
+     "role": "impact",
+     "component": "depot_worker",
+     "at": null,
+     "statement": "At risk downstream, with no failure observed yet: invoice_ingest.",
+     "evidence": [
+      "dependencies.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "REL-1 on invoice_ingest: Release 5.0",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:18:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 2 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "app.log#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "invoice_ingest has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "PASS",
+       "explanation": "A change to 'deploy' can lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#1",
+        "app.log#1",
+        "app.log#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "invoice_ingest has no known link to depot_worker."
+    },
+    {
+     "change": "REL-2 on route_enricher: Release 6.0",
+     "component": "route_enricher",
+     "at": "2027-03-04T13:19:00Z",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 60 s before the first failure.",
+       "evidence": [
+        "changes.json#2",
+        "app.log#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "route_enricher has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "PASS",
+       "explanation": "A change to 'deploy' can lead to this failure.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#2",
+        "app.log#1",
+        "app.log#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "route_enricher has no known link to depot_worker."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "READ_ONLY_CHECKS",
+    "executed": false,
+    "action": null,
+    "reason": "How it failed is known, but not what set it off.",
+    "checks": [
+     "Compare the failing function with the last release that worked.",
+     "Reproduce with a masked copy of the failing input."
+    ],
+    "risk": {
+     "level": "LOW",
+     "factors": [
+      {
+       "factor": "scope",
+       "level": "LOW",
+       "reason": "These checks only read.",
+       "evidence": []
+      }
+     ],
+     "areas": []
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "app.log#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [
+       "invoice_ingest"
+      ],
+      "user_facing": "Whoever uses invoice_ingest may see old, slow or missing results."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [
+      {
+       "component": "invoice_ingest",
+       "hops": 1,
+       "path": [
+        "depot_worker",
+        "invoice_ingest"
+       ],
+       "evidence": [
+        "dependencies.json#1"
+       ]
+      }
+     ],
+     "blast_radius": 1,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "No system changes.",
+     "if_not_applied": "The same input keeps crashing the component."
+    },
+    "validation": null,
+    "rollback": null
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:dependencies.json",
+    "records_removed": 1,
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker"
+  ]
+ },
+ "missing_evidence": [
+  "what changed for depot_worker before the first failure",
+  "a second origin that confirms the failure"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:41:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:41:00Z INFO depot_worker: completed successfully",
+   "evidence": "app.log#1"
+  },
+  {
+   "at": "2027-03-04T13:18:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Release 5.0",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "change",
+   "component": "route_enricher",
+   "text": "Release 6.0",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T13:20:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:20:00Z ERROR depot_worker: Segmentation fault (core dumped)",
+   "evidence": "app.log#2"
+  },
+  {
+   "at": "2027-03-04T13:21:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "depot_worker",
+   "to": "invoice_ingest",
+   "evidence": "dependencies.json#1"
+  }
+ ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:21:00Z",
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T13:21:00Z, severity=high",
+   "source_sha256": "9dad57c2938b722c1eca59050a19fff8b3f97638ba6fba83d72c6597272a3069",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "app.log#1",
+   "kind": "log",
+   "source": "app.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:41:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:41:00Z INFO depot_worker: completed successfully",
+   "source_sha256": "06d22548bf9ae8ccf95b06c61d0c0a7fb980795de4ca78577c294a55c7ec4ff2",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "app.log#2",
+   "kind": "log",
+   "source": "app.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:20:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:20:00Z ERROR depot_worker: Segmentation fault (core dumped)",
+   "source_sha256": "06d22548bf9ae8ccf95b06c61d0c0a7fb980795de4ca78577c294a55c7ec4ff2",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:18:00Z",
+   "component": "invoice_ingest",
+   "text": "Release 5.0",
+   "source_sha256": "d41052560a3e0e7ea16e84c8f9b7161a440845c3d99900e61da6d9e3a8355f9b",
+   "role": "CONTRADICTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#2",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "route_enricher",
+   "text": "Release 6.0",
+   "source_sha256": "d41052560a3e0e7ea16e84c8f9b7161a440845c3d99900e61da6d9e3a8355f9b",
+   "role": "CONTRADICTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "dependencies.json#1",
+   "kind": "edge",
+   "source": "dependencies.json",
+   "origin": "file:dependencies.json",
+   "at": null,
+   "component": "depot_worker",
+   "text": "depot_worker feeds invoice_ingest",
+   "source_sha256": "4555ff27f0e1ee0c86fe4ac17202ecd42fc16a51e84002d3731ebdff8d2872fc",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "9dad57c2938b722c1eca59050a19fff8b3f97638ba6fba83d72c6597272a3069",
+   "size_bytes": 133,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "app.log",
+   "locator": "app.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "06d22548bf9ae8ccf95b06c61d0c0a7fb980795de4ca78577c294a55c7ec4ff2",
+   "size_bytes": 137,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "d41052560a3e0e7ea16e84c8f9b7161a440845c3d99900e61da6d9e3a8355f9b",
+   "size_bytes": 355,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "dependencies.json",
+   "locator": "dependencies.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "4555ff27f0e1ee0c86fe4ac17202ecd42fc16a51e84002d3731ebdff8d2872fc",
+   "size_bytes": 79,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "app.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "app.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (app.log#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: code_exception [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "code_exception",
+    "found": "2 record(s); none cited yet.",
+    "effect": "Ruled out 2 other change(s).",
+    "before": "depot_worker: code_exception [LOW 0.40]",
+    "after": "depot_worker: code_exception [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "dependencies.json",
+    "question": "What does depot_worker depend on?",
+    "why": "dependencies.json should hold dependencies.",
+    "hypothesis": "code_exception",
+    "found": "1 record(s); 1 now cited (dependencies.json#1).",
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "depot_worker: code_exception [LOW 0.40]",
+    "after": "depot_worker: code_exception [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-18574C23BBF5",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 1 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 3 explanation(s), rejected 2."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "8 of 9 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Recommended no change, only checks that read."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "b3785f24d287175c3386ca0113723a8fbb2b19ac7d8d5639e53a3307edf32082"
+}

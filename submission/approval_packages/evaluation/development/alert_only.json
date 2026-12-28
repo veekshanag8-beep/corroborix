@@ -1,0 +1,274 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-18-754c123403",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:07Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-18",
+  "mode": "BUNDLE"
+ },
+ "verdict": "INSUFFICIENT_EVIDENCE",
+ "verdict_reasons": [
+  "The evidence shows neither a failure nor normal operation."
+ ],
+ "verdict_evidence": [
+  "alert.json#1"
+ ],
+ "summary": "Not enough evidence to decide. The evidence shows neither a failure nor normal operation.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T12:59:00Z, severity=high",
+   "at": "2027-03-04T12:59:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "NONE",
+  "score": 0.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0,
+    "possible": 0.35,
+    "reason": "0 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "0 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "0 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0,
+    "possible": 0.1,
+    "reason": "close to the limit"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 2 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T12:57:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [],
+ "stability": {
+  "tested": false,
+  "reason": "There is no diagnosis to test.",
+  "removals": [],
+  "load_bearing": []
+ },
+ "missing_evidence": [
+  "error logs for depot_worker",
+  "run history for depot_worker",
+  "metrics around the alert for depot_worker"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:54:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Raised log retention",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T12:57:00Z",
+   "kind": "change",
+   "component": "tariff_sync",
+   "text": "Raised log retention",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T12:59:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T12:59:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T12:59:00Z",
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T12:59:00Z, severity=high",
+   "source_sha256": "818e2e513e84bd62339a5d18356666cf697ff749c32fbd6eeacf4bb340267b90",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "818e2e513e84bd62339a5d18356666cf697ff749c32fbd6eeacf4bb340267b90",
+   "size_bytes": 133,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:07Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "b8923c1d7b13415fd83230b694ce9a4926220719216dffa4d96cae2549f71310",
+   "size_bytes": 518,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:07Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "changes.json",
+    "question": "Could an unread source hold a rival cause or contradict this?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "every competing explanation",
+    "found": "2 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 2,
+  "sources_available": 2,
+  "tool_calls": 2,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-8DB643993F03",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 2 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 2 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Verdict: INSUFFICIENT_EVIDENCE."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "Nothing to verify."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Nothing to remediate."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "e0ad6e656c9a5cd86dbd0408543b775b8c2ac754a721664eef003fe1f5253d7d"
+}

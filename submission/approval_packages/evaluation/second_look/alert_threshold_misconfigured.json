@@ -1,0 +1,444 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-16-dad5de876a",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:04Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-16",
+  "mode": "BUNDLE"
+ },
+ "verdict": "FALSE_ALARM",
+ "verdict_reasons": [
+  "cpu_percent stayed in its normal range.",
+  "3 record(s) show depot_worker working normally.",
+  "No failure was found in the evidence read."
+ ],
+ "verdict_evidence": [
+  "metrics.json#6",
+  "metrics.json#7",
+  "metrics.json#8",
+  "app.log#1",
+  "runs.json#1",
+  "runs.json#2"
+ ],
+ "summary": "False alarm. cpu_percent stayed in its normal range. 3 record(s) show depot_worker working normally. No failure was found in the evidence read.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=cpu_percent, component=depot_worker, timestamp=2027-03-04T13:19:00Z, severity=high, value=31, threshold=30",
+   "at": "2027-03-04T13:19:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "NONE",
+  "score": 0.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0,
+    "possible": 0.35,
+    "reason": "0 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "0 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "0 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0,
+    "possible": 0.1,
+    "reason": "close to the limit"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:18:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [],
+ "stability": {
+  "tested": false,
+  "reason": "There is no diagnosis to test.",
+  "removals": [],
+  "load_bearing": []
+ },
+ "missing_evidence": [],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:49:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=1, job=depot_worker, started_at=2027-03-04T12:49:00Z, ended_at=2027-03-04T12:52:00Z, status=SUCCESS",
+   "evidence": "runs.json#1"
+  },
+  {
+   "at": "2027-03-04T13:04:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_percent=31",
+   "evidence": "metrics.json#6"
+  },
+  {
+   "at": "2027-03-04T13:09:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_percent=29",
+   "evidence": "metrics.json#7"
+  },
+  {
+   "at": "2027-03-04T13:14:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "cpu_percent=31",
+   "evidence": "metrics.json#8"
+  },
+  {
+   "at": "2027-03-04T13:17:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=2, job=depot_worker, started_at=2027-03-04T13:17:00Z, ended_at=2027-03-04T13:20:00Z, status=SUCCESS",
+   "evidence": "runs.json#2"
+  },
+  {
+   "at": "2027-03-04T13:18:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:18:00Z INFO depot_worker: health check ok",
+   "evidence": "app.log#1"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=cpu_percent, component=depot_worker, timestamp=2027-03-04T13:19:00Z, severity=high, value=31, threshold=30",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "app.log#1",
+   "kind": "log",
+   "source": "app.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:18:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:18:00Z INFO depot_worker: health check ok",
+   "source_sha256": "b741459f7442534e325eb3074f42db60d60394845f0b72adb0b2164af7a3a6ba",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#6",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:04:00Z",
+   "component": "depot_worker",
+   "text": "cpu_percent=31",
+   "source_sha256": "973cbb8eafd9e2279f88bc1d74cafcb6d57cc24417031254ae85bb6524ebbaf3",
+   "role": "SUPPORTS",
+   "observed": 31.0,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#7",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "depot_worker",
+   "text": "cpu_percent=29",
+   "source_sha256": "973cbb8eafd9e2279f88bc1d74cafcb6d57cc24417031254ae85bb6524ebbaf3",
+   "role": "SUPPORTS",
+   "observed": 29.0,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#8",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T13:14:00Z",
+   "component": "depot_worker",
+   "text": "cpu_percent=31",
+   "source_sha256": "973cbb8eafd9e2279f88bc1d74cafcb6d57cc24417031254ae85bb6524ebbaf3",
+   "role": "SUPPORTS",
+   "observed": 31.0,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "runs.json#1",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T12:49:00Z",
+   "component": "depot_worker",
+   "text": "run_id=1, job=depot_worker, started_at=2027-03-04T12:49:00Z, ended_at=2027-03-04T12:52:00Z, status=SUCCESS",
+   "source_sha256": "04f7bd78b9c4db02fa68320bdce0dbffda05d82aeed111e5dbc9a730d16176ea",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "runs.json#2",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T13:17:00Z",
+   "component": "depot_worker",
+   "text": "run_id=2, job=depot_worker, started_at=2027-03-04T13:17:00Z, ended_at=2027-03-04T13:20:00Z, status=SUCCESS",
+   "source_sha256": "04f7bd78b9c4db02fa68320bdce0dbffda05d82aeed111e5dbc9a730d16176ea",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "69afd40b0873944f18044ef2892c27f1ae30ec2fedf4085091abefd355b71bbe",
+   "size_bytes": 168,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "app.log",
+   "locator": "app.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "b741459f7442534e325eb3074f42db60d60394845f0b72adb0b2164af7a3a6ba",
+   "size_bytes": 56,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "metrics.json",
+   "locator": "metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "973cbb8eafd9e2279f88bc1d74cafcb6d57cc24417031254ae85bb6524ebbaf3",
+   "size_bytes": 681,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 8,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "runs.json",
+   "locator": "runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "04f7bd78b9c4db02fa68320bdce0dbffda05d82aeed111e5dbc9a730d16176ea",
+   "size_bytes": 328,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "metrics.json",
+    "question": "Did depot_worker actually fail?",
+    "why": "metrics.json should hold metrics.",
+    "hypothesis": "real incident against false alarm",
+    "found": "8 record(s); none cited yet.",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to FALSE_ALARM.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "FALSE_ALARM",
+    "records": 8,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "app.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "app.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "FALSE_ALARM",
+    "after": "FALSE_ALARM",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "runs.json",
+    "question": "Did depot_worker actually fail?",
+    "why": "runs.json should hold run history.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "FALSE_ALARM",
+    "after": "FALSE_ALARM",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-8FD013558A06",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Verdict: FALSE_ALARM."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "Nothing to verify."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Nothing to remediate."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "5f570598959b993ff1d8dc1db649d13a89cf869a83541b4dc393875b7a7af0f1"
+}

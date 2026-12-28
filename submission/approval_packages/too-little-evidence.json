@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "too-little-evidence-a694f4f82e",
  "revision": 1,
- "created_at": "2026-12-27T13:17:21Z",
+ "created_at": "2026-12-28T10:46:00Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -142,7 +142,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:21Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -159,7 +159,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:21Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -225,7 +225,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-FA399AA73772",
+ "package_id": "PKG-049A83D95FAD",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -264,5 +264,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "77733cf090aae315bfa7fd58e6f89ac8f1e27709f522f8a37941252a11a7e327"
+ "package_sha256": "4a3c2429e245d89cfc4b400d85174792b5e3f87028e70af40f2afa6b27cc41db"
 }

@@ -1,6 +1,6 @@
 # Approval package: two-hop-column-dropped-dfc164cbb5, revision 1
 
-**Package:** PKG-6DEE5F8D8A44  
+**Package:** PKG-1A70DEF28695  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** HIGH (1.00)  
 **Confidence in the cause:** MEDIUM (0.75)  
@@ -173,7 +173,7 @@ Each origin was removed in turn and the diagnosis repeated.
 | file:lineage.json | abstains | The cause could no longer be established. |
 | file:schema\_history.json | abstains | The cause could no longer be established. |
 | invoice-ingest | abstains | The cause could no longer be established. |
-| route-enricher | unchanged | Same cause and grade. |
+| route-enricher | weaker | Same cause, MEDIUM to NONE. |
 
 ## Missing evidence
 
@@ -192,5 +192,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `23783ef1eff167cae2aeb4266fe8755b42bb44f6d0d23c4ee32791f083346246`
+- Package SHA-256: `382d9332cf35123f8b642d16334a77efd79e36c7c33a568e13cd839cf933eb1c`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

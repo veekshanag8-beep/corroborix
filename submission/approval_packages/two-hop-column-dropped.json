@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "two-hop-column-dropped-dfc164cbb5",
  "revision": 1,
- "created_at": "2026-12-27T13:17:20Z",
+ "created_at": "2026-12-28T10:46:00Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -631,8 +631,8 @@
    {
     "origin": "route-enricher",
     "records_removed": 2,
-    "effect": "UNCHANGED",
-    "detail": "Same cause and grade."
+    "effect": "WEAKER",
+    "detail": "Same cause, MEDIUM to NONE."
    }
   ],
   "load_bearing": [
@@ -813,7 +813,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -830,7 +830,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -847,7 +847,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 4,
    "masked": {},
    "instruction_like_records": 0
@@ -864,7 +864,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -960,7 +960,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-6DEE5F8D8A44",
+ "package_id": "PKG-1A70DEF28695",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -999,5 +999,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "23783ef1eff167cae2aeb4266fe8755b42bb44f6d0d23c4ee32791f083346246"
+ "package_sha256": "382d9332cf35123f8b642d16334a77efd79e36c7c33a568e13cd839cf933eb1c"
 }
