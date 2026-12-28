@@ -43,7 +43,8 @@ def test_a_blip_before_the_change_does_not_clear_it(tmp_path: Path) -> None:
 def test_a_change_made_after_the_slowdown_began_is_still_cleared(tmp_path: Path) -> None:
     values = [0.25] * 12 + [0.8] * 12
     package = investigate(tmp_path, metrics={"series": [series("api", "request_duration_seconds", values)]}, changes={"changes": [CHANGE]},
-                          alert={"alert": {"name": "request_duration_seconds", "component": "api", "timestamp": at(235)}})
+                          alert={"alert": {"name": "request_duration_seconds", "component": "api", "timestamp": at(235)}},
+                          manifest={"sources": [{"locator": "metrics.json", "emitter": "api"}, {"locator": "changes.json", "emitter": "api"}]})  # one clock
     assert "after the first" in package["findings"][0]["ruled_out"][0]["reason"]
 
 

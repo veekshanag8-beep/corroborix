@@ -186,7 +186,7 @@ The package also holds the risk, impact, validation and rollback steps. Open the
 | [The same case, sent back](submission/approval_packages/textbook-pool-limit-revision-2.md) | A reviewer asks "Does this still hold without the metrics?" | Same cause, confidence drops to MEDIUM |
 | [Column dropped upstream](submission/approval_packages/two-hop-column-dropped.md) | Following a failure back to the component that caused it | Cause named, MEDIUM |
 | [Two incidents at once](submission/approval_packages/two-incidents.md) | Keeping unrelated problems apart | Revoked permission named, HIGH. Separate application defect reported |
-| [Instruction hidden in a log](submission/approval_packages/instruction-in-a-log.md) | Treating evidence as data, never as orders | Cause named, MEDIUM |
+| [Instruction hidden in a log](submission/approval_packages/instruction-in-a-log.md) | Treating evidence as data, never as orders | Cause only suspected, LOW. Read-only checks advised, no change proposed |
 | [Load test](submission/approval_packages/false-alarm-load-test.md) | Recognising planned work | `FALSE_ALARM` |
 | [Only an alert and a ticket](submission/approval_packages/too-little-evidence.md) | Refusing to guess | `INSUFFICIENT_EVIDENCE`, with a list of what is missing |
 

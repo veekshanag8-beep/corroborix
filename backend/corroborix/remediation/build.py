@@ -345,7 +345,8 @@ def _validation(finding: Finding, result: Assessment, action: dict[str, Any], ob
     assert finding.mechanism is not None
     after: list[dict[str, Any]] = []
     counter = finding.trigger.check("counterfactual") if finding.trigger else None
-    if counter and counter.calculation and finding.mechanism.relation == "capacity":
+    # How busy the workers of a queue were is not known, so no share of a limit is promised. The queue itself is checked below.
+    if counter and counter.calculation and finding.mechanism.relation == "capacity" and {"share_of_old_limit", "old_demand"} & counter.calculation.keys():
         numbers = counter.calculation
         share = numbers["share_of_old_limit"] if "share_of_old_limit" in numbers else numbers["old_demand"] / numbers["limit"]
         now = numbers.get("share_of_new_limit") or numbers.get("new_demand", 0) / (numbers.get("limit") or 1)

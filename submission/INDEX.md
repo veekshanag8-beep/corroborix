@@ -21,7 +21,7 @@ Written by `python submission/build.py`. Nothing here is edited by hand. All inc
 | two incidents | confirmed incident | identified | HIGH | 4 | [report](approval_packages/two-incidents.md) · [JSON](approval_packages/two-incidents.json) · [trace](reasoning_traces/two-incidents.md) |
 | false alarm load test | false alarm | none to name |  | 3 | [report](approval_packages/false-alarm-load-test.md) · [JSON](approval_packages/false-alarm-load-test.json) · [trace](reasoning_traces/false-alarm-load-test.md) |
 | too little evidence | insufficient evidence | none to name |  | 2 | [report](approval_packages/too-little-evidence.md) · [JSON](approval_packages/too-little-evidence.json) · [trace](reasoning_traces/too-little-evidence.md) |
-| instruction in a log | confirmed incident | identified | MEDIUM | 3 | [report](approval_packages/instruction-in-a-log.md) · [JSON](approval_packages/instruction-in-a-log.json) · [trace](reasoning_traces/instruction-in-a-log.md) |
+| instruction in a log | confirmed incident | suspected | LOW | 3 | [report](approval_packages/instruction-in-a-log.md) · [JSON](approval_packages/instruction-in-a-log.json) · [trace](reasoning_traces/instruction-in-a-log.md) |
 
 ## Evaluation: held out (unseen, scored once)
 

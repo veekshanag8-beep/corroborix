@@ -47,6 +47,38 @@ Failures are matched to mechanisms in nine YAML files, one per failure class. Ea
 | Kind | This kind of change can cause this kind of failure |
 | Counterfactual | Without it, the failure would not have happened. By arithmetic if there are numbers |
 
+- **Timing alone is never a cause.** Something else must connect the change with the failure: a name, setting, file or version that the
+  failure also shows, arithmetic, a measurement, or only the new version failing. Otherwise the change is at most `SUSPECTED`.
+- **A fitting name or direction is not proof.** Each failure class states in its YAML file (`effects`) what has to become less, more or be
+  replaced to bring it about. A value that moved that way makes a plausible suspect: more logging *can* fill a disk. To be `IDENTIFIED`,
+  something has to show that it did: arithmetic, a new limit or name that the failure itself reports, or a measurement of what failed or ran
+  out. A metric that only repeats the setting shows that it took effect, and nothing more. Also accepted is usage that broke from its earlier pace after the change. What the setting controls decides where it is measured: a small log clears it.
+- **What was done to it?** A name that the change and the error share is not enough. The description has to say that the thing was altered in a way
+  that can lead to this failure (`acts` in the YAML files). Its documentation, tests, logging or display do not count.
+- **Why did the queue grow?** It grows by what arrives minus what is processed. Fewer workers are the cause only if a measured rate shows that as
+  much arrived as before, that less was processed, and that each worker did not become slower. The queue alone fits other reasons as well.
+- **Whose usage?** Others use the same disk, machine or quota (`shared_resource`). A total that rises is reported, but proves nothing. The
+  reading has to belong to the component, its folder or what the setting controls.
+- **How much of it?** For a disk that filled up, the growth of the log is compared with that of the disk: bytes beyond the earlier pace, over
+  the same minutes. It explains the disk when the gap between the two is smaller than either of them, so when the log is the larger part and
+  has not outgrown the disk by far. Without a common unit, a known interval or enough readings, the two are not compared and it stays a suspect.
+- **Which access?** That a role of the same service was taken away is not enough. The change, the refusal or a record has to connect the role
+  with the resource that was refused. If the refusal names no resource, that is listed as missing.
+- **Which credential?** A service has several. A replaced one is a cause only if the error names it, its old version or the whole of what it is
+  for, or a record shows it in use for the refused resource. If the error names only a service, a record has to show that this service is
+  reached through what the credential is for, such as a gateway. Credential names in configuration files are masked, so those cannot show it.
+- **Same thing?** Whole names are compared. `raw-images` and `raw-invoices` are two buckets, although they share a word.
+- **Whose index?** An index belongs to one table. If the slow lookup names its table, the change or a record has to show that the index was on it.
+  The name of a setting does not show that.
+- **Gone is enough.** Only `gone` needs no measurement: the failure reports as missing what was taken away completely, such as the index
+  or a column. It is never used for something that runs out.
+- **Undone changes.** A change that was replaced before the failure began is ruled out. A change that restores a value the component worked
+  with is not accepted, unless arithmetic convicts that value or the same failure was still going on when the value was last replaced.
+- **Clocks.** Records of one origin are ordered exactly. Between two origins, a gap of 5 minutes or less does not prove an order: a change
+  stamped just after the failure stays `UNRESOLVED`, and one stamped just before it is marked as resting on two clocks, and is never `HIGH`.
+- **Earlier incidents.** Failures that a component had recovered from before the alert explain nothing now. They stay in the evidence and are
+  listed as history. An incident stays open while a check, a metric or returning errors still show it.
+
 **Explanations compared.** The package lists only explanations that were really tested: each change, a failure passed on from
 upstream, and more incoming work. Each is `SELECTED`, `LEADING`, `UNRESOLVED`, `LESS_LIKELY` or `REJECTED`, with evidence for,
 against and missing.

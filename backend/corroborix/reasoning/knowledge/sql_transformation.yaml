@@ -10,6 +10,7 @@ mechanisms:
     plain:
       - ['\b(?:turn|convert|cast|change|parse|read|interpret)\w*\b', '\b(?:in)?to an? (?:number|date|integer|decimal|timestamp|boolean)|\bas an? (?:number|date|integer|decimal|timestamp)', '\b(?:cannot|can''t|could ?n[o'']t|unable|never|not|no longer|n''t|fail\w*|stopp\w+)\b|chok']
     triggers: {terms: ['cast|sql|query|transform|model|conver|pars|column|view'], relation: identifier}
+    acts: [reads, defines]
     remedy: revert_change
     metric_after: conversion errors
     checks: [Count the source values that do not match the target type., Compare the current query with the last version that succeeded.]
@@ -23,6 +24,7 @@ mechanisms:
     plain:
       - ['\b(?:quer(?:y|ies)|sql|select|join|statement|view|alias|group by|aggregation)\b', 'divi\w+ by|typo|syntax|not defined|undefined|does ?n[o'']t exist|unknown|misspel|ambiguous|\brejected|\binvalid|\bbroken\b|wrong name|not (?:valid|parse)']
     triggers: {terms: ['sql|query|model|view|transform|macro|dbt|join|select|aggregat'], relation: identifier}
+    acts: [defines]
     remedy: revert_change
     metric_after: failed queries
     checks: [Validate the query with a dry run., Compare it with the last version that succeeded.]
@@ -37,6 +39,7 @@ mechanisms:
     plain:
       - ['\b(?:joins?|filters?|quer(?:y|ies)|transformation|logic|aggregat\w+|calculation|model)\b', 'multipl\w+|doubl\w+|\btwice\b|too many|inflat|wrong (?:totals?|results?|numbers?|figures?)|\bloses?\b|\blosing\b|overstat|understat|no longer (?:match|add)']
     triggers: {terms: ['join|filter|where|sql|query|dedup|distinct|transform|model|logic|aggregat|key'], relation: identifier, required: true}
+    acts: [reads, defines]
     remedy: revert_change
     metric_after: output row count against its normal range
     checks: [Compare input and output row counts by step., Check join keys for uniqueness.]
@@ -48,6 +51,8 @@ mechanisms:
     slow_call: '^\s*(?:select|insert|update|delete|merge|with)\b|\b(?:query|lookup)\b'
     metrics: [{name: '(?:query|lookup|statement|db|database)_?(?:duration|latency|time|elapsed)', change: up, factor: 1.5}]
     triggers: {terms: ['\bindex|_index|statistics|vacuum|analy[sz]e|query.?plan|partition|cluster(?:ed|ing) (?:key|by)'], relation: identifier}
+    effects: {less: '\w*index\w*|statistics|vacuum|analy[sz]e', gone: '\w*index\w*'}
+    owned: true
     remedy: revert_parameter
     metric_after: time per lookup
     checks: ["Compare the query plan with the one from before the slowdown.", "Check for dropped indexes, stale statistics and table growth."]

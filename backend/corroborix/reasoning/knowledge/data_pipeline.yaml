@@ -11,6 +11,7 @@ mechanisms:
     plain:
       - ['\b(?:files?|feeds?|extracts?|inputs?|upstream|data|loads?|source|partition|delivery|export|sensor)\b', '\bnot (?:yet )?(?:arriv|land|deliver|here|come|ready)|\bstill waiting|waiting (?:for|on)|before .{0,50}\b(?:arriv|deliver|land|ready|sent)|\blate\b|overdue|delayed|n''t (?:arriv|land|come)|never (?:arriv|came|land)|yet to (?:arriv|land|come)']
     triggers: {terms: ['schedule|cron|timezone|partition|path|sensor|upstream|dependency|export|trigger|interval'], relation: identifier}
+    effects: {less: 'schedule|cron|start_?time'}
     remedy: rerun_after_input
     metric_after: data freshness
     checks: [Compare the arrival time of the input with its schedule., Check the producing job's last run.]
@@ -24,6 +25,8 @@ mechanisms:
     plain:
       - ['\b(?:messages?|queue|backlog|events?|records?|consumers?|work|jobs?)\b', 'pil\w+ up|(?:fall\w*|fell|running) behind|keep(?:ing)? up|faster than|build\w* up|unprocessed|keeps? growing']
     triggers: {terms: ['worker|replica|batch|concurren|parallel|autoscal|consumer|max|interval|deploy|poll'], relation: capacity, resource: 'worker|consumer|replica|parallel|concurren'}
+    flow: true
+    effects: {less: '\w*workers?|replicas?|consumers?|\w*concurren\w*|\w*parallel\w*|max_?instances|batch_?size', more: 'interval|\w+_interval|delay'}
     remedy: revert_parameter
     metric_after: backlog size
     checks: [Compare arrival rate with processing rate., Check worker count and errors per message.]
@@ -36,6 +39,7 @@ mechanisms:
     plain:
       - ['\b(?:jobs?|dags?|tasks?|runs?|batch|schedul\w+|triggers?|workflow|cron|load)\b', '(?:never|did ?n[o'']t|has ?n[o'']t|not) (?:been )?(?:start|r[au]n|kick|fire|launch|beg[au]n|trigger)|missed (?:its|the)|\bskipped|\bhung\b|\bhanging|\bstuck\b|on top of|at the same time|overlap|ran twice']
     triggers: {terms: ['dag|schedule|cron|timezone|catchup|pause|trigger|depend|concurren|retry|airflow|composer'], relation: identifier}
+    effects: {less: 'schedule|trigger|catchup', more: 'pause[d]?'}
     remedy: revert_change
     metric_after: on-time successful runs
     checks: [Compare planned and actual run times., Check for paused or overlapping runs.]

@@ -22,6 +22,7 @@ mechanisms:
     plain:
       - ['\b(?:library|libraries|package|framework|runtime|sdk|driver)\b', 'upgrad|updat|version|bump', 'will not|won''t|cannot|can''t|\bfail|crash|not start|\bbroke|stopped|no longer|incompatib|clash']
     triggers: {terms: ['upgrade|version|library|librar|package|depend|image|runtime|spark|beam|python|java|bump|requirements|framework'], relation: identifier}
+    effects: {replaced: 'library|package|runtime|spark|beam|python|java|requirements|framework'}
     remedy: revert_change
     metric_after: failed starts
     checks: [Compare installed package versions with the last working build.]
@@ -34,6 +35,7 @@ mechanisms:
     plain:
       - ['\bleak(?:s|ed|ing)?\b|never (?:closed|released)|not (?:given back|closed|released)', '\b(?:connections?|memory|handles?|files?|threads?|cursors?)\b']
     triggers: {terms: ['deploy|release|version|code|commit|connection|cursor|close|cache'], relation: identifier}
+    effects: {less: '(?:auto_?)?close|cleanup'}
     remedy: revert_change
     metric_after: resource use over time
     checks: [Plot resource use since the last restart and compare releases.]

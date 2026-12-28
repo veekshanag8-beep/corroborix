@@ -236,7 +236,8 @@ class BundleEvidence:
         source.records = len(parser.items)
         source.masked = dict(parser.report.masked)
         source.injections = parser.report.injections
-        source.detail = "; ".join([*parser.warnings, *([f"{parser.repeated} repeated record(s) counted once"] if parser.repeated else [])])
+        source.detail = "; ".join([*parser.warnings, *([f"{parser.repeated} repeated record(s) counted once"] if parser.repeated else []),
+                                   *([f"{parser.unzoned} time(s) name no time zone and were read as UTC"] if parser.unzoned else [])])
         self._report.merge(parser.report)
         return parser.items
 

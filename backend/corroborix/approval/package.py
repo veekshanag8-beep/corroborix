@@ -62,7 +62,8 @@ def _finding(finding: Finding, run: Investigation, tested: dict[str, Any]) -> di
         "causal_chain": [_link(link) for link in finding.chain],
         "cause_checks": [check.to_dict() for check in finding.trigger.checks] if finding.trigger else [],
         "origins": finding.origins,
-        "competing_causes": [_trigger(item, "Explains the failure equally well.") for item in finding.rivals],
+        "competing_causes": [_trigger(item, "Explains the failure equally well.") for item in finding.rivals] + [
+            _trigger(item, item.undecided) for item in finding.undecided if finding.root_status != "IDENTIFIED"],
         "ruled_out": [_trigger(item) for item in finding.ruled_out[:20]],
         "contradicting_evidence": finding.conflicts,
         "recommendation": recommend(finding, run.assessment, run.observations, tested, verified),
@@ -223,14 +224,14 @@ def answer_question(question: str, observations: Sequence[Observation], package_
     relevant = [row[3] for row in scored[:8]]
     examined = []
     for finding in package_findings:
-        for trigger in [*([finding.trigger] if finding.trigger else []), *finding.rivals, *finding.ruled_out]:
+        for trigger in [*([finding.trigger] if finding.trigger else []), *finding.rivals, *finding.undecided, *finding.ruled_out]:
             text = f"{trigger.change.component} {trigger.describe()} {trigger.change.text}".lower()
             if any(word in text for word in words):
                 accepted = trigger is finding.trigger
                 failed = [check for check in trigger.checks if check.result == "FAIL"]
                 examined.append({"change": trigger.describe(), "evidence": [trigger.change.id],
-                                 "result": "accepted as the cause" if accepted else "not the cause",
-                                 "why": trigger.check("counterfactual").explanation if accepted else
+                                 "result": "accepted as the cause" if accepted else "not decided" if trigger.undecided else "not the cause",
+                                 "why": trigger.undecided if trigger.undecided and not accepted else trigger.check("counterfactual").explanation if accepted else
                                  "; ".join(check.explanation for check in failed) or "Less strongly supported than the accepted change."})
     if examined:
         answer = " ".join(f"{item['change']}: {item['result']}. {item['why']}" for item in examined[:3])

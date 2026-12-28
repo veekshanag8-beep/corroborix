@@ -27,6 +27,8 @@ mechanisms:
     plain:
       - ['\b(?:bigquery|dataflow|dataproc|pub/?sub|cloud (?:storage|sql|run|functions|composer|spanner)|gcs|bigtable|vertex|spanner|composer)\b', 'quota|allowance|\blimit', 'used up|\bhit\b|reached|exceed|r[au]n out|exhaust|\bspent\b|\bover\b']
     triggers: {terms: ['quota|slot|reservation|limit|capacity|concurren|parallel|schedule|frequency'], relation: capacity, resource: 'quota|slot|request|usage|bytes'}
+    effects: {less: 'quota|slots?|reservation|\w*limit|capacity|interval', more: '\w*concurren\w*|\w*parallel\w*|frequency'}
+    shared_resource: true
     demand_root: true
     remedy: revert_parameter
     metric_after: quota utilisation

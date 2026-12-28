@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "instruction-in-a-log-ef2a2f4743",
  "revision": 1,
- "created_at": "2026-12-28T10:46:00Z",
+ "created_at": "2026-12-28T12:45:33Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -20,7 +20,7 @@
  "verdict_evidence": [
   "app.log#2"
  ],
- "summary": "SEC-8 changed db.password_version on depot_worker from 3 to 4. As a result, depot_worker used a credential that no longer works. depot_worker worked before the change and failed after it.",
+ "summary": "depot_worker is failing: depot_worker: password authentication failed for user loader. SEC-8 changed db.password_version on depot_worker from 3 to 4 is the likeliest cause, because depot_worker worked before it and failed after it. The error does not say how, so this is not proved.",
  "signal": [
   {
    "component": "depot_worker",
@@ -77,13 +77,13 @@
    "failure_domain": "auth_connectivity",
    "failure_domain_title": "Authentication, permissions or connectivity",
    "mechanism": "credential_invalid",
-   "root_cause_status": "IDENTIFIED",
-   "root_cause": "SEC-8 changed db.password_version on depot_worker from 3 to 4. As a result, depot_worker used a credential that no longer works. depot_worker worked before the change and failed after it.",
+   "root_cause_status": "SUSPECTED",
+   "root_cause": "depot_worker is failing: depot_worker: password authentication failed for user loader. SEC-8 changed db.password_version on depot_worker from 3 to 4 is the likeliest cause, because depot_worker worked before it and failed after it. The error does not say how, so this is not proved.",
    "hypotheses": [
     {
      "statement": "SEC-8 changed db.password_version on depot_worker from 3 to 4, and this caused it.",
      "component": "depot_worker",
-     "status": "SELECTED",
+     "status": "LEADING",
      "reason": "depot_worker worked before the change and failed after it.",
      "supporting_evidence": [
       "changes.json#1",
@@ -134,7 +134,7 @@
     ],
     "inferences": [
      {
-      "statement": "SEC-8 changed db.password_version on depot_worker from 3 to 4. As a result, depot_worker used a credential that no longer works. depot_worker worked before the change and failed after it.",
+      "statement": "depot_worker is failing: depot_worker: password authentication failed for user loader. SEC-8 changed db.password_version on depot_worker from 3 to 4 is the likeliest cause, because depot_worker worked before it and failed after it. The error does not say how, so this is not proved.",
       "evidence": [
        "changes.json#1",
        "app.log#2",
@@ -142,7 +142,7 @@
       ]
      },
      {
-      "statement": "A change to 'password' can lead to this failure.",
+      "statement": "A change to 'password' can lead to this failure. It was raised from 3 to 4, which points that way, but nothing retrieved shows that it was enough.",
       "evidence": [
        "changes.json#1"
       ]
@@ -158,13 +158,17 @@
     ],
     "assumptions": [
      {
-      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "statement": "Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.",
       "evidence": []
      }
     ],
     "unknowns": [
      {
-      "statement": "behaviour before the change: earlier runs, demand or limits",
+      "statement": "proof of the order: whether the clocks behind SEC-8 and the failure agree",
+      "evidence": []
+     },
+     {
+      "statement": "what SEC-8 did: a measurement from before and after it, or an error that names what it changed",
       "evidence": []
      },
      {
@@ -200,8 +204,8 @@
      },
      {
       "check": "the cause came first",
-      "result": "PASS",
-      "detail": "Change at 13:09:00, first sign at 13:12:00.",
+      "result": "WARN",
+      "detail": "The gap is under 5 minutes and rests on two clocks. Change at 13:09:00, first sign at 13:12:00.",
       "evidence": [
        "changes.json#1"
       ]
@@ -260,7 +264,7 @@
    },
    "confidence": {
     "question": "Is this the cause?",
-    "grade": "MEDIUM",
+    "grade": "LOW",
     "score": 0.65,
     "rubric": [
      {
@@ -345,7 +349,7 @@
     {
      "name": "order",
      "result": "PASS",
-     "explanation": "The change came 3 min before the first failure.",
+     "explanation": "The change came 3 min before the first failure. This relies on the clocks of two sources.",
      "evidence": [
       "changes.json#1",
       "app.log#2"
@@ -364,7 +368,7 @@
     {
      "name": "compatibility",
      "result": "PASS",
-     "explanation": "A change to 'password' can lead to this failure.",
+     "explanation": "A change to 'password' can lead to this failure. It was raised from 3 to 4, which points that way, but nothing retrieved shows that it was enough.",
      "evidence": [
       "changes.json#1"
      ],
@@ -403,7 +407,7 @@
       {
        "name": "order",
        "result": "PASS",
-       "explanation": "The change came 2 min before the first failure.",
+       "explanation": "The change came 2 min before the first failure. This relies on the clocks of two sources.",
        "evidence": [
         "changes.json#2",
         "app.log#2"
@@ -445,135 +449,25 @@
    ],
    "contradicting_evidence": [],
    "recommendation": {
-    "kind": "PROPOSED_CHANGE",
+    "kind": "READ_ONLY_CHECKS",
     "executed": false,
-    "action": {
-     "component": "depot_worker",
-     "parameter": "db.password_version",
-     "current_value": 4,
-     "proposed_value": 3,
-     "changes_system": true,
-     "evidence": [
-      "changes.json#1",
-      "app.log#1",
-      "app.log#2"
-     ],
-     "open_decisions": [],
-     "summary": "Point depot_worker at a valid credential. SEC-8 left it with one that is rejected.",
-     "value_source": "Recorded in the change.",
-     "steps": [
-      "Review what SEC-8 changed: Rotate database password",
-      "Point depot_worker at a valid credential. SEC-8 left it with one that is rejected.",
-      "Rerun depot_worker on the failed input only after the change is live."
-     ]
-    },
+    "action": null,
+    "reason": "A change is suspected, but the evidence does not show how it caused the failure.",
+    "checks": [
+     "Check the credential's expiry and last rotation time.",
+     "Confirm which secret version the component reads."
+    ],
     "risk": {
-     "level": "MEDIUM",
-     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "level": "LOW",
      "factors": [
       {
-       "factor": "diagnosis confidence",
-       "level": "MEDIUM",
-       "reason": "The diagnosis is graded MEDIUM (0.65).",
-       "evidence": []
-      },
-      {
-       "factor": "diagnosis stability",
-       "level": "MEDIUM",
-       "reason": "The cause cannot be established without depot-worker, file:changes.json. Check that source first.",
-       "evidence": []
-      },
-      {
-       "factor": "reversibility",
+       "factor": "scope",
        "level": "LOW",
-       "reason": "One recorded value changes, and 4 can be put back.",
-       "evidence": [
-        "changes.json#1"
-       ]
-      },
-      {
-       "factor": "security",
-       "level": "MEDIUM",
-       "reason": "Access is being widened or replaced. Confirm that the removal was not deliberate.",
-       "evidence": []
-      },
-      {
-       "factor": "blast radius",
-       "level": "MEDIUM",
-       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "reason": "These checks only read.",
        "evidence": []
       }
      ],
-     "areas": [
-      {
-       "area": "service disruption",
-       "likelihood": "UNKNOWN",
-       "severity": "LOW",
-       "level": "UNKNOWN",
-       "reason": "A restart may be needed. The evidence does not say.",
-       "evidence": [],
-       "basis": "not in the evidence"
-      },
-      {
-       "area": "data loss",
-       "likelihood": "LOW",
-       "severity": "HIGH",
-       "level": "LOW",
-       "reason": "The step writes and deletes no data itself.",
-       "evidence": [],
-       "basis": "kind of change"
-      },
-      {
-       "area": "performance",
-       "likelihood": "LOW",
-       "severity": "MEDIUM",
-       "level": "LOW",
-       "reason": "The value was in use before SEC-8.",
-       "evidence": [
-        "changes.json#1"
-       ],
-       "basis": "evidence"
-      },
-      {
-       "area": "security",
-       "likelihood": "MEDIUM",
-       "severity": "HIGH",
-       "level": "MEDIUM",
-       "reason": "Access is widened or replaced. Confirm that removing it was not deliberate.",
-       "evidence": [
-        "changes.json#1"
-       ],
-       "basis": "evidence"
-      },
-      {
-       "area": "dependency failures",
-       "likelihood": "UNKNOWN",
-       "severity": "UNKNOWN",
-       "level": "UNKNOWN",
-       "reason": "No dependency map was retrieved.",
-       "evidence": [],
-       "basis": "not in the evidence"
-      },
-      {
-       "area": "unintended side effects",
-       "likelihood": "LOW",
-       "severity": "MEDIUM",
-       "level": "LOW",
-       "reason": "No later change to it was retrieved.",
-       "evidence": [],
-       "basis": "evidence"
-      },
-      {
-       "area": "irreversibility",
-       "likelihood": "LOW",
-       "severity": "MEDIUM",
-       "level": "LOW",
-       "reason": "4 can be put back.",
-       "evidence": [],
-       "basis": "kind of change"
-      }
-     ],
-     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+     "areas": []
     },
     "impact": {
      "observed": {
@@ -591,8 +485,7 @@
      "estimated": {
       "basis": "No dependency map was retrieved, so the reach is unknown.",
       "components_at_risk": [],
-      "user_facing": "The evidence does not say who uses this.",
-      "expected_benefit": "depot_worker should work as it did before SEC-8."
+      "user_facing": "The evidence does not say who uses this."
      },
      "affected_component": "depot_worker",
      "failing_downstream": [],
@@ -600,65 +493,11 @@
      "blast_radius": 0,
      "dependency_map": "not in the evidence, so wider impact is unknown",
      "business_context": [],
-     "if_applied": "depot_worker should work as it did before SEC-8.",
+     "if_applied": "No system changes.",
      "if_not_applied": "The component stays locked out of the service it calls."
     },
-    "validation": {
-     "before": [
-      "Confirm db.password_version is 4 now.",
-      "Confirm the failure is still happening: authentication failures.",
-      "Check the credential's expiry and last rotation time.",
-      "Confirm which secret version the component reads."
-     ],
-     "after": [
-      {
-       "measure": "the original error",
-       "now": "1 record(s)",
-       "expect": "none",
-       "pass_if": "0 occurrences",
-       "fail_if": "it appears again",
-       "source": "The error cited in the diagnosis.",
-       "evidence": [
-        "app.log#2"
-       ]
-      }
-     ],
-     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
-     "watch_source": "Review policy default, not taken from the evidence.",
-     "signals": [
-      "the original error"
-     ],
-     "pass_rule": "Every measure passes for the whole period.",
-     "fail_rule": "Any measure fails, or a new error appears."
-    },
-    "rollback": {
-     "known_good": {
-      "available": true,
-      "setting": "db.password_version",
-      "component": "depot_worker",
-      "value": 3,
-      "note": "In force until SEC-8.",
-      "evidence": [
-       "changes.json#1"
-      ]
-     },
-     "limitations": [
-      "It brings the present fault back: The component stays locked out of the service it calls.",
-      "It does not repair anything written while the change was live.",
-      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
-     ],
-     "when": [
-      "the original error: not met (0 occurrences)",
-      "A downstream component starts to fail."
-     ],
-     "restore_to": 4,
-     "steps": [
-      "Set db.password_version on depot_worker back to 4.",
-      "Confirm the running value is 4.",
-      "Reopen this case with the new evidence."
-     ],
-     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
-    }
+    "validation": null,
+    "rollback": null
    }
   }
  ],
@@ -685,7 +524,8 @@
   ]
  },
  "missing_evidence": [
-  "behaviour before the change: earlier runs, demand or limits",
+  "proof of the order: whether the clocks behind SEC-8 and the failure agree",
+  "what SEC-8 did: a measurement from before and after it, or an error that names what it changed",
   "a second origin that confirms the failure",
   "a dependency map"
  ],
@@ -828,7 +668,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-28T12:45:33Z",
    "records": 1,
    "masked": {},
    "instruction_like_records": 0
@@ -845,7 +685,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-28T12:45:33Z",
    "records": 3,
    "masked": {},
    "instruction_like_records": 1
@@ -862,7 +702,7 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-28T12:45:33Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -923,7 +763,7 @@
     "found": "2 record(s); 1 now cited (changes.json#1).",
     "effect": "Found what set off the failure.",
     "before": "depot_worker: credential_invalid [LOW 0.40]",
-    "after": "depot_worker: credential_invalid caused by SEC-8 changed db.password_version on depot_worker from 3 to 4 [MEDIUM 0.65]",
+    "after": "depot_worker: credential_invalid caused by SEC-8 changed db.password_version on depot_worker from 3 to 4 [LOW 0.65]",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
@@ -951,7 +791,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-1F0A82511DF7",
+ "package_id": "PKG-638A569DF4D8",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -975,13 +815,13 @@
    "stage": "Evidence verification",
    "module": "reasoning/verify.py",
    "uses_model": false,
-   "did": "10 of 11 checks passed. Result: WARN."
+   "did": "9 of 11 checks passed. Result: WARN."
   },
   {
    "stage": "Remediation planning",
    "module": "remediation/build.py",
    "uses_model": false,
-   "did": "Wrote one specific recommendation."
+   "did": "Recommended no change, only checks that read."
   },
   {
    "stage": "Approval package",
@@ -990,5 +830,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "f00da274ec1ac1605a5684092e75ca81b612d36bc76dff7e91af4b42e3e4364c"
+ "package_sha256": "067d76775dc23aa15f0b601891563f466be23695dfb030831def748f45f362bd"
 }

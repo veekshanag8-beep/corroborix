@@ -84,6 +84,13 @@ def parse_time(value: Any) -> datetime | None:
     return parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+def lacks_zone(value: Any) -> bool:
+    """A time of day that names no time zone. It is read as UTC, which can be hours off."""
+
+    match = _ISO.match(value.strip()) if isinstance(value, str) else None
+    return bool(match and re.search(r"[T ]\d{2}:\d{2}", match.group()) and not re.search(r"(?:Z|UTC|[+-]\d{2}:?\d{2})$", match.group()))
+
+
 def number(value: Any) -> float | None:
     """Parse plain numbers and sizes such as 512Mi, 2GB, 30s, 250ms or 85%."""
 
@@ -198,11 +205,12 @@ class Parser:
         self.items: list[Observation] = []
         self.warnings: list[str] = []
         self.repeated = 0
+        self.unzoned = 0
         self._seen: set[tuple[str, str, str]] = set()
 
     # -- output ----------------------------------------------------------------
     def add(self, kind: Kind, record: dict[str, Any], *, ts: datetime | None = None,
-            component: str | None = None, text: str | None = None) -> None:
+            component: str | None = None, text: str | None = None, stamp: Any = None) -> None:
         if len(self.items) >= MAX_RECORDS:
             if not self.warnings:
                 self.warnings.append(f"only the first {MAX_RECORDS} records were read")
@@ -218,6 +226,7 @@ class Parser:
                 self.repeated += 1
                 return
             self._seen.add(key)
+        self.unzoned += lacks_zone(stamp if stamp is not None else _pick(record, _TS_KEYS))
         clean = sanitize_value(record, self.report)
         body = sanitize_text(text, SanitizeReport()) if text is not None else _describe(clean)
         flagged = scan_injection(body) or any(
@@ -346,7 +355,7 @@ class Parser:
             if number(value) is None:
                 continue
             self.add("metric", {**shared, "name": name, "value": number(value)},
-                     ts=parse_time(stamp), component=component or _component(record), text=f"{name}={value}")
+                     ts=parse_time(stamp), component=component or _component(record), text=f"{name}={value}", stamp=stamp)
 
     def _otlp(self, resource: Any) -> None:
         """OpenTelemetry JSON: one group of spans per service."""
@@ -383,7 +392,7 @@ class Parser:
                 continue
             added = True
             self.add("metric", {"name": key, "value": number(value)}, ts=stamp, component=component,
-                     text=f"{key}={value}")
+                     text=f"{key}={value}", stamp=_pick(record, _TS_KEYS))
         if not added:
             self.add("note", record, component=component)
 
@@ -507,7 +516,7 @@ class Parser:
         record: dict[str, Any] = {"message": line, **({"file_stem": default} if default and not component else {}), **{k: v for k, v in pairs.items() if k not in ("message",)}}
         record["level"] = level.group(1).upper() if level else ""
         self.add("log" if hint != "context" else "context", record, component=component,
-                 ts=parse_time(stamp.group()) if stamp else None, text=line)
+                 ts=parse_time(stamp.group()) if stamp else None, text=line, stamp=stamp.group() if stamp else None)
 
 
 def _attributes(holder: Any) -> dict[str, Any]:

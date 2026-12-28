@@ -13,6 +13,8 @@ mechanisms:
     plain:
       - ['\b(?:columns?|fields?|attributes?|property|properties|elements?|part of the (?:message|payload|record|file))\b', 'renam|dropp|\bdrops?\b|remov|disappear|vanish|\bgone\b|no longer|missing|cannot find|not (?:there|find|found|present|includ|contain|sent)|left out|instead of|\blost\b']
     triggers: {terms: ['column|field|schema|contract|renam|drop|payload|version|table|model|producer|proto|avro'], relation: identifier}
+    acts: [reads, defines]
+    effects: {less: 'columns?|fields?|schema|contract|payload', gone: 'columns?|fields?'}
     remedy: restore_contract
     metric_after: schema validation failures
     checks: [Compare the expected contract with a masked sample of the received schema., Ask the producer which version changed the field.]
@@ -29,6 +31,7 @@ mechanisms:
     plain:
       - ['\b(?:columns?|fields?|attributes?|property|values?|payload|schema)\b', '\b(?:arrives?|comes?|sent|serialised|serialized|delivered|stored|encoded)\b.{0,20} as (?:an? )?(?:quoted )?(?:text|strings?|numbers?|integers?|words)|used to be an? |instead of an? (?:number|string|date|integer|plain)|plain value|\bnested\b|(?:wrong|different) (?:type|format)|(?:number|text|string|date) where']
     triggers: {terms: ['type|schema|contract|column|field|payload|version|table|producer'], relation: identifier}
+    acts: [reads, defines]
     remedy: restore_contract
     metric_after: type validation failures
     checks: [Compare declared types with received types for the named field.]
@@ -40,6 +43,7 @@ mechanisms:
       - 'schema (?:mismatch|drift|validation failed|incompatib\w+|registry .{0,40}reject)|contract (?:violation|validation|breach|check)\b|does not match (?:the )?(?:expected )?schema|schema .{0,40}(?:changed|differs)'
     specificity: 2
     triggers: {terms: ['column|field|schema|contract|renam|drop|payload|version|table|model|producer|proto|avro|type'], relation: identifier}
+    acts: [reads, defines]
     remedy: restore_contract
     metric_after: schema validation failures
     checks: [Compare the expected contract with a masked sample of the received schema., Ask the producer which version changed.]

@@ -3,13 +3,14 @@ title: API failure, rate limit or dependency issue
 mechanisms:
   - id: rate_limited
     title: was rate limited by a service it calls
-    evidence: ['(?<![\w-])429(?![\w-])|too many requests|rate.?limit\w*|throttl(?:ed|ing) by|retry.after|RateLimitExceeded|requests per (?:second|minute)']
+    evidence: ['<429>|too many requests|rate.?limit\w*|throttl(?:ed|ing) by|retry.after|RateLimitExceeded|requests per (?:second|minute)']
     specificity: 3
     saturation: {name: 'rate.?limit|throttl', threshold: 0.98}
     plain_weight: 3
     plain:
       - ['throttl|slow down|too (?:often|many|fast|frequent)|\bquota|(?:request|call) (?:allowance|limit)|back(?:ing)? off|rate limit', '\b(?:apis?|providers?|partners?|vendors?|suppliers?|carriers?|couriers?|gateway|endpoint|calls?|requests?|calling)\b']
     triggers: {terms: ['rate|request|throughput|concurren|parallel|batch|page.?size|poll|interval|schedule|worker|replica|frequency|retry|limit|qps|rps'], relation: capacity, resource: 'request|call|rate|qps|rps'}
+    effects: {less: 'interval|delay|backoff|page_?size|(?:rate|request)_?limit|quota', more: 'requests?|calls?|rps|qps|throughput|\w*concurren\w*|\w*parallel\w*|workers?|replicas?|frequency|retries|retry(?:_?(?:limit|count|attempts))?'}
     demand_root: true
     remedy: revert_parameter
     metric_after: rate-limit responses
@@ -27,13 +28,14 @@ mechanisms:
     plain:
       - ['\b(?:apis?|endpoint|providers?|vendors?|partners?|suppliers?|carriers?|couriers?|gateway|third.party|external|remote|(?:\w+ )?(?:service|lookup))\b', '\bdown\b|outage|(?:not|n''t) (?:answer|respond|reply)|no (?:answer|response|reply)|stopped (?:answer|respond)|unavailable|\boffline|server errors?|bounc|unreachable']
     triggers: {terms: ['endpoint|url|version|client|api|retry|base'], relation: identifier}
+    effects: {replaced: 'endpoint|(?:base_?)?url|host'}
     remedy: wait_for_dependency
     metric_after: dependency error rate
     checks: ["Check the called service's status and its own logs.", Confirm whether other callers are affected.]
     if_unresolved: Data from this dependency keeps missing its schedule.
   - id: api_contract_changed
     title: called an API in a way it no longer accepts
-    evidence: ['(?:endpoint|api|version|v\d+)\b.{0,60}\b(?:deprecated|removed|sunset|no longer supported|gone)|(?<![\w-])410(?![\w-])|unexpected (?:response|status)|unsupported api version|(?<![\w-])404(?![\w-]).{0,60}(?:/v\d|api|endpoint)']
+    evidence: ['(?:endpoint|api|version|v\d+)\b.{0,60}\b(?:deprecated|removed|sunset|no longer supported|gone)|<410>|unexpected (?:response|status)|unsupported api version|<404>.{0,60}(?:/v\d|api|endpoint)']
     specificity: 2
     self_rooted: The API stated that the version or endpoint was retired.
     self_when: 'deprecated|removed|sunset|no longer supported|gone'
@@ -41,6 +43,7 @@ mechanisms:
     plain:
       - ['\b(?:apis?|endpoint|version \d+|v\d+)\b', 'switched off|turned off|retired|withdrawn|discontinued|no longer (?:offer|support|availab|exist)|shut down|end of life|\bgone\b']
     triggers: {terms: ['api|version|endpoint|client|sdk|url'], relation: identifier}
+    effects: {replaced: 'endpoint|(?:base_?)?url|sdk|client|api'}
     remedy: revert_change
     metric_after: API client errors
     checks: [Compare the client's API version with the provider's supported versions.]

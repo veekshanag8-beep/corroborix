@@ -4,12 +4,15 @@ mechanisms:
   - id: permission_denied
     title: lost a permission it needs
     evidence:
-      - 'permission.?denied|PERMISSION_DENIED|access ?denied|AccessDenied|not authori[sz]ed to|forbidden|(?<![\w-])403(?![\w-])|does not have .{0,80}(?:permission|access|role)|insufficient (?:privileges?|permissions?|scopes?)|lacks? .{0,60}(?:permission|privilege|role)'
+      - 'permission.?denied|PERMISSION_DENIED|access ?denied|AccessDenied|not authori[sz]ed to|forbidden|<403>|does not have .{0,80}(?:permission|access|role)|insufficient (?:privileges?|permissions?|scopes?)|lacks? .{0,60}(?:permission|privilege|role)'
     specificity: 3
     plain_weight: 3
     plain:
       - ['\b(?:allowed|allow|permitted|permission|rights?|roles?|access|authori[sz]\w+|privileges?)\b', '\bnot\b|n''t\b|no longer|\blacks?\b|refus|denied|turned (?:down|away)|block|\blost\b|without|taken away|\bremoved\b|revok']
     triggers: {terms: ['iam|role|permission|grant|revok|polic|acl|binding|privileg|scope|service.?account|access'], relation: identifier}
+    effects: {less: 'roles?|permissions?|grants?|polic(?:y|ies)|acl|bindings?|privileges?|scopes?|access|usage', replaced: 'service_?account'}
+    credentials: true
+    access: true
     remedy: restore_grant
     metric_after: permission-denied errors
     checks: ["Compare the identity's current roles with those at the last successful run.", Check access audit logs for removals.]
@@ -18,7 +21,7 @@ mechanisms:
     title: used a credential that no longer works
     evidence:
       - '(?:token|credential|certificate|cert|key|secret|password|login|session)s?\b.{0,50}\b(?:expired|revoked|invalid|disabled|rejected|has been rotated)|(?:expired|revoked|invalid) (?:token|credential|certificate|cert|key|api key|secret|password|grant)'
-      - 'invalid_grant|UNAUTHENTICATED|(?<![\w-])401(?![\w-])|authentication failed|unauthori[sz]ed|x509'
+      - 'invalid_grant|UNAUTHENTICATED|<401>|authentication failed|unauthori[sz]ed|x509'
     specificity: 3
     self_rooted: The evidence states that the credential itself expired or was rejected.
     self_when: 'expired|expir(?:y|es)|revoked|x509|not after'
@@ -26,6 +29,8 @@ mechanisms:
     plain:
       - ['\b(?:log.?ins?|passwords?|credentials?|tokens?|certificates?|certs?|keys?|secrets?|sign.?ins?|identity)\b', 'expir|r[au]n out|no longer (?:valid|work|accept)|turned (?:down|away)|refus|reject|stopped working|not (?:accepted|valid|recogni[sz]ed)|out of date|lapsed|\brevoked']
     triggers: {terms: ['rotat|secret|credential|key|token|cert|password|auth'], relation: identifier}
+    effects: {less: '(?:key|token|cert|certificate|credential|secret|password)_?(?:ttl|lifetime|validity)', replaced: '(?:secret|credentials?|key|token|cert(?:ificate)?|password)'}
+    credentials: true
     remedy: renew_credential
     metric_after: authentication failures
     checks: ["Check the credential's expiry and last rotation time.", Confirm which secret version the component reads.]
@@ -39,6 +44,7 @@ mechanisms:
     plain:
       - ['\b(?:reach\w*|connect(?:ion|ions|ing)?|sessions?|sockets?|handshake|network|host ?names?|resolves?|dns)\b', '\b(?:cannot|can''t|could ?n[o'']t|unable|never|not|no longer|n''t|fail\w*|stopp\w+)\b|tim(?:ed?|ing) ?out|timeout|refus|unreachable|\blost\b|dropp']
     triggers: {terms: ['firewall|vpc|network|subnet|route|dns|proxy|ingress|egress|port|host|endpoint|peering|allow.?list|security.?group'], relation: identifier}
+    effects: {less: 'firewall|allow_?list|ingress|egress|routes?|peering|security_?groups?', replaced: 'host|port|endpoint|route|dns|proxy|subnet|vpc|network'}
     remedy: revert_change
     metric_after: connection failures
     checks: [Test name resolution and the port from the same network., Review firewall and routing changes.]
