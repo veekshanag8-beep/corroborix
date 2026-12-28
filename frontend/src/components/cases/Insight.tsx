@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Crosshair, Radar } from 'lucide-react';
-import type { Confidence, Finding, Package } from '../../services/api/review';
+import type { CaseView, Confidence, Finding, Package } from '../../services/api/review';
 import { COLOR } from '../../theme/tokens';
 import { readings } from '../../utils/cases';
+import { storyOf } from '../../utils/investigation';
 import { cx, fmtDateTime, fmtTime } from '../../utils/format';
 import { ReadingChart } from '../charts/CaseCharts';
 import { GRADE_COLOR } from '../common/Badges';
@@ -12,7 +13,7 @@ import { Cite } from './bits';
 type Open = (id: string) => void;
 
 export const CAUSE_TITLE: Record<string, string> = {
-  IDENTIFIED: 'Root cause', SUSPECTED: 'Suspected cause, not proved', AMBIGUOUS: 'Several causes fit', MECHANISM_ONLY: 'What failed. The cause is not established', UNDETERMINED: 'The cause is not established',
+  IDENTIFIED: 'Leading explanation', SUSPECTED: 'Suspected cause, not proved', AMBIGUOUS: 'Several causes fit', MECHANISM_ONLY: 'What failed. The cause is not established', UNDETERMINED: 'The cause is not established',
 };
 
 /** Points earned out of the points possible. The score is a checklist total, so it is never drawn as a percentage. */
@@ -61,7 +62,7 @@ export function SymptomToCause({ pkg, finding, open, limit = 4, footer }: { pkg:
   const symptoms = symptomsOf(pkg, finding);
   return (
     <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_28px_minmax(0,1.15fr)]">
-      <section className="min-w-0 rounded-xl p-4 ui-panel">
+      <section className="min-w-0 p-4 ui-panel">
         <h2 className="flex items-center gap-2 ui-label text-warn"><Radar className="h-3.5 w-3.5" aria-hidden /> Detected symptoms</h2>
         <p className="mt-1 text-xs text-faint">What was observed going wrong.</p>
         <ul className="mt-3 space-y-3">
@@ -76,7 +77,7 @@ export function SymptomToCause({ pkg, finding, open, limit = 4, footer }: { pkg:
         {!symptoms.length && <p className="mt-3 text-[13px] text-muted">No separate symptom was recorded.</p>}
       </section>
       <div className="flex items-center justify-center text-accent" aria-hidden><ArrowRight className="h-5 w-5 rotate-90 lg:rotate-0" /></div>
-      <section className="flex min-w-0 flex-col rounded-xl p-4 ui-panel-gold">
+      <section className="flex min-w-0 flex-col p-4 ui-panel-gold">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 ui-label text-accent"><Crosshair className="h-3.5 w-3.5 shrink-0" aria-hidden /> {CAUSE_TITLE[finding.root_cause_status] ?? 'Finding'}</h2>
@@ -104,43 +105,44 @@ export function Readings({ pkg, open }: { pkg: Package; open: Open }) {
 }
 
 const KINDS: Record<string, [string, string]> = {
-  signal: ['Alert', COLOR.danger], change: ['Change', COLOR.accent], config: ['Setting', COLOR.accentDeep], metric: ['Metric', COLOR.warn], log: ['Log', COLOR.series2], trace: ['Trace', COLOR.muted], run: ['Run', COLOR.info],
+  signal: ['Detection', COLOR.danger], anomaly: ['Anomaly', '#E07A5F'], investigation: ['Investigation', COLOR.fg], change: ['Change', COLOR.accent], config: ['Setting', COLOR.accentDeep], metric: ['Metric', COLOR.warn], log: ['Log', COLOR.series2], trace: ['Trace', COLOR.muted], run: ['Run', COLOR.info],
 };
 const kindOf = (k: string): [string, string] => KINDS[k] ?? [k.replace(/_/g, ' '), COLOR.faint];
-const FIRST = 8;
+const FIRST = 14;
 /** The time is already in its own column, and a span is best read as its operation and duration. */
 function readable(kind: string, text: string) {
   const span = kind === 'trace' ? /operation=(.+?), start_time=.*duration_ms=([\d.]+)(?:, status=(\w+))?/.exec(text) : null;
   return span ? `${span[1]}, ${span[2]} ms${span[3] && span[3] !== 'OK' ? `, ${span[3]}` : ''}` : text.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s+/, '');
 }
 
-/** Everything that happened, in order: a lane for each kind of record, then the list. */
-export function EventTimeline({ pkg, open }: { pkg: Package; open: Open }) {
+/** Everything that happened, in order: a lane for each kind of record, then the list. `brief` lists only the key moments. */
+export function EventTimeline({ pkg, view, open, brief }: { pkg: Package; view?: CaseView; open: Open; brief?: boolean }) {
   const [hidden, setHidden] = useState<string[]>([]);
   const [all, setAll] = useState(false);
-  const events = pkg.timeline.filter((e) => Number.isFinite(Date.parse(e.at)));
-  if (!events.length) return null;
-  const kinds = [...new Set(events.map((e) => e.kind))];
-  const shown = events.filter((e) => !hidden.includes(e.kind));
-  const times = events.map((e) => Date.parse(e.at));
+  const events = storyOf(pkg, view);
+  // The investigation can run days after recorded files were made, so only the incident sets the scale.
+  const placed = events.filter((e) => e.kind !== 'investigation');
+  const kinds = [...new Set(events.map((e) => e.kind))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  const shown = events.filter((e) => !hidden.includes(e.kind) && (!brief || e.key));
+  const times = placed.map((e) => Date.parse(e.at));
   const start = Math.min(...times);
   const width = Math.max(...times) - start || 1;
   const place = (at: string) => `${((Date.parse(at) - start) / width) * 100}%`;
   return (
-    <Card id="timeline" title="Timeline" subtitle={`${fmtDateTime(new Date(start).toISOString())} to ${fmtDateTime(new Date(start + width).toISOString())}`}>
-      <div role="group" aria-label="Kinds of record" className="space-y-1">
+    <Card id="timeline" title="Timeline" subtitle={placed.length ? `${fmtDateTime(new Date(start).toISOString())} to ${fmtDateTime(new Date(start + width).toISOString())}` : 'The incident records carry no time'}>
+      <div role="group" aria-label="Kinds of event" className="space-y-1">
         {kinds.map((k) => {
           const [label, color] = kindOf(k);
           const off = hidden.includes(k);
           return (
-            <div key={k} className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-3">
-              <button type="button" aria-pressed={!off} onClick={() => setHidden(off ? hidden.filter((x) => x !== k) : [...hidden, k])} title={off ? `Show ${label.toLowerCase()} records` : `Hide ${label.toLowerCase()} records`} className={cx('flex h-7 items-center gap-2 rounded-md px-2 text-left text-xs capitalize hover:bg-raised', off ? 'text-faint line-through' : 'text-muted')}>
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: off ? COLOR.lineStrong : color }} aria-hidden />{label}<span className="ml-auto font-mono text-faint">{events.filter((e) => e.kind === k).length}</span>
+            <div key={k} className="grid grid-cols-[124px_minmax(0,1fr)] items-center gap-3">
+              <button type="button" aria-pressed={!off} onClick={() => setHidden(off ? hidden.filter((x) => x !== k) : [...hidden, k])} title={off ? `Show ${label.toLowerCase()} events` : `Hide ${label.toLowerCase()} events`} className={cx('flex h-7 items-center gap-2 rounded-md px-2 text-left text-xs capitalize hover:bg-raised', off ? 'text-faint line-through' : 'text-muted')}>
+                <Marker kind={k} color={off ? COLOR.lineStrong : color} />{label}<span className="ml-auto font-mono text-faint">{events.filter((e) => e.kind === k).length}</span>
               </button>
               <div className={cx('relative mx-2 h-7 border-b border-line transition-opacity', off && 'opacity-20')}>
-                {events.filter((e) => e.kind === k).map((e, i) => (
-                  <button key={i} type="button" tabIndex={-1} aria-hidden onClick={() => open(e.evidence)} title={`${fmtTime(e.at, true)} UTC, ${readable(e.kind, e.text).slice(0, 160)}`} className="group absolute top-0 flex h-7 w-6 -translate-x-1/2 items-center justify-center" style={{ left: place(e.at) }}>
-                    <span className="h-2.5 w-2.5 rounded-full ring-2 ring-surface transition-transform group-hover:scale-150" style={{ background: color }} />
+                {k === 'investigation' ? <span className="absolute inset-y-0 left-0 flex items-center text-xs text-faint">after the incident data, listed below</span> : placed.filter((e) => e.kind === k).map((e, i) => (
+                  <button key={i} type="button" tabIndex={-1} aria-hidden onClick={() => e.evidence && open(e.evidence)} title={`${fmtTime(e.at, true)} UTC, ${readable(e.kind, e.text).slice(0, 160)}`} className="group absolute top-0 flex h-7 w-6 -translate-x-1/2 items-center justify-center" style={{ left: place(e.at) }}>
+                    <span className="transition-transform group-hover:scale-150"><Marker kind={k} color={color} /></span>
                   </button>
                 ))}
               </div>
@@ -149,20 +151,30 @@ export function EventTimeline({ pkg, open }: { pkg: Package; open: Open }) {
         })}
       </div>
       <ol className="mt-4 border-t border-line pt-3">
-        {shown.slice(0, all ? undefined : FIRST).map((e, i) => (
-          <li key={i} className="grid grid-cols-[62px_minmax(0,1fr)] gap-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-raised/50">
-            <span className="pt-0.5 font-mono text-xs text-faint">{fmtTime(e.at, true)}</span>
-            <div className="flex min-w-0 items-start gap-2">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: kindOf(e.kind)[1] }} aria-hidden />
-              <button type="button" onClick={() => open(e.evidence)} className="min-w-0 text-left"><span className="text-xs text-faint">{kindOf(e.kind)[0]}{e.component && `, ${e.component}`}</span><span className="line-clamp-2 break-words text-muted hover:text-fg">{readable(e.kind, e.text)}</span></button>
-            </div>
-          </li>
-        ))}
+        {shown.slice(0, all || brief ? undefined : FIRST).map((e, i) => {
+          const body = <><span className="text-xs text-faint">{kindOf(e.kind)[0]}{e.component && `, ${e.component}`}</span><span className={cx('break-words', e.key ? 'block text-fg' : 'line-clamp-2 text-muted')}>{readable(e.kind, e.text)}</span></>;
+          return (
+            <li key={i} className="grid grid-cols-[62px_minmax(0,1fr)] gap-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-raised/50">
+              <span className="pt-0.5 font-mono text-xs text-faint" title={fmtDateTime(e.at)}>{fmtTime(e.at, true)}</span>
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="mt-1 shrink-0"><Marker kind={e.kind} color={kindOf(e.kind)[1]} /></span>
+                {e.evidence ? <button type="button" onClick={() => open(e.evidence!)} className="min-w-0 text-left hover:text-accent">{body}</button> : <div className="min-w-0">{body}</div>}
+              </div>
+            </li>
+          );
+        })}
       </ol>
-      {!shown.length && <p className="py-4 text-center text-[13px] text-faint">Every kind of record is hidden.</p>}
-      {shown.length > FIRST && <button type="button" onClick={() => setAll(!all)} className="mt-2 px-2 text-[13px] text-accent hover:underline">{all ? 'Show fewer' : `Show all ${shown.length} records`}</button>}
+      {!shown.length && <p className="py-4 text-center text-[13px] text-faint">Every kind of event is hidden.</p>}
+      {!brief && shown.length > FIRST && <button type="button" onClick={() => setAll(!all)} className="mt-2 px-2 text-[13px] text-accent hover:underline">{all ? 'Show fewer' : `Show all ${shown.length} events`}</button>}
     </Card>
   );
+}
+
+const ORDER = ['change', 'config', 'anomaly', 'signal', 'metric', 'log', 'run', 'trace', 'investigation'];
+/** Shape as well as colour, so the kinds can be told apart without colour. */
+function Marker({ kind, color }: { kind: string; color: string }) {
+  const shape = kind === 'change' || kind === 'config' ? 'rotate-45 rounded-[1px]' : kind === 'signal' || kind === 'anomaly' ? 'rounded-[2px]' : 'rounded-full';
+  return <span className={cx('block h-2.5 w-2.5 shrink-0', shape)} style={kind === 'investigation' || kind === 'config' ? { border: `2px solid ${color}` } : { background: color }} aria-hidden />;
 }
 
 /** A small bar: where a reading stands against its normal value and its limit. */

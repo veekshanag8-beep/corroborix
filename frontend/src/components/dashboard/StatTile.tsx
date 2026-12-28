@@ -30,7 +30,7 @@ export function StatTile({
     warn: 'text-warn',
     mock: 'text-mock',
   }[tone];
-  const cls = cx('relative block min-w-0 rounded-xl px-4 py-3.5 ui-panel', to && 'ui-lift');
+  const cls = cx('relative block min-w-0 px-4 py-3.5 ui-panel', to && 'ui-lift');
   const body = (
     <>
       <div className="flex items-center justify-between gap-2 ui-label text-faint">

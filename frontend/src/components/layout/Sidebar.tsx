@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen, ShieldCheck, X } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { ChevronRight, PanelLeftClose, PanelLeftOpen, ShieldCheck, X } from 'lucide-react';
 import { DATA_MODE, api } from '../../services/api';
 import { useSelection } from '../../hooks/selection';
 import { useApi } from '../../hooks/useApi';
@@ -8,7 +8,7 @@ import { COLOR } from '../../theme/tokens';
 import { cx } from '../../utils/format';
 import { HealthDot } from '../common/Badges';
 import type { HealthState } from '../../types/corroborix';
-import { NAV, SECTIONS } from './nav';
+import { caseInPath, NAV, navForPath, SECTIONS } from './nav';
 
 export function Logo({ compact }: { compact?: boolean }) {
   return (
@@ -22,7 +22,7 @@ export function Logo({ compact }: { compact?: boolean }) {
       </svg>
       <div className={cx('leading-tight', compact && 'lg:hidden')}>
         <div className="text-[13px] font-semibold tracking-[0.16em] text-fg">CORROBORIX</div>
-        <div className="font-mono text-[11px] text-faint">independence-aware RCA</div>
+        <div className="mt-0.5 text-[10.5px] leading-tight text-faint">Evidence-Driven Root Cause Analysis</div>
       </div>
     </div>
   );
@@ -39,6 +39,9 @@ function remembered() {
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { selectedId } = useSelection();
+  const { pathname } = useLocation();
+  const caseId = caseInPath(pathname);
+  const [unfolded, setUnfolded] = useState(false);
   /** Icons only, on wide screens. The phone drawer always shows labels. */
   const [narrow, setNarrow] = useState(remembered);
   const toggle = () => {
@@ -76,7 +79,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b border-line px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
           <Logo compact={narrow} />
           <button className="rounded p-1 text-muted hover:bg-raised lg:hidden" onClick={onClose} aria-label="Close navigation">
             <X className="h-4 w-4" />
@@ -84,12 +87,16 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          {SECTIONS.map(({ key: sec, label }) => (
-            <div key={sec} className="mb-5">
-              <div className={cx('px-2.5 pb-2 ui-label text-faint', narrow && 'lg:hidden')}>{label}</div>
-              <ul className="space-y-0.5">
+          {SECTIONS.map(({ key: sec, label, folded }) => {
+            const shown = !folded || unfolded || navForPath(pathname).section === sec;
+            return (
+            <div key={sec} className="mb-4">
+              {folded ? (
+                <button type="button" aria-expanded={shown} onClick={() => setUnfolded(!unfolded)} className={cx('mb-1 flex w-full items-center gap-1 rounded px-2.5 py-1 text-left ui-label text-faint hover:text-muted', narrow && 'lg:hidden')}>{label}<ChevronRight className={cx('h-3 w-3 transition-transform', shown && 'rotate-90')} aria-hidden /></button>
+              ) : <div className={cx('px-2.5 pb-1.5 ui-label text-faint', narrow && 'lg:hidden')}>{label}</div>}
+              <ul className={cx('space-y-0.5', !shown && (narrow ? 'hidden lg:block' : 'hidden'))}>
                 {NAV.filter((n) => n.section === sec).map((n) => {
-                  const to = n.incidentScoped && selectedId ? `${n.path}/${selectedId}` : n.path;
+                  const to = n.incidentScoped && selectedId ? `${n.path}/${selectedId}` : n.caseScoped && caseId ? `${n.path}/${caseId}` : n.path;
                   return (
                     <li key={n.path}>
                       <NavLink
@@ -98,15 +105,15 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                         title={narrow ? n.label : undefined}
                         className={({ isActive }) =>
                           cx(
-                            'group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors',
+                            'group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors',
                             narrow && 'lg:justify-center lg:px-0',
-                            isActive ? 'bg-gradient-to-r from-accent/16 to-accent/3 text-fg' : 'text-muted hover:bg-raised/60 hover:text-fg',
+                            isActive ? 'bg-accent/10 font-medium text-fg' : 'text-muted hover:bg-raised/60 hover:text-fg',
                           )
                         }
                       >
                         {({ isActive }) => (
                           <>
-                            {isActive && <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-accent" aria-hidden />}
+                            {isActive && <span className="absolute inset-y-1 left-0 w-[3px] rounded-r bg-accent" aria-hidden />}
                             <n.Icon className={cx('h-4 w-4 shrink-0', isActive ? 'text-accent' : 'text-faint group-hover:text-muted')} strokeWidth={1.75} />
                             <span className={cx('truncate', narrow && 'lg:sr-only')}>{n.label}</span>
                           </>
@@ -117,7 +124,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                 })}
               </ul>
             </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="hidden border-t border-line p-2 lg:block">

@@ -45,17 +45,21 @@ backend to use another origin.
 
 | Route | Page | Answers |
 | --- | --- | --- |
-| `/overview` | Overview | Headline numbers, the live platform, the case to look at first, case frequency and severity, then the monitored demo service |
+| `/overview` | Overview | The incident to look at first: its leading and competing explanations, doubts, evidence integrity, robustness, timeline and read-only record. Then platform health, trends and the reference service (folded) |
 | `/monitoring` | Metrics | Health over time against each limit, pool utilisation, p95 latency, 5xx rate, correlation, triggered rules, data state (live / last known / unavailable / mock) |
 | `/services` | Service health | Live services, dependency map from case evidence, where past incidents started |
-| `/cases` | Incident cases | Search, filter and sort (kept in the address); open a row for its symptoms and cause; upload a file |
-| `/cases/:id` | One case | Symptoms against root cause, confidence rules, abnormal signals, metric readings, causal chain, timeline, tests, impact, recommendation, decision |
-| `/reports` | Reports and history | Every investigation with its report and the human decision |
+| `/cases` | Incidents | Search, filter and sort (kept in the address); open a row for its symptoms and cause; upload a file |
+| `/cases/:id` | One case | Tabs, kept in the address: summary, evidence, hypotheses, timeline, robustness, recommendation, audit trail. The decision stays beside them |
+| `/evidence/:id` | Evidence Explorer | Origins, emitter, lineage and independence of the evidence, then every record |
+| `/hypotheses/:id` | Hypotheses | Every explanation judged by the same tests, and the case for and against the leading one |
+| `/timeline/:id` | Timeline | Dated records, abnormal signals, the investigation and decisions |
+| `/robustness/:id` | Diagnosis Robustness | What the diagnosis became when each origin was removed. A count, not a probability |
+| `/reports` | Investigations | Every investigation with its report and the human decision |
 | `/incidents` | Detected incidents | Search and filter; open investigation, diagnosis, integrity; export JSON report |
 | `/investigation/:id` | Investigation | Timeline of stages actually reported, evidence explorer with lineage, extracted facts |
 | `/diagnosis/:id` | Root cause analysis | Root cause, ordinal grade with policy rationale, supporting / contradicting / missing evidence, assumptions, coverage, competing hypotheses, **abstention** |
 | `/integrity/:id` | Evidence Integrity | Provenance graph (origin → source → evidence → hypothesis), shared-origin collapse, independence classes, fragility / removal tests |
-| `/audit` | Audit Trail | Gateway reads, blocked and rejected operations, read-only verification (shown only if every read reports it) |
+| `/audit` | Audit & Integrity | Case and decision record (after sign-in), gateway reads, blocked and rejected operations, read-only verification (shown only if every read reports it) |
 | `/settings` | Settings | Read-only configuration and connectivity |
 
 There are no remediation, restart, rollback or config-changing controls anywhere.
@@ -65,13 +69,15 @@ There are no remediation, restart, rollback or config-changing controls anywhere
 - Confidence is shown as an ordinal grade (HIGH / MEDIUM / LOW / NONE). It is never a percentage.
 - Independence comes from each evidence record's `independence` field. It is never inferred from source names.
   `UNKNOWN` is drawn dashed and grey, and never as independent.
+- A case has no such field, so its pages apply one rule to the recorded emitter and lineage (`src/utils/investigation.ts`):
+  shared lineage or a single origin is dependent, a full declaration is declared, anything less is unknown. Never verified.
 - Effective-origin counts and fragility come only from the backend's fragility result. If it is missing, the page says
   so and shows no score.
 - Abstentions are shown prominently with reason, missing evidence, uncertainty and next steps. No root cause is substituted.
 - In `api` mode every page shows its data source: live telemetry, run artifact with its time, last known, or unavailable.
 - “Not run”, “abstained” and “unavailable” are different states with different messages.
 - Fragility is shown as counts and labelled report-only and not a probability.
-- CPU and memory are not collected. The metrics page says so, and shows example curves only on request, labelled "Demonstration data".
+- CPU and memory are not collected. The metrics page says so and draws nothing in their place.
 - "Availability" is the share of requests without a 5xx error, taken from the recorded 5xx rate.
 - A failed request clears the data and shows an error. Mock data is never used as a fallback in `api` mode.
 
@@ -106,8 +112,9 @@ src/
 | `/api/audit` | Audit |
 | `/api/activity` | Overview |
 | `/api/system` | Settings |
-| `/review/cases`, `/review/cases/{id}` | Overview, Service health, Incident cases, Reports |
-| `/review/live` | Overview, Service health, Incident cases |
+| `/review/cases`, `/review/cases/{id}` | Overview, Incidents, Investigations, the four case pages, Service health |
+| `/review/live` | Overview, Service health, Incidents |
+| `/review/audit` | Audit & Integrity, after sign-in |
 
 Writes go only to Corroborix itself, and only when a person signs in, uploads a file, starts an investigation or records a
 decision. Nothing on any page changes a monitored system.
