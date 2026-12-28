@@ -2,125 +2,126 @@
 
 Team Cocobutter. SHAASTRA 2027, IIT Madras: Self-Healing Platform (FedEx SMART Center), Level 2.
 
-## 1. Idea
+One fault produces many alerts and log lines. A tool that counts them all becomes sure without learning anything. A tool that blames the latest change is often wrong. Corroborix tests each possible cause, counts independent origins instead of records, tries to disprove its own answer, and says when the evidence is too weak. It only reads. A person decides, and a person applies the change.
 
-One fault produces many alerts and log lines. A tool that counts them all becomes sure without learning anything. A tool that blames the latest change is often wrong. Corroborix rests on four rules:
+## 1. Architecture
 
-1. **A cause must be tested, not matched.** A change is a cause only if it came first, is in the right place, can cause this failure, and the failure would not have happened without it.
-2. **Count origins, not records.** Repeats from one source are one witness.
-3. **Challenge the answer.** Remove each origin and diagnose again.
-4. **Say when the evidence is too weak,** and list what is missing.
+![Evidence goes through intake, the investigation loop and verification into a sealed package. A person decides.](../docs/images/architecture.svg)
 
-Corroborix only reads. A person decides, and a person applies the change.
+| Part | What it does | Code in `backend/corroborix` |
+| --- | --- | --- |
+| Monitor | Learns what is normal from earlier readings. Opens a case for repeated failures, faults that come and go, silence, or a lasting slowdown | `live/`, `intake/live.py` |
+| Intake | Hashes, masks and parses every file into records with a time, component, origin and source | `intake/`, `security/` |
+| Investigation | Chooses what to read next, within a budget of 20 reads | `agent/` |
+| Reasoning | Causal tests, trace analysis, confidence, stability | `reasoning/`, `topology/` |
+| Verification | 11 checks. A failed check turns the recommendation into read-only checks | `reasoning/verify.py` |
+| Remediation, approval | Recommendation, sealed package, signed-in decision | `remediation/`, `approval/` |
 
-## 2. Flow
+It runs as one process with a SQLite file, a dashboard and a command line. These are stages of one program, not separate AI agents.
 
-```mermaid
-flowchart LR
-  E["Evidence"] --> I["Intake"] --> L["Investigation loop"] --> P["Approval package"] --> H{"Human"}
-  H -- "send back" --> L
-  H -- "approve / reject" --> S[("Decision log")]
-```
+## 2. Investigation framework
 
-**Intake.** Accepts a folder, ZIP, JSON file or live services. Every file gets a SHA-256 hash. Secrets and personal data are masked before anything else sees the text. Each record becomes one observation: kind, time, component, origin and source. Unreadable, missing or refused files are listed, not ignored.
+After every read, Corroborix diagnoses again and lists its open questions, weakest link first. The planner reads the unread source most likely to answer the first one. Typical questions are:
 
-**Detection.** The live monitor opens a case for repeated failures, failures that come and go, silence, or a metric that stays outside its normal range, even if nothing has failed. Normal is the median of earlier readings.
+1. What was reported as abnormal, and did it actually fail?
+2. Is the service that feeds it failing too?
+3. What set off the failure, and would it have failed without that change?
+4. Does a second, independent origin agree?
+5. Could an unread source hold a rival cause?
 
-**Traces.** Spans are joined into call trees. Each service is judged on its own time, without the time it waited for others.
+The loop stops when nothing unread could change the answer, or the budget is used. Each step records its reason, the hypothesis tested, what was found and what changed.
 
-**Investigation loop.** At most 20 reads by default. After each read, Corroborix diagnoses again and lists the open questions, most useful first. Examples: did it fail? is the service that feeds it failing too? what set it off? would it have failed anyway? does a second origin agree? The planner picks the unread source that could answer the first one. Every step records why it was read, which explanation it tests, what was found and what changed. The loop stops when nothing unread could change the answer, or when the budget is used.
-
-**Verification.** Eleven checks confirm that each citation exists, the order holds and the points add up. A failed check turns the recommendation into read-only checks.
-
-**Package.** The complete result as JSON and as a readable report, with its own SHA-256.
-
-## 3. Finding the cause
-
-Failures are matched to mechanisms, such as "ran out of database connections". The nine failure classes are YAML files listing the signals, compatible changes, checks and consequences of each mechanism. A new class is a new file, not new code.
-
-Failures are then grouped with the dependency map. A failure explained by one further up becomes its effect. Unrelated failures become separate incidents. Two kinds of failure in one component become two findings when different changes caused them. A slowdown without errors is an incident too, found by comparing each metric with its own earlier values. Failures from before the last successful run belong to an earlier episode.
-
-Each retrieved change takes four tests:
+**Four tests for a cause.** Every retrieved change is a hypothesis, and must pass all four:
 
 | Test | Example result |
 | --- | --- |
-| **Order** | The change came 60 s before the first failure, and no run succeeded in between. |
-| **Place** | The change was made to this service, or to one that feeds it. |
-| **Kind** | A pool limit can cause connection failures. A log setting cannot. |
-| **Counterfactual** | 22 connections were needed. That fits the old limit of 50, but not the new limit of 10. |
+| **Order** | The change came 60 s before the first failure |
+| **Place** | It was made to this service, or to one that feeds it |
+| **Kind** | A pool limit can cause connection failures. A log setting cannot |
+| **Counterfactual** | 22 connections were needed. That fits the old limit of 50, but not the new limit of 10 |
 
-The last test uses arithmetic when the evidence has numbers. Otherwise it accepts "worked before, failed after" as weaker support. If demand was already above the old limit, the change is ruled out.
+The last test uses arithmetic when the evidence has numbers. Otherwise "worked before, failed after" counts as weaker support. A cause can also be identified without a change, when the evidence itself states it or demand is shown to have grown.
 
-| Outcome | Meaning |
+**Outcomes.** A cause is *identified*, *suspected*, *ambiguous*, known by *mechanism only*, or *undetermined*. Only "identified" can lead to a recommended change. A false alarm needs positive evidence that work was fine. Silence gives "insufficient evidence".
+
+**Traces.** Each service is judged on its own time, without the time it waited for others, so a slow database is named and not its caller.
+
+**Confidence.** Fixed points for seven criteria, shown in every package. HIGH needs 0.85, a passing counterfactual, two origins and no conflicts. MEDIUM needs 0.60. The score is not a probability. Each origin is then removed in turn, and the package names any origin the answer depends on.
+
+## 3. Investigation templates
+
+Each of the nine failure classes in the brief is a YAML template in `reasoning/knowledge`. Together they describe 31 failure mechanisms. The engine code is the same for all of them.
+
+| Field | Purpose |
 | --- | --- |
-| Identified | One change passes all tests, the evidence itself states the cause, or demand grew with no change |
-| Suspected | A change fits, but how it caused the failure is not shown |
-| Ambiguous | Several changes fit equally well |
-| Mechanism only | How it failed is known, but not why |
-| Undetermined | Neither is known |
+| `evidence`, `metrics` | Which messages and readings show this mechanism |
+| `triggers`, `relation` | Which changes can cause it, and whether to compare names or capacity |
+| `remedy` | Which of nine kinds of recommendation applies |
+| `checks`, `metric_after` | What the engineer checks before and after |
+| `if_unresolved` | What happens if nobody acts |
 
-Only "identified" can lead to a recommended change. The others produce read-only checks. The package lists every explanation tested, with evidence for, against and missing.
+A failure that fits no template is reported as unknown, with its evidence. A change can then be suspected but not confirmed.
 
-## 4. Verdict and confidence
+## 4. Adding a failure class
 
-A false alarm needs positive evidence that work was fine, such as successful runs or announced work. Silence is not enough: it gives "insufficient evidence".
+Add one YAML file to `reasoning/knowledge`. No code changes. This is a complete class:
 
-Two questions are graded apart: is something wrong, and is this the cause? The second adds fixed points for seven criteria, shown in every package. They include a second origin for the failure and a passing counterfactual. HIGH needs at least 0.85, a passing counterfactual, two origins and no conflicts. MEDIUM needs 0.60. **The score is not a probability.**
+```yaml
+domain: message_ordering
+title: Message ordering
+mechanisms:
+  - id: events_out_of_order
+    title: received events in the wrong order
+    evidence: ['out.of.order event|sequence (?:gap|regression)']
+    triggers: {terms: ['partition|ordering|message.?key'], relation: identifier}
+    remedy: revert_change
+    metric_after: out-of-order events
+    checks: [Compare the partition key before and after the change.]
+    if_unresolved: Later stages keep applying updates in the wrong order.
+```
 
-If removing one origin changes the answer, the package names that origin.
+We tried it on a small incident where a partition key was changed. Without the file, the class was "Unknown" and the change was only suspected (LOW). With it, the class was "Message ordering" and the cause was identified (MEDIUM). Before keeping a new class, add labelled incidents to `evaluation` and run `python -m evaluation.run --check` to confirm that nothing else changed. A new *kind* of recommendation, beyond the existing nine, does need code.
 
-## 5. Recommendation and approval
+## 5. Tools used
 
-A recommendation gives the current and proposed value, steps, risk, reach over several hops, consequences of acting and not acting, checks before and after, and rollback conditions. Values come from cited records or from arithmetic on them. Review policy, such as watching for 15 minutes, is labelled as policy. If a limit is shared by several instances, the total is checked too.
+| Used by | Tools |
+| --- | --- |
+| The agent, on files | `list`, `stat` and `read_text`. No other operation is allowed |
+| The agent, on live services | HTTP GET to a fixed list of addresses, and Prometheus queries |
+| Backend | Python, FastAPI, Pydantic, PyYAML, SQLite |
+| Dashboard | React, TypeScript, Vite, Tailwind CSS, React Flow |
+| Setup and demo | Docker Compose, Prometheus, or one Python script |
 
-A package is pending, approved, rejected or sent back. A decision needs a signed-in approver, a reason and the package's SHA-256. Corroborix refuses a package that was changed, replaced or already decided. The name and role come from the server, not the request. Decisions and refused attempts are chained by hash in SQLite, so later edits show.
+**No AI model is used by default,** so the same input gives the same diagnosis, offline. Optionally, Claude (`claude-opus-5-6`) can choose the reading order from a closed list. It cannot name a cause or write a fix. We tested this with a stand-in client only. AI used to build the project is in the [usage declaration](USAGE_DECLARATION.md).
 
-**Sending back** starts a new round. The reviewer can ask a question and withdraw sources they do not trust. The new package answers directly, for example: "Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, MEDIUM."
+## 6. Guardrails
 
-**After approval nothing runs.** There is no executor in the code.
+- **Nothing can be executed.** There is no executor in the code. An approval is a database record.
+- **Secrets are masked at intake,** before analysis, storage or display.
+- **Evidence is data.** Instructions found in logs or tickets are flagged, shown and never used as support. Past incidents give context, not proof.
+- **Unsafe files are refused:** paths that escape the folder, links, encrypted entries, oversized files and decompression bombs.
+- **Recommended values come from cited records** or arithmetic on them. Each recommendation has steps, risk, reach, pass and fail limits, and rollback.
+- **Only signed-in approvers decide,** with a reason and the package's exact SHA-256. A changed, replaced or already decided package is refused. Decisions and refused attempts are chained by hash.
+- **Sending back** starts a new round. The reviewer can ask a question or withdraw a source: "Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, MEDIUM."
 
-## 6. Security
-
-- Masking happens at intake, so stored cases, reports and the dashboard hold masked text.
-- Logs and tickets are data. Instructions found in them are flagged, shown and excluded as support. Tickets and past incidents give context, never proof.
-- ZIP entries that escape the folder, links, encrypted files and decompression bombs are refused.
-- Live reads use HTTP GET. In Docker, Corroborix is not on the platform's control network.
-- Routes that accept uploads or decisions refuse requests from other websites and can require a token. Passwords are stored as scrypt hashes.
-
-## 7. Models and reproducibility
-
-**No AI model is used by default.** The same input gives the same diagnosis, offline and at no cost.
-
-Optionally, Claude (`claude-opus-5-6`) can choose the reading order. It picks from a closed list, so it cannot invent a source, a cause or a fix. Its answers are validated, and the rules take over after two failures. The package records the model, prompt hash, calls and tokens. We tested this with a stand-in client, not the real service.
-
-The evaluation uses fixed random seeds 1 to 3. Rules and limits are in the repository.
-
-## 8. Results
+## 7. Results
 
 All incidents are synthetic and written by us. On 20 held-out incidents with three variants each, scored once:
 
-| Measure | Result |
-| --- | --- |
-| Verdict correct | 60/60 |
-| Named causes that were right | 27/27 |
-| Causes named, where one can be named | 27/39 |
-| Abstained when no cause can be named | 21/21 |
+| Verdict correct | Named causes that were right | Causes named, where one can be named | Abstained when no cause can be named |
+| --- | --- | --- | --- |
+| 60/60 | 27/27 | 27/39 | 21/21 |
 
-Two earlier unseen sets scored worse (22 of 28 and 15 of 18 named causes right). Their misses led to general fixes. All first scores are in `evaluation/RESULTS.md`.
+Two earlier unseen sets scored worse: 22 of 28 and 15 of 18 named causes were right. Their misses led to general fixes. On the live demo platform, nine faults gave 8 of 9 right at first and 9 of 9 after a fix. All first scores are in [the results](../evaluation/RESULTS.md).
 
-Counting every record as its own witness raised the grade in 6 of 246 cases. The effect is real but small, because a grade also needs a passing counterfactual.
+## 8. Known limits
 
-**Live platform.** Six small services move shipment data from a partner feed to a dashboard. Judges change real settings, and real operations fail: connection limits, SQL, access roles, rate limits, code. The platform shares no code with the engine and does not tell it what was changed, except through the change log any real system would have.
+- **No production system has been connected,** so real incidents will be harder.
+- **It misses causes.** About a third of the nameable causes in the held-out set were not named. We chose abstaining over guessing.
+- **Everyday wording is hard.** On 27 outage summaries written by others, the failure type was right for 10 and wrong for 3.
+- **Origins are recorded, not verified.** A hidden shared source can count twice.
+- **"Normal" comes from recent readings,** so a daily busy hour can look like an incident.
+- **Confidence is not calibrated.** Masking matches patterns and can miss unusual formats.
+- **Small scale:** one computer, one process.
 
-## 9. Trade-offs
-
-| Decision | Gain | Cost |
-| --- | --- | --- |
-| Rules make the diagnosis | Repeatable, offline, explainable | Unfamiliar wording is reported as unknown |
-| Abstain rather than guess | No wrong cause on the held-out set | A third of nameable causes were not named |
-| Fixed read budget | Predictable time and load | Some sources stay unread, and are listed |
-| Record origins, do not verify them | Works with ordinary evidence | A hidden shared source can count twice |
-
-## 10. Limitations and next steps
-
-No production system has been connected. Everyday wording is often not recognised: on 27 outage summaries written by others, the failure type was right for 10 and wrong for 3. Confidence is not calibrated. Live watching learns what is normal from recent readings, so a daily busy hour can look like an incident. Next: evidence from real incidents, single sign-on, connectors for common monitoring tools, and a check for hidden shared origins.
+Next steps: real incidents, single sign-on, connectors for common monitoring tools, and a check for hidden shared origins.

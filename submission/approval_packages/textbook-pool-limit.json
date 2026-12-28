@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "mvp-incident-ece58a3200",
  "revision": 1,
- "created_at": "2026-12-27T13:17:20Z",
+ "created_at": "2026-12-28T10:46:00Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -44,6 +44,29 @@
  "anomalies": [
   {
    "component": "orders-api",
+   "signal": "http_5xx_rate",
+   "class": "error rate",
+   "observed": 0.18,
+   "baseline": 0.0045,
+   "threshold": 0.0095,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2026-01-15T09:08:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "4 reading(s) above the normal limit of 0.0095, learned from its own earlier readings. Before, it was about 0.0045.",
+   "evidence": [
+    "metrics.json#2",
+    "metrics.json#3",
+    "metrics.json#4",
+    "metrics.json#5",
+    "metrics.json#6"
+   ],
+   "incident": 1,
+   "earliest": true
+  },
+  {
+   "component": "orders-api",
    "signal": "request_latency_p95_ms",
    "class": "latency",
    "observed": 1450.0,
@@ -63,7 +86,7 @@
     "metrics.json#12"
    ],
    "incident": 1,
-   "earliest": true
+   "earliest": false
   },
   {
    "component": "orders-api",
@@ -84,28 +107,6 @@
     "metrics.json#16",
     "metrics.json#17",
     "metrics.json#18"
-   ],
-   "incident": 1,
-   "earliest": false
-  },
-  {
-   "component": "orders-api",
-   "signal": "http_5xx_rate",
-   "class": "error rate",
-   "observed": 0.18,
-   "baseline": 0.0045,
-   "threshold": 0.0545,
-   "threshold_source": "learned from its own earlier readings",
-   "direction": "up",
-   "first_deviation": "2026-01-15T09:10:00Z",
-   "persistence": "PERSISTENT",
-   "harmful": true,
-   "why": "3 reading(s) above the normal limit of 0.0545, learned from its own earlier readings. Before, it was about 0.0045.",
-   "evidence": [
-    "metrics.json#2",
-    "metrics.json#4",
-    "metrics.json#5",
-    "metrics.json#6"
    ],
    "incident": 1,
    "earliest": false
@@ -227,8 +228,8 @@
       "statement": "orders-api: http_5xx_rate moved from 0.0045 to 0.18",
       "evidence": [
        "metrics.json#2",
-       "metrics.json#4",
-       "metrics.json#5"
+       "metrics.json#3",
+       "metrics.json#4"
       ]
      },
      {
@@ -472,12 +473,12 @@
     {
      "role": "symptom",
      "component": "orders-api",
-     "at": "2026-01-15T09:10:00Z",
+     "at": "2026-01-15T09:08:00Z",
      "statement": "orders-api: http_5xx_rate moved from 0.0045 to 0.18",
      "evidence": [
       "metrics.json#2",
-      "metrics.json#4",
-      "metrics.json#5"
+      "metrics.json#3",
+      "metrics.json#4"
      ]
     },
     {
@@ -791,8 +792,8 @@
         "statement": "http_5xx_rate went from 0.0045 to 0.18.",
         "evidence": [
          "metrics.json#2",
-         "metrics.json#4",
-         "metrics.json#5"
+         "metrics.json#3",
+         "metrics.json#4"
         ]
        },
        {
@@ -845,13 +846,13 @@
        "measure": "http_5xx_rate on orders-api",
        "now": "0.17",
        "expect": "near 0.0045, its level before the incident",
-       "pass_if": "at most 0.0221",
-       "fail_if": "above 0.0221",
+       "pass_if": "at most 0.0095",
+       "fail_if": "above 0.0095",
        "source": "Derived from the retrieved samples.",
        "evidence": [
         "metrics.json#2",
-        "metrics.json#4",
-        "metrics.json#5"
+        "metrics.json#3",
+        "metrics.json#4"
        ]
       },
       {
@@ -908,7 +909,7 @@
      ],
      "when": [
       "connection pool utilisation is not below 85%",
-      "http_5xx_rate on orders-api is not at most 0.0221",
+      "http_5xx_rate on orders-api is not at most 0.0095",
       "request_latency_p95_ms on orders-api is not at most 266",
       "A downstream component starts to fail."
      ],
@@ -1022,6 +1023,13 @@
    "component": "orders-api",
    "text": "db_connection_pool_utilization=0.71",
    "evidence": "metrics.json#15"
+  },
+  {
+   "at": "2026-01-15T09:08:00Z",
+   "kind": "metric",
+   "component": "orders-api",
+   "text": "http_5xx_rate=0.012",
+   "evidence": "metrics.json#3"
   },
   {
    "at": "2026-01-15T09:08:00Z",
@@ -1454,6 +1462,21 @@
    "missing_fields": []
   },
   {
+   "id": "metrics.json#3",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "metrics-collector",
+   "at": "2026-01-15T09:08:00Z",
+   "component": "orders-api",
+   "text": "http_5xx_rate=0.012",
+   "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
+   "role": "SUPPORTS",
+   "observed": 0.012,
+   "expected": 0.0045,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
    "id": "metrics.json#4",
    "kind": "metric",
    "source": "metrics.json",
@@ -1477,7 +1500,7 @@
    "component": "orders-api",
    "text": "http_5xx_rate=0.18",
    "source_sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
-   "role": "SUPPORTS",
+   "role": "CONTEXT",
    "observed": 0.18,
    "expected": 0.0045,
    "reliability": "HIGH",
@@ -1572,7 +1595,7 @@
    "lineage": "change-tracker-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:45:59Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1589,7 +1612,7 @@
    "lineage": "orders-api-config",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:46:00Z",
    "records": 8,
    "masked": {},
    "instruction_like_records": 0
@@ -1606,7 +1629,7 @@
    "lineage": "orders-api-instance-1",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:45:59Z",
    "records": 10,
    "masked": {},
    "instruction_like_records": 0
@@ -1638,7 +1661,7 @@
    "lineage": "metrics-collector-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:45:59Z",
    "records": 36,
    "masked": {},
    "instruction_like_records": 0
@@ -1655,7 +1678,7 @@
    "lineage": "monitoring-feed-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-27T13:17:20Z",
+   "retrieved_at": "2026-12-28T10:45:59Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1766,7 +1789,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-D82E76BCDFE0",
+ "package_id": "PKG-B886D041DBF1",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -1805,5 +1828,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "42873d1abd3d66f3a5b4340110cbf9e94bbfc7d43c3d093a1aaa892c5979bfd5"
+ "package_sha256": "dc17944576e4827baf6d233810ac5d09c351b262a2f4c0033442f1ba04606b55"
 }

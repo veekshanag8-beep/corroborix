@@ -1,0 +1,604 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-24-233c6cdd6e",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:08Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-24",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 run record(s)."
+ ],
+ "verdict_evidence": [
+  "runs.json#1"
+ ],
+ "summary": "depot_worker is failing. The cause is not established: run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T12:59:00Z, severity=high",
+   "at": "2027-03-04T12:59:00Z",
+   "evidence": [
+    "incident.json#1"
+   ]
+  }
+ ],
+ "anomalies": [
+  {
+   "component": "depot_worker",
+   "signal": "failed runs",
+   "class": "failed work",
+   "observed": "1 of the last 1",
+   "baseline": "none",
+   "threshold": "any",
+   "threshold_source": "review policy",
+   "direction": "up",
+   "first_deviation": "2027-03-04T12:59:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "1 of the last 1 recorded run(s) failed.",
+   "evidence": [
+    "runs.json#1"
+   ],
+   "incident": 1,
+   "earliest": true
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 3 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T12:56:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "unknown",
+   "failure_domain_title": "Unknown",
+   "mechanism": null,
+   "root_cause_status": "UNDETERMINED",
+   "root_cause": "depot_worker is failing. The cause is not established: run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+   "hypotheses": [
+    {
+     "statement": "depot_worker received more work than usual.",
+     "component": "depot_worker",
+     "status": "UNRESOLVED",
+     "reason": "No measure of incoming work was retrieved.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "Request or input volume of depot_worker"
+     ],
+     "id": "H1"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "depot_worker failed for a reason no known pattern covers: run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+      "evidence": [
+       "runs.json#1"
+      ]
+     },
+     {
+      "statement": "The alert load_failed was raised.",
+      "evidence": [
+       "incident.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "depot_worker is failing. The cause is not established: run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+      "evidence": [
+       "runs.json#1",
+       "incident.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "Request or input volume of depot_worker",
+      "evidence": []
+     },
+     {
+      "statement": "change or deployment history",
+      "evidence": []
+     },
+     {
+      "statement": "a detailed error message from depot_worker",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "2 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "2 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "runs.json#1",
+       "incident.json#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.20.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "LOW",
+    "score": 0.2,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0,
+      "possible": 0.2,
+      "reason": "no known mechanism matched"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "no trigger established"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0,
+      "possible": 0.2,
+      "reason": "no trigger to test"
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "no trigger established"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "runs are failing outright"
+   ],
+   "causal_chain": [
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T12:59:00Z",
+     "statement": "depot_worker failed for a reason no known pattern covers: run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+     "evidence": [
+      "runs.json#1"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T12:59:00Z",
+     "statement": "The alert load_failed was raised.",
+     "evidence": [
+      "incident.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [],
+   "origins": {
+    "mechanism": [
+     "file:runs.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "READ_ONLY_CHECKS",
+    "executed": false,
+    "action": null,
+    "reason": "The cause is not established.",
+    "checks": [
+     "Read the full error output of depot_worker for the failing run.",
+     "List every change to depot_worker and what feeds it in the 72 hours before the first failure.",
+     "Compare the failing input with the last input that worked."
+    ],
+    "risk": {
+     "level": "LOW",
+     "factors": [
+      {
+       "factor": "scope",
+       "level": "LOW",
+       "reason": "These checks only read.",
+       "evidence": []
+      }
+     ],
+     "areas": []
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 of 1 recorded run(s) failed.",
+        "evidence": [
+         "runs.json#1"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "No system changes.",
+     "if_not_applied": "The failure may continue."
+    },
+    "validation": null,
+    "rollback": null
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "file:runs.json",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "file:runs.json"
+  ]
+ },
+ "missing_evidence": [
+  "change or deployment history",
+  "a detailed error message from depot_worker",
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:56:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+   "evidence": "runs.json#1"
+  },
+  {
+   "at": "2027-03-04T12:59:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T12:59:00Z, severity=high",
+   "evidence": "incident.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "incident.json#1",
+   "kind": "signal",
+   "source": "incident.json",
+   "origin": "file:incident.json",
+   "at": "2027-03-04T12:59:00Z",
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T12:59:00Z, severity=high",
+   "source_sha256": "e677012cff135a78c53c5b80a7f8b1cd18188de5715c4163bb24614444e9bb55",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "runs.json#1",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T12:56:00Z",
+   "component": "depot_worker",
+   "text": "run_id=R1, job=depot_worker, started_at=2027-03-04T12:56:00Z, ended_at=2027-03-04T12:59:00Z, status=FAILED",
+   "source_sha256": "dae38b79b1ce25b701b72f509c5161664e8af69db628b348c987924602393dbb",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "incident.json",
+   "locator": "incident.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "e677012cff135a78c53c5b80a7f8b1cd18188de5715c4163bb24614444e9bb55",
+   "size_bytes": 202,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:08Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "runs.json",
+   "locator": "runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "dae38b79b1ce25b701b72f509c5161664e8af69db628b348c987924602393dbb",
+   "size_bytes": 172,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:08Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "logs/app.jsonl",
+   "locator": "logs/app.jsonl",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": null,
+   "lineage": null,
+   "status": "missing",
+   "detail": "named in the manifest but not in the bundle",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "incident.json",
+    "question": "What was reported as abnormal?",
+    "why": "incident.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "runs.json",
+    "question": "Did depot_worker actually fail?",
+    "why": "runs.json should hold run history.",
+    "hypothesis": "real incident against false alarm",
+    "found": "1 record(s), 1 showing failure; 1 now cited (runs.json#1).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: unexplained failure [LOW 0.20]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 2,
+  "sources_available": 3,
+  "tool_calls": 2,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-7DE2968C5432",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 1 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 2 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 1 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "8 of 9 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Recommended no change, only checks that read."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "d8100dea4225104ecc68950ae387aaeaa668526844e79af056d9205dd61c05fc"
+}

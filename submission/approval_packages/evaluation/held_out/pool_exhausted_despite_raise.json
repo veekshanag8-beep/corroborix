@@ -1,0 +1,788 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-11-424b7043a4",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:01Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-11",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "api.log#2"
+ ],
+ "summary": "depot_worker ran out of database connections, but what set this off is not established.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=errors_high, component=depot_worker, timestamp=2027-03-04T13:19:00Z, severity=high",
+   "at": "2027-03-04T13:19:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:18:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "infrastructure_config",
+   "failure_domain_title": "Infrastructure or configuration change",
+   "mechanism": "connection_pool_exhaustion",
+   "root_cause_status": "MECHANISM_ONLY",
+   "root_cause": "depot_worker ran out of database connections, but what set this off is not established.",
+   "hypotheses": [
+    {
+     "statement": "CHG-8 changed db.pool_size on depot_worker from 30 to 60, and this caused it.",
+     "component": "depot_worker",
+     "status": "REJECTED",
+     "reason": "db.pool_size was raised from 30 to 60. More capacity does not cause exhaustion.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "api.log#2"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-321 changed log.retention_days on invoice_ingest from 7 to 14, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "REJECTED",
+     "reason": "invoice_ingest has no known link to depot_worker. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "api.log#2",
+      "api.log#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#2"
+     ],
+     "missing": [],
+     "id": "H2"
+    },
+    {
+     "statement": "depot_worker received more work than usual.",
+     "component": "depot_worker",
+     "status": "UNRESOLVED",
+     "reason": "No measure of incoming work was retrieved.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "Request or input volume of depot_worker"
+     ],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "depot_worker ran out of database connections: depot_worker: could not obtain connection from pool, 60 of 60 in use",
+      "evidence": [
+       "api.log#2"
+      ]
+     },
+     {
+      "statement": "The alert errors_high was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "depot_worker ran out of database connections, but what set this off is not established.",
+      "evidence": [
+       "api.log#2",
+       "alert.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "Request or input volume of depot_worker",
+      "evidence": []
+     },
+     {
+      "statement": "what changed for depot_worker before the first failure",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "2 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "2 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "api.log#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.40.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "LOW",
+    "score": 0.4,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "ran out of database connections"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "no trigger established"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0,
+      "possible": 0.2,
+      "reason": "no trigger to test"
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "no trigger established"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:18:00Z",
+     "statement": "depot_worker ran out of database connections: depot_worker: could not obtain connection from pool, 60 of 60 in use",
+     "evidence": [
+      "api.log#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:19:00Z",
+     "statement": "The alert errors_high was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-8 changed db.pool_size on depot_worker from 30 to 60",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:09:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 9 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "api.log#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "PASS",
+       "explanation": "The change was made to depot_worker itself.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "PASS",
+       "explanation": "A change to 'pool' can lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "FAIL",
+       "explanation": "db.pool_size was raised from 30 to 60. More capacity does not cause exhaustion.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "db.pool_size was raised from 30 to 60. More capacity does not cause exhaustion."
+    },
+    {
+     "change": "CHG-321 changed log.retention_days on invoice_ingest from 7 to 14",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T12:57:00Z",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 21 min before the first failure.",
+       "evidence": [
+        "changes.json#2",
+        "api.log#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "invoice_ingest has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#2",
+        "api.log#1",
+        "api.log#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "invoice_ingest has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "READ_ONLY_CHECKS",
+    "executed": false,
+    "action": null,
+    "reason": "How it failed is known, but not what set it off.",
+    "checks": [
+     "Compare connections in use with the configured limit, per instance.",
+     "List configuration changes to pool size, instance count and database limits."
+    ],
+    "risk": {
+     "level": "LOW",
+     "factors": [
+      {
+       "factor": "scope",
+       "level": "LOW",
+       "reason": "These checks only read.",
+       "evidence": []
+      }
+     ],
+     "areas": []
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "api.log#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "No system changes.",
+     "if_not_applied": "Requests keep queueing for a connection and time out."
+    },
+    "validation": null,
+    "rollback": null
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker"
+  ]
+ },
+ "missing_evidence": [
+  "what changed for depot_worker before the first failure",
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:42:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:42:00Z INFO depot_worker: healthy",
+   "evidence": "api.log#1"
+  },
+  {
+   "at": "2027-03-04T12:57:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Raised log retention",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T13:09:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Give the pool more room",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:18:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:18:00Z ERROR depot_worker: could not obtain connection from pool, 60 of 60 in use",
+   "evidence": "api.log#2"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=errors_high, component=depot_worker, timestamp=2027-03-04T13:19:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "name=errors_high, component=depot_worker, timestamp=2027-03-04T13:19:00Z, severity=high",
+   "source_sha256": "269d6b23ece7c62cf94c372e5449e6d0fca34f9058fa8cd401d6c6b2036bfaf4",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "api.log#1",
+   "kind": "log",
+   "source": "api.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:42:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:42:00Z INFO depot_worker: healthy",
+   "source_sha256": "8b054a25c4ba9f3cf4bee161e02af2364dbb44473e231313b5bddeae09f8bcc9",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "api.log#2",
+   "kind": "log",
+   "source": "api.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:18:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:18:00Z ERROR depot_worker: could not obtain connection from pool, 60 of 60 in use",
+   "source_sha256": "8b054a25c4ba9f3cf4bee161e02af2364dbb44473e231313b5bddeae09f8bcc9",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "depot_worker",
+   "text": "Give the pool more room",
+   "source_sha256": "3ab986696d0009d46ffb9c59668bea5ef0c943150f984f99a02c124031049720",
+   "role": "CONTRADICTS",
+   "observed": 60,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#2",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T12:57:00Z",
+   "component": "invoice_ingest",
+   "text": "Raised log retention",
+   "source_sha256": "3ab986696d0009d46ffb9c59668bea5ef0c943150f984f99a02c124031049720",
+   "role": "CONTRADICTS",
+   "observed": 14,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "269d6b23ece7c62cf94c372e5449e6d0fca34f9058fa8cd401d6c6b2036bfaf4",
+   "size_bytes": 134,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "api.log",
+   "locator": "api.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "8b054a25c4ba9f3cf4bee161e02af2364dbb44473e231313b5bddeae09f8bcc9",
+   "size_bytes": 144,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "3ab986696d0009d46ffb9c59668bea5ef0c943150f984f99a02c124031049720",
+   "size_bytes": 517,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "api.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "api.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (api.log#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: connection_pool_exhaustion [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "connection_pool_exhaustion",
+    "found": "2 record(s); none cited yet.",
+    "effect": "Ruled out 2 other change(s).",
+    "before": "depot_worker: connection_pool_exhaustion [LOW 0.40]",
+    "after": "depot_worker: connection_pool_exhaustion [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 3,
+  "sources_available": 3,
+  "tool_calls": 3,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-5B2E4736E202",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 3 explanation(s), rejected 2."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "8 of 9 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Recommended no change, only checks that read."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "60b11d107cf932a5dc6e5bda7383fd0e706db344b0874859fabc2a27342b2db9"
+}

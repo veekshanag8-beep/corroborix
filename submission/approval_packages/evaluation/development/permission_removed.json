@@ -1,0 +1,1173 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-05-a9af998386",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:06Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-05",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s), 1 run record(s)."
+ ],
+ "verdict_evidence": [
+  "logs/loader.jsonl#1",
+  "runs.json#2"
+ ],
+ "summary": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "at": "2027-03-04T13:12:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [
+  {
+   "component": "depot_worker",
+   "signal": "failed runs",
+   "class": "failed work",
+   "observed": "1 of the last 2",
+   "baseline": "none",
+   "threshold": "any",
+   "threshold_source": "review policy",
+   "direction": "up",
+   "first_deviation": "2027-03-04T13:11:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "1 of the last 2 recorded run(s) failed.",
+   "evidence": [
+    "runs.json#2"
+   ],
+   "incident": 1,
+   "earliest": true
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "2 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "2 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "2 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 3 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:09:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "auth_connectivity",
+   "failure_domain_title": "Authentication, permissions or connectivity",
+   "mechanism": "permission_denied",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+   "hypotheses": [
+    {
+     "statement": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "logs/loader.jsonl#1",
+      "runs.json#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-321 changed log.retention_days on tariff_sync from 7 to 14, and this caused it.",
+     "component": "tariff_sync",
+     "status": "REJECTED",
+     "reason": "tariff_sync has no known link to depot_worker. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "logs/loader.jsonl#1",
+      "runs.json#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [],
+     "id": "H2"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "statement": "depot_worker lost a permission it needs: 403 PERMISSION_DENIED: identity lacks bigquery.tables.updateData on dataset dispatch_mart",
+      "evidence": [
+       "logs/loader.jsonl#1",
+       "runs.json#2"
+      ]
+     },
+     {
+      "statement": "The alert load_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer. As a result, depot_worker lost a permission it needs. depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+      "evidence": [
+       "changes.json#2",
+       "logs/loader.jsonl#1",
+       "runs.json#2",
+       "alert.json#1",
+       "lineage.json#1"
+      ]
+     },
+     {
+      "statement": "The error and the change both name dispatch_mart.",
+      "evidence": [
+       "changes.json#2",
+       "logs/loader.jsonl#1"
+      ]
+     },
+     {
+      "statement": "depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+      "evidence": [
+       "changes.json#2",
+       "runs.json#1",
+       "logs/loader.jsonl#1"
+      ]
+     },
+     {
+      "statement": "At risk downstream, with no failure observed yet: invoice_ingest.",
+      "evidence": [
+       "lineage.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     },
+     {
+      "statement": "Origins that record no relation to each other are independent.",
+      "evidence": []
+     }
+    ],
+    "unknowns": []
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "6 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:01:00, first sign at 13:09:00.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "5 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "changes.json#2",
+       "logs/loader.jsonl#1",
+       "runs.json#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.90.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "HIGH",
+    "score": 0.9,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "lost a permission it needs"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "2 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "depot_worker worked before the change. The failure names dispatch_mart, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV2",
+   "severity_reasons": [
+    "the alert is marked high",
+    "1 component(s) depend on it",
+    "runs are failing outright"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:01:00Z",
+     "statement": "CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer.",
+     "evidence": [
+      "changes.json#2"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:09:00Z",
+     "statement": "depot_worker lost a permission it needs: 403 PERMISSION_DENIED: identity lacks bigquery.tables.updateData on dataset dispatch_mart",
+     "evidence": [
+      "logs/loader.jsonl#1",
+      "runs.json#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:12:00Z",
+     "statement": "The alert load_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    },
+    {
+     "role": "impact",
+     "component": "depot_worker",
+     "at": null,
+     "statement": "At risk downstream, with no failure observed yet: invoice_ingest.",
+     "evidence": [
+      "lineage.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 8 min before the first failure.",
+     "evidence": [
+      "changes.json#2",
+      "logs/loader.jsonl#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name dispatch_mart.",
+     "evidence": [
+      "changes.json#2",
+      "logs/loader.jsonl#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+     "evidence": [
+      "changes.json#2",
+      "runs.json#1",
+      "logs/loader.jsonl#1"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker",
+     "file:runs.json"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-321 changed log.retention_days on tariff_sync from 7 to 14",
+     "component": "tariff_sync",
+     "at": "2027-03-04T12:57:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 12 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "logs/loader.jsonl#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "tariff_sync has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#1",
+        "runs.json#1",
+        "logs/loader.jsonl#1"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "tariff_sync has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "iam.dispatch_mart",
+     "current_value": "roles/bigquery.dataViewer",
+     "proposed_value": "roles/bigquery.dataEditor",
+     "changes_system": true,
+     "evidence": [
+      "changes.json#2",
+      "runs.json#1",
+      "logs/loader.jsonl#1"
+     ],
+     "open_decisions": [],
+     "summary": "Set iam.dispatch_mart on depot_worker back from roles/bigquery.dataViewer to roles/bigquery.dataEditor.",
+     "value_source": "roles/bigquery.dataEditor is the value recorded before CHG-52.",
+     "steps": [
+      "Confirm iam.dispatch_mart is still roles/bigquery.dataViewer on depot_worker.",
+      "Change iam.dispatch_mart to roles/bigquery.dataEditor through the normal release process.",
+      "Check that depot_worker has picked up the new value."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "LOW",
+       "reason": "The diagnosis is graded HIGH (0.90).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:changes.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and roles/bigquery.dataViewer can be put back.",
+       "evidence": [
+        "changes.json#2"
+       ]
+      },
+      {
+       "factor": "security",
+       "level": "MEDIUM",
+       "reason": "Access is being widened or replaced. Confirm that the removal was not deliberate.",
+       "evidence": []
+      },
+      {
+       "factor": "blast radius",
+       "level": "LOW",
+       "reason": "1 component(s) depend on depot_worker.",
+       "evidence": [
+        "lineage.json#1"
+       ]
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before CHG-52.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "MEDIUM",
+       "severity": "HIGH",
+       "level": "MEDIUM",
+       "reason": "Access is widened or replaced. Confirm that removing it was not deliberate.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "1 component(s) depend on depot_worker.",
+       "evidence": [
+        "lineage.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "roles/bigquery.dataViewer can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 of 2 recorded run(s) failed.",
+        "evidence": [
+         "runs.json#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [
+       "invoice_ingest"
+      ],
+      "user_facing": "Whoever uses invoice_ingest may see old, slow or missing results.",
+      "expected_benefit": "depot_worker should stop failing this way: depot_worker worked before the change. The failure names dispatch_mart, which this change altered."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [
+      {
+       "component": "invoice_ingest",
+       "hops": 1,
+       "path": [
+        "depot_worker",
+        "invoice_ingest"
+       ],
+       "evidence": [
+        "lineage.json#1"
+       ]
+      }
+     ],
+     "blast_radius": 1,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "depot_worker should stop failing this way: depot_worker worked before the change. The failure names dispatch_mart, which this change altered.",
+     "if_not_applied": "Every operation needing this permission keeps failing."
+    },
+    "validation": {
+     "before": [
+      "Confirm iam.dispatch_mart is roles/bigquery.dataViewer now.",
+      "Confirm the failure is still happening: permission-denied errors.",
+      "Compare the identity's current roles with those at the last successful run.",
+      "Check access audit logs for removals."
+     ],
+     "after": [
+      {
+       "measure": "runs of depot_worker",
+       "now": "1 of 2 recorded runs failed",
+       "expect": "success",
+       "pass_if": "the next 2 runs succeed",
+       "fail_if": "a run fails",
+       "source": "Run history was used in the diagnosis.",
+       "evidence": [
+        "runs.json#2"
+       ]
+      },
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "logs/loader.jsonl#1"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "runs of depot_worker",
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "iam.dispatch_mart",
+      "component": "depot_worker",
+      "value": "roles/bigquery.dataEditor",
+      "note": "In force until CHG-52.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: Every operation needing this permission keeps failing.",
+      "It does not repair anything written while the change was live."
+     ],
+     "when": [
+      "runs of depot_worker: not met (the next 2 runs succeed)",
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "roles/bigquery.dataViewer",
+     "steps": [
+      "Set iam.dispatch_mart on depot_worker back to roles/bigquery.dataViewer.",
+      "Confirm the running value is roles/bigquery.dataViewer.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:changes.json",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:lineage.json",
+    "records_removed": 1,
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
+   },
+   {
+    "origin": "file:runs.json",
+    "records_removed": 2,
+    "effect": "WEAKER",
+    "detail": "Same cause, HIGH to MEDIUM."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:changes.json"
+  ]
+ },
+ "missing_evidence": [],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:39:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=R1, job=depot_worker, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS",
+   "evidence": "runs.json#1"
+  },
+  {
+   "at": "2027-03-04T12:57:00Z",
+   "kind": "change",
+   "component": "tariff_sync",
+   "text": "Raised log retention",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:01:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Removed the editor role on dispatch_mart during access review",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T13:08:00Z",
+   "kind": "run",
+   "component": "depot_worker",
+   "text": "run_id=R2, job=depot_worker, started_at=2027-03-04T13:08:00Z, ended_at=2027-03-04T13:11:00Z, status=FAILED",
+   "evidence": "runs.json#2"
+  },
+  {
+   "at": "2027-03-04T13:09:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "403 PERMISSION_DENIED: identity lacks bigquery.tables.updateData on dataset dispatch_mart",
+   "evidence": "logs/loader.jsonl#1"
+  },
+  {
+   "at": "2027-03-04T13:12:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "depot_worker",
+   "to": "invoice_ingest",
+   "evidence": "lineage.json#1"
+  }
+ ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:12:00Z",
+   "component": "depot_worker",
+   "text": "name=load_failed, component=depot_worker, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "source_sha256": "3f424b9d871009df66853adeb8f9301fd41dd1636bd540c497851ab0674c9743",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T12:57:00Z",
+   "component": "tariff_sync",
+   "text": "Raised log retention",
+   "source_sha256": "a331dafae18f5e0011429d43394598050473fec436b6b0783e0f4acb0ac79460",
+   "role": "CONTRADICTS",
+   "observed": 14,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#2",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:01:00Z",
+   "component": "depot_worker",
+   "text": "Removed the editor role on dispatch_mart during access review",
+   "source_sha256": "a331dafae18f5e0011429d43394598050473fec436b6b0783e0f4acb0ac79460",
+   "role": "SUPPORTS",
+   "observed": "roles/bigquery.dataViewer",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "lineage.json#1",
+   "kind": "edge",
+   "source": "lineage.json",
+   "origin": "file:lineage.json",
+   "at": null,
+   "component": "depot_worker",
+   "text": "depot_worker feeds invoice_ingest",
+   "source_sha256": "4555ff27f0e1ee0c86fe4ac17202ecd42fc16a51e84002d3731ebdff8d2872fc",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "logs/loader.jsonl#1",
+   "kind": "log",
+   "source": "logs/loader.jsonl",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "depot_worker",
+   "text": "403 PERMISSION_DENIED: identity lacks bigquery.tables.updateData on dataset dispatch_mart",
+   "source_sha256": "1afecaf92d8e1649aed933a89b3be36ac7e8655d19bd4bf963f6c919cc92f11d",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "runs.json#1",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T12:39:00Z",
+   "component": "depot_worker",
+   "text": "run_id=R1, job=depot_worker, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS",
+   "source_sha256": "9042ffbe4fc5f11521295b3889fcdf0e1b4d047e9a71829c1bad243ea8140666",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "runs.json#2",
+   "kind": "run",
+   "source": "runs.json",
+   "origin": "file:runs.json",
+   "at": "2027-03-04T13:08:00Z",
+   "component": "depot_worker",
+   "text": "run_id=R2, job=depot_worker, started_at=2027-03-04T13:08:00Z, ended_at=2027-03-04T13:11:00Z, status=FAILED",
+   "source_sha256": "9042ffbe4fc5f11521295b3889fcdf0e1b4d047e9a71829c1bad243ea8140666",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "3f424b9d871009df66853adeb8f9301fd41dd1636bd540c497851ab0674c9743",
+   "size_bytes": 134,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "a331dafae18f5e0011429d43394598050473fec436b6b0783e0f4acb0ac79460",
+   "size_bytes": 605,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "lineage.json",
+   "locator": "lineage.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "4555ff27f0e1ee0c86fe4ac17202ecd42fc16a51e84002d3731ebdff8d2872fc",
+   "size_bytes": 79,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "logs/loader.jsonl",
+   "locator": "logs/loader.jsonl",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "1afecaf92d8e1649aed933a89b3be36ac7e8655d19bd4bf963f6c919cc92f11d",
+   "size_bytes": 187,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "runs.json",
+   "locator": "runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "9042ffbe4fc5f11521295b3889fcdf0e1b4d047e9a71829c1bad243ea8140666",
+   "size_bytes": 329,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "logs/loader.jsonl",
+    "question": "Did depot_worker actually fail?",
+    "why": "logs/loader.jsonl should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "1 record(s), 1 showing failure; 1 now cited (logs/loader.jsonl#1).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: permission_denied [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "permission_denied",
+    "found": "2 record(s); 1 now cited (changes.json#2).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: permission_denied [LOW 0.40]",
+    "after": "depot_worker: permission_denied caused by CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer [MEDIUM 0.65]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "runs.json",
+    "question": "Would it have failed without this change?",
+    "why": "runs.json should hold run history.",
+    "hypothesis": "permission_denied",
+    "found": "2 record(s), 1 showing failure; 1 now cited (runs.json#2).",
+    "effect": "Supports the explanation: mechanism seen by a second origin, failure would not have happened otherwise.",
+    "before": "depot_worker: permission_denied caused by CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer [MEDIUM 0.65]",
+    "after": "depot_worker: permission_denied caused by CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer [HIGH 0.90]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 5,
+    "action": "read",
+    "source": "lineage.json",
+    "question": "What depends on the failing component?",
+    "why": "lineage.json should hold dependencies.",
+    "hypothesis": "blast radius",
+    "found": "1 record(s); 1 now cited (lineage.json#1).",
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "depot_worker: permission_denied caused by CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer [HIGH 0.90]",
+    "after": "depot_worker: permission_denied caused by CHG-52 changed iam.dispatch_mart on depot_worker from roles/bigquery.dataEditor to roles/bigquery.dataViewer [HIGH 0.90]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 5,
+  "sources_available": 5,
+  "tool_calls": 5,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-A5DD6A948802",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 5 sources. 1 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 5 sources, each to answer an open question. 0 spans, 1 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 2 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "aba63c483530b435841a370b29bb710edb6e71f70643360401576788fda874f7"
+}

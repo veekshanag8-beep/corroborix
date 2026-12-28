@@ -1,0 +1,749 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-07-117c6d7c6c",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:01Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-07",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 2 log record(s)."
+ ],
+ "verdict_evidence": [
+  "client.log#2",
+  "client.log#3"
+ ],
+ "summary": "depot_worker failed because a service it calls was down: depot_worker: HTTP 503 Service Unavailable from partner api. The called service reported or showed its own failure. This is a suspicion: support is too weak to call it the cause.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=fetch_failed, component=depot_worker, timestamp=2027-03-04T13:07:00Z, severity=high",
+   "at": "2027-03-04T13:07:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.75,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "2 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "2 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:06:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "api_dependency",
+   "failure_domain_title": "API failure, rate limit or dependency issue",
+   "mechanism": "dependency_outage",
+   "root_cause_status": "MECHANISM_ONLY",
+   "root_cause": "depot_worker failed because a service it calls was down: depot_worker: HTTP 503 Service Unavailable from partner api. The called service reported or showed its own failure. This is a suspicion: support is too weak to call it the cause.",
+   "hypotheses": [
+    {
+     "statement": "The called service reported or showed its own failure.",
+     "component": "depot_worker",
+     "status": "LEADING",
+     "reason": "The evidence states it directly.",
+     "supporting_evidence": [
+      "client.log#2",
+      "client.log#3"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-321 changed log.retention_days on invoice_ingest from 7 to 14, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "REJECTED",
+     "reason": "invoice_ingest has no known link to depot_worker. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "client.log#2",
+      "client.log#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [],
+     "id": "H2"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "The called service reported or showed its own failure.",
+      "evidence": [
+       "client.log#2",
+       "client.log#3"
+      ]
+     },
+     {
+      "statement": "depot_worker failed because a service it calls was down: depot_worker: HTTP 503 Service Unavailable from partner api",
+      "evidence": [
+       "client.log#2",
+       "client.log#3"
+      ]
+     },
+     {
+      "statement": "The alert fetch_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "depot_worker failed because a service it calls was down: depot_worker: HTTP 503 Service Unavailable from partner api. The called service reported or showed its own failure. This is a suspicion: support is too weak to call it the cause.",
+      "evidence": [
+       "client.log#2",
+       "client.log#3",
+       "alert.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "what changed for depot_worker before the first failure",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "3 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "3 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "client.log#2",
+       "client.log#3",
+       "alert.json#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.55.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "LOW",
+    "score": 0.55,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "2 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "failed because a service it calls was down"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "The called service reported or showed its own failure."
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "stated directly by the evidence"
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "the trigger and mechanism share their evidence"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "requests or capacity are affected"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:04:00Z",
+     "statement": "The called service reported or showed its own failure.",
+     "evidence": [
+      "client.log#2",
+      "client.log#3"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:04:00Z",
+     "statement": "depot_worker failed because a service it calls was down: depot_worker: HTTP 503 Service Unavailable from partner api",
+     "evidence": [
+      "client.log#2",
+      "client.log#3"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:07:00Z",
+     "statement": "The alert fetch_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "depot-worker"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-321 changed log.retention_days on invoice_ingest from 7 to 14",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:01:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 3 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "client.log#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "invoice_ingest has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#1",
+        "client.log#1",
+        "client.log#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "invoice_ingest has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "READ_ONLY_CHECKS",
+    "executed": false,
+    "action": null,
+    "reason": "How it failed is known, but not what set it off.",
+    "checks": [
+     "Check the called service's status and its own logs.",
+     "Confirm whether other callers are affected."
+    ],
+    "risk": {
+     "level": "LOW",
+     "factors": [
+      {
+       "factor": "scope",
+       "level": "LOW",
+       "reason": "These checks only read.",
+       "evidence": []
+      }
+     ],
+     "areas": []
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "2 failure record(s).",
+        "evidence": [
+         "client.log#2",
+         "client.log#3"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "No system changes.",
+     "if_not_applied": "Data from this dependency keeps missing its schedule."
+    },
+    "validation": null,
+    "rollback": null
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 3,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker"
+  ]
+ },
+ "missing_evidence": [
+  "what changed for depot_worker before the first failure",
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:40:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:40:00Z INFO depot_worker: fetched rates successfully",
+   "evidence": "client.log#1"
+  },
+  {
+   "at": "2027-03-04T13:01:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Raised log retention",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:04:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:04:00Z ERROR depot_worker: HTTP 503 Service Unavailable from partner api",
+   "evidence": "client.log#2"
+  },
+  {
+   "at": "2027-03-04T13:06:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:06:00Z ERROR depot_worker: partner status page reports major outage",
+   "evidence": "client.log#3"
+  },
+  {
+   "at": "2027-03-04T13:07:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=fetch_failed, component=depot_worker, timestamp=2027-03-04T13:07:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:07:00Z",
+   "component": "depot_worker",
+   "text": "name=fetch_failed, component=depot_worker, timestamp=2027-03-04T13:07:00Z, severity=high",
+   "source_sha256": "1362073b820cd11a0d99451bb8e024022b0a43b69892bd7789c75ce6209b72aa",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:01:00Z",
+   "component": "invoice_ingest",
+   "text": "Raised log retention",
+   "source_sha256": "ad7f717619b609f4c398683f2cffa1cc3f122c9a631916180c26ef8f62b6381d",
+   "role": "CONTRADICTS",
+   "observed": 14,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "client.log#1",
+   "kind": "log",
+   "source": "client.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:40:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:40:00Z INFO depot_worker: fetched rates successfully",
+   "source_sha256": "7b7b3ce632748bd519cc746be523eed741811dc20cac8d5b9a969b241b7f3ae0",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "client.log#2",
+   "kind": "log",
+   "source": "client.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:04:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:04:00Z ERROR depot_worker: HTTP 503 Service Unavailable from partner api",
+   "source_sha256": "7b7b3ce632748bd519cc746be523eed741811dc20cac8d5b9a969b241b7f3ae0",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "client.log#3",
+   "kind": "log",
+   "source": "client.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:06:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:06:00Z ERROR depot_worker: partner status page reports major outage",
+   "source_sha256": "7b7b3ce632748bd519cc746be523eed741811dc20cac8d5b9a969b241b7f3ae0",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "1362073b820cd11a0d99451bb8e024022b0a43b69892bd7789c75ce6209b72aa",
+   "size_bytes": 135,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "ad7f717619b609f4c398683f2cffa1cc3f122c9a631916180c26ef8f62b6381d",
+   "size_bytes": 271,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "client.log",
+   "locator": "client.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "7b7b3ce632748bd519cc746be523eed741811dc20cac8d5b9a969b241b7f3ae0",
+   "size_bytes": 236,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:01Z",
+   "records": 3,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "client.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "client.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "3 record(s), 2 showing failure; 2 now cited (client.log#2, client.log#3).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: dependency_outage [LOW 0.55]",
+    "records": 3,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "Could an unread source hold a rival cause or contradict this?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "every competing explanation",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Ruled out 1 other change(s).",
+    "before": "depot_worker: dependency_outage [LOW 0.55]",
+    "after": "depot_worker: dependency_outage [LOW 0.55]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 3,
+  "sources_available": 3,
+  "tool_calls": 3,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-4BA750F8AE92",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 2 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "8 of 9 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Recommended no change, only checks that read."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "e0e72b68dadfdfca4aeda8c84f3474baedd227981f54ff4382fe60d9e2d733d4"
+}

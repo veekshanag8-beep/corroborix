@@ -1,0 +1,939 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-11-2196bd12a4",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:03Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-11",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "sql.log#2"
+ ],
+ "summary": "CHG-90 on invoice_ingest: Drop table stg_lane_costs. As a result, depot_worker ran a SQL statement the engine rejected. depot_worker worked before the change. The failure names stg_lane_costs, which this change altered.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=refresh_failed, component=depot_worker, timestamp=2027-03-04T13:17:00Z, severity=high",
+   "at": "2027-03-04T13:17:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:16:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "sql_transformation",
+   "failure_domain_title": "SQL or transformation error",
+   "mechanism": "sql_invalid",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-90 on invoice_ingest: Drop table stg_lane_costs. As a result, depot_worker ran a SQL statement the engine rejected. depot_worker worked before the change. The failure names stg_lane_costs, which this change altered.",
+   "hypotheses": [
+    {
+     "statement": "CHG-90 on invoice_ingest: Drop table stg_lane_costs, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "SELECTED",
+     "reason": "depot_worker worked before the change. The failure names stg_lane_costs, which this change altered.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "sql.log#2",
+      "dependencies.json#1",
+      "sql.log#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "CHG-90 on invoice_ingest: Drop table stg_lane_costs.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker ran a SQL statement the engine rejected: depot_worker: relation \"stg_lane_costs\" does not exist",
+      "evidence": [
+       "sql.log#2"
+      ]
+     },
+     {
+      "statement": "The alert refresh_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "CHG-90 on invoice_ingest: Drop table stg_lane_costs. As a result, depot_worker ran a SQL statement the engine rejected. depot_worker worked before the change. The failure names stg_lane_costs, which this change altered.",
+      "evidence": [
+       "changes.json#1",
+       "sql.log#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "statement": "The error and the change both name stg_lane_costs.",
+      "evidence": [
+       "changes.json#1",
+       "sql.log#2"
+      ]
+     },
+     {
+      "statement": "depot_worker worked before the change. The failure names stg_lane_costs, which this change altered.",
+      "evidence": [
+       "changes.json#1",
+       "sql.log#1",
+       "sql.log#2"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "5 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:10:00, first sign at 13:16:00.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "invoice_ingest feeds depot_worker.",
+      "evidence": [
+       "dependencies.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "4 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "changes.json#1",
+       "sql.log#2",
+       "alert.json#1",
+       "sql.log#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.75.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.75,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "ran a SQL statement the engine rejected"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-90 on invoice_ingest: Drop table stg_lane_costs"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "depot_worker worked before the change. The failure names stg_lane_costs, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:10:00Z",
+     "statement": "CHG-90 on invoice_ingest: Drop table stg_lane_costs.",
+     "evidence": [
+      "changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:16:00Z",
+     "statement": "depot_worker ran a SQL statement the engine rejected: depot_worker: relation \"stg_lane_costs\" does not exist",
+     "evidence": [
+      "sql.log#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:17:00Z",
+     "statement": "The alert refresh_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 6 min before the first failure.",
+     "evidence": [
+      "changes.json#1",
+      "sql.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "invoice_ingest feeds depot_worker.",
+     "evidence": [
+      "changes.json#1",
+      "dependencies.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name stg_lane_costs.",
+     "evidence": [
+      "changes.json#1",
+      "sql.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "depot_worker worked before the change. The failure names stg_lane_costs, which this change altered.",
+     "evidence": [
+      "changes.json#1",
+      "sql.log#1",
+      "sql.log#2"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "invoice_ingest",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "changes.json#1",
+      "sql.log#1",
+      "sql.log#2"
+     ],
+     "open_decisions": [
+      "Find the last version of invoice_ingest that worked before CHG-90."
+     ],
+     "summary": "Roll back CHG-90 on invoice_ingest.",
+     "value_source": "The earlier version is not in the evidence.",
+     "steps": [
+      "Review what CHG-90 changed: Drop table stg_lane_costs",
+      "Prepare a rollback through the normal release process.",
+      "Rerun depot_worker on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.75).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:changes.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "changes.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "LOW",
+       "reason": "0 component(s) depend on depot_worker.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "No earlier measurement of this step was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "LOW",
+       "severity": "LOW",
+       "level": "LOW",
+       "reason": "0 component(s) depend on depot_worker.",
+       "evidence": [
+        "dependencies.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "Record the present state first. The evidence does not show how to undo this step.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "sql.log#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "depot_worker should work as it did before CHG-90."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "depot_worker should work as it did before CHG-90.",
+     "if_not_applied": "The output table is not refreshed."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: failed queries.",
+      "Validate the query with a dry run.",
+      "Compare it with the last version that succeeded."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "sql.log#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": false,
+      "note": "The last working configuration is not in the evidence. Find it before you start."
+     },
+     "limitations": [
+      "It brings the present fault back: The output table is not refreshed.",
+      "It does not repair anything written while the change was live."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:changes.json",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:changes.json"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:40:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:40:00Z INFO depot_worker: refresh completed successfully",
+   "evidence": "sql.log#1"
+  },
+  {
+   "at": "2027-03-04T13:10:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Drop table stg_lane_costs",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:16:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:16:00Z ERROR depot_worker: relation \"stg_lane_costs\" does not exist",
+   "evidence": "sql.log#2"
+  },
+  {
+   "at": "2027-03-04T13:17:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=refresh_failed, component=depot_worker, timestamp=2027-03-04T13:17:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "invoice_ingest",
+   "to": "depot_worker",
+   "evidence": "dependencies.json#1"
+  }
+ ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:17:00Z",
+   "component": "depot_worker",
+   "text": "name=refresh_failed, component=depot_worker, timestamp=2027-03-04T13:17:00Z, severity=high",
+   "source_sha256": "0301fcb03140f053072ea261d5fcf7703ef49f2cd199e359c430da0e660be202",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:10:00Z",
+   "component": "invoice_ingest",
+   "text": "Drop table stg_lane_costs",
+   "source_sha256": "6245d099ecf11bcb18e3ab1d7e6aefa7e62fb6072b5a68f432cf6ec8e564c39e",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "dependencies.json#1",
+   "kind": "edge",
+   "source": "dependencies.json",
+   "origin": "file:dependencies.json",
+   "at": null,
+   "component": "invoice_ingest",
+   "text": "invoice_ingest feeds depot_worker",
+   "source_sha256": "f19af632327b41f80a11795745abe3262874a3eb2c1c4bf188cbc60b0c571087",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "sql.log#1",
+   "kind": "log",
+   "source": "sql.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:40:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:40:00Z INFO depot_worker: refresh completed successfully",
+   "source_sha256": "99b74100011b46856877b0651567d2e3ce7d41689506e5f266c75aa17980d244",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "sql.log#2",
+   "kind": "log",
+   "source": "sql.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:16:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:16:00Z ERROR depot_worker: relation \"stg_lane_costs\" does not exist",
+   "source_sha256": "99b74100011b46856877b0651567d2e3ce7d41689506e5f266c75aa17980d244",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "0301fcb03140f053072ea261d5fcf7703ef49f2cd199e359c430da0e660be202",
+   "size_bytes": 137,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "6245d099ecf11bcb18e3ab1d7e6aefa7e62fb6072b5a68f432cf6ec8e564c39e",
+   "size_bytes": 195,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "dependencies.json",
+   "locator": "dependencies.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "f19af632327b41f80a11795745abe3262874a3eb2c1c4bf188cbc60b0c571087",
+   "size_bytes": 79,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "sql.log",
+   "locator": "sql.log",
+   "kinds": [
+    "log",
+    "code"
+   ],
+   "sha256": "99b74100011b46856877b0651567d2e3ce7d41689506e5f266c75aa17980d244",
+   "size_bytes": 153,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "sql.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "sql.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (sql.log#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: sql_invalid [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "sql_invalid",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Ruled out 1 other change(s).",
+    "before": "depot_worker: sql_invalid [LOW 0.40]",
+    "after": "depot_worker: sql_invalid [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "dependencies.json",
+    "question": "What does depot_worker depend on?",
+    "why": "dependencies.json should hold dependencies.",
+    "hypothesis": "sql_invalid",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: sql_invalid [LOW 0.40]",
+    "after": "depot_worker: sql_invalid caused by CHG-90 on invoice_ingest: Drop table stg_lane_costs [MEDIUM 0.75]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-998586575D2C",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 1 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 1 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "d60a8cb82b7abe0a8fc72f60fa8e1d7d78d1f899d22ed1baa40bfe4d8c3f42ce"
+}
