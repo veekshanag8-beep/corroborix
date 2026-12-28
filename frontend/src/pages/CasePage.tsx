@@ -1,26 +1,28 @@
-import { ArrowLeft, FileText } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Download, FileText } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { DATA_MODE } from '../services/api';
 import { review, type CaseView, type Check, type Confidence as Grading, type Finding, type Package } from '../services/api/review';
 import { usePoll } from '../hooks/usePoll';
 import { Card, CONTROL_CLS, SectionHead } from '../components/common/Card';
+import { TabBar } from '../components/common/TabBar';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { ConfidenceBadge, SeverityBadge, toSeverity } from '../components/common/Badges';
 import { Cite, ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
 import { DecisionPanel } from '../components/cases/DecisionPanel';
-import { Known, Signals, TraceTimes, Workflow } from '../components/cases/Reasoning';
-import { EventTimeline, Readings, Rubric, ScoreRing, SymptomToCause } from '../components/cases/Insight';
+import { Known, Workflow } from '../components/cases/Reasoning';
+import { EventTimeline, Rubric, ScoreRing, SymptomToCause } from '../components/cases/Insight';
 import { ImpactGraph } from '../components/cases/ImpactGraph';
-import { EvidenceExplorer } from '../components/cases/EvidenceExplorer';
 import { BeliefAndDoubt, HypothesisBoard } from '../components/cases/HypothesisBoard';
 import { EvidenceIntegrity } from '../components/cases/Provenance';
 import { CaseAudit, ReadOnly } from '../components/cases/ReadOnly';
 import { RecordDialog } from '../components/cases/RecordDialog';
 import { CouldChange, Robustness } from '../components/cases/Robustness';
-import { StageRail } from '../components/cases/StageRail';
+import { FlowRail, InvestigationFlow } from '../components/cases/InvestigationFlow';
+import { SignalWorkbench } from '../components/cases/SignalWorkbench';
 import { beganAt } from '../utils/investigation';
-import { cx, fmtDateTime } from '../utils/format';
+import { headlineOf, type StepId } from '../utils/flow';
+import { cx, downloadJson, fmtDateTime } from '../utils/format';
 
 const ROLE = { trigger: ['Trigger', 'bg-accent'], mechanism: ['Mechanism', 'bg-danger'], symptom: ['Symptom', 'bg-warn'], impact: ['Impact', 'bg-info'] } as const;
 const CHECK: Record<string, string> = { order: 'Did it come first?', place: 'Is it in the right place?', compatibility: 'Can it cause this kind of failure?', counterfactual: 'Would it have failed anyway?' };
@@ -36,15 +38,18 @@ export function CasePage() {
   if (DATA_MODE === 'mock') return <EmptyState title="Cases need the backend" description="Mock mode has no case records." />;
   if (view.error) return <ErrorState error={view.error} what="this case" />;
   if (!view.data) return <LoadingState label="Loading the case…" />;
-  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => setQuery({ revision: String(r) })} asked={query.get('tab')} setTab={(t) => setQuery((old) => { const next = new URLSearchParams(old); next.set('tab', t); return next; }, { replace: true })} />;
+  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => setQuery({ revision: String(r) })} asked={query.get('tab')} step={query.get('step')} setTab={(t) => setQuery((old) => { const next = new URLSearchParams(old); next.set('tab', t); next.delete('step'); return next; }, { replace: true })} />;
 }
 
-function Case({ view, tokenRequired, reload, pick, asked, setTab }: { view: CaseView; tokenRequired: boolean; reload: () => void; pick: (r: number) => void; asked: string | null; setTab: (id: string) => void }) {
+function Case({ view, tokenRequired, reload, pick, asked, step, setTab }: { view: CaseView; tokenRequired: boolean; reload: () => void; pick: (r: number) => void; asked: string | null; step: string | null; setTab: (id: string) => void }) {
   const pkg = view.package;
   const [index, setIndex] = useState(0);
   const [record, setRecord] = useState<string | null>(null);
   const finding = pkg.findings[index] as Finding | undefined;
   const confirmed = pkg.verdict === 'CONFIRMED_INCIDENT';
+  const { hash, key } = useLocation();
+  // The progress steps link to a place on this page.
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' }); }, [hash, key]);
   const tabs = TABS.filter(([, , needsFinding]) => !needsFinding || (confirmed && finding));
   const tab = tabs.find(([id]) => id === asked)?.[0] ?? 'summary';
   return (
@@ -61,6 +66,7 @@ function Case({ view, tokenRequired, reload, pick, asked, setTab }: { view: Case
             </select>
           )}
           <a href={review.reportUrl(pkg)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline sm:ml-auto"><FileText className="h-3.5 w-3.5" aria-hidden />Open the full report</a>
+          <button type="button" onClick={() => downloadJson(`${pkg.package_id}.json`, pkg)} className="inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline"><Download className="h-3.5 w-3.5" aria-hidden />Download the package</button>
         </div>
         <h1 className="ui-page-title mt-4 break-words">{finding ? finding.component : pkg.input.name}</h1>
         {pkg.findings.length > 1 && (
@@ -70,9 +76,9 @@ function Case({ view, tokenRequired, reload, pick, asked, setTab }: { view: Case
         )}
       </header>
 
-      <div className="mb-4"><StageRail view={view} finding={confirmed ? finding : undefined} /></div>
-      {confirmed && finding && <Facts pkg={pkg} finding={finding} />}
-      <Tabs tabs={tabs} tab={tab} set={setTab} />
+      <Verdict view={view} finding={confirmed ? finding : undefined} step={(s) => `?${new URLSearchParams({ ...(pkg.revision !== view.latest_revision ? { revision: String(pkg.revision) } : {}), ...(s === 'decision' ? { tab } : { tab: 'investigation', step: s }) })}#${s === 'decision' ? 'decision' : 'case-parts'}`} />
+      <span id="case-parts" />
+      <TabBar label="Parts of this case" prefix="case" tabs={tabs} tab={tab} set={setTab} className="sticky top-0 z-10 -mx-4 mb-5 bg-canvas px-4 lg:-mx-8 lg:px-8" />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           <Panel id="summary" tab={tab}>
@@ -97,12 +103,14 @@ function Case({ view, tokenRequired, reload, pick, asked, setTab }: { view: Case
               </>
             )}
           </Panel>
+          <Panel id="investigation" tab={tab}>
+            <InvestigationFlow key={step ?? 'first'} view={view} finding={confirmed ? finding : undefined} open={setRecord} start={step} goto={setTab} />
+            <Investigation pkg={pkg} />
+            <Workflow pkg={pkg} />
+          </Panel>
           <Panel id="evidence" tab={tab}>
-            <Signals pkg={pkg} open={setRecord} />
-            <Readings pkg={pkg} open={setRecord} />
-            <TraceTimes pkg={pkg} open={setRecord} />
+            <SignalWorkbench pkg={pkg} finding={confirmed ? finding : undefined} open={setRecord} />
             <Card title="Evidence Integrity" subtitle="Where the evidence came from, and whether the witnesses are separate"><EvidenceIntegrity pkg={pkg} finding={confirmed ? finding : undefined} detail /></Card>
-            <EvidenceExplorer pkg={pkg} finding={confirmed ? finding : undefined} />
           </Panel>
           {confirmed && finding && (
             <Panel id="hypotheses" tab={tab}>
@@ -120,12 +128,10 @@ function Case({ view, tokenRequired, reload, pick, asked, setTab }: { view: Case
           <Panel id="audit" tab={tab}>
             <Card title="Read-only investigation"><ReadOnly view={view} gateway={false} /></Card>
             <Card title="Decision record"><CaseAudit view={view} /></Card>
-            <Investigation pkg={pkg} />
-            <Workflow pkg={pkg} />
           </Panel>
         </div>
         <aside className="min-w-0 space-y-5">
-          <DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} />
+          <div id="decision"><DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} /></div>
           {confirmed && <Score title="Something is wrong" of={pkg.detection_confidence} />}
           {finding && confirmed && <Confidence pkg={pkg} finding={finding} />}
           {pkg.missing_evidence.length > 0 && <Card title="Missing evidence"><List items={pkg.missing_evidence} /></Card>}
@@ -145,23 +151,10 @@ function Case({ view, tokenRequired, reload, pick, asked, setTab }: { view: Case
 
 /** Every panel stays mounted, so a filter or an opened record is still there when the reader comes back. */
 function Panel({ id, tab, children }: { id: string; tab: string; children: ReactNode }) {
-  return <div id={`panel-${id}`} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={tab !== id} className="space-y-5">{children}</div>;
+  return <div id={`case-${id}`} role="tabpanel" aria-labelledby={`case-tab-${id}`} hidden={tab !== id} className="space-y-5">{children}</div>;
 }
 
-const TABS: [string, string, boolean][] = [['summary', 'Summary', false], ['evidence', 'Evidence', false], ['hypotheses', 'Hypotheses', true], ['timeline', 'Timeline', false], ['robustness', 'Robustness', false], ['recommendation', 'Recommendation', true], ['audit', 'Audit trail', false]];
-function Tabs({ tabs, tab, set }: { tabs: typeof TABS; tab: string; set: (id: string) => void }) {
-  const move = (by: number) => {
-    const next = tabs[(tabs.findIndex(([id]) => id === tab) + by + tabs.length) % tabs.length][0];
-    set(next);
-    document.getElementById(`tab-${next}`)?.focus();
-  };
-  return (
-    <div role="tablist" aria-label="Parts of this case" onKeyDown={(e) => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); }} className="sticky top-0 z-10 -mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-line bg-canvas px-4 [scrollbar-width:none] lg:-mx-8 lg:px-8">
-      {tabs.map(([id, label]) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} aria-controls={`panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => set(id)} className={cx('-mb-px h-11 shrink-0 border-b-2 px-3 text-[13.5px] transition-colors', tab === id ? 'border-accent font-medium text-fg' : 'border-transparent text-muted hover:text-fg')}>{label}</button>)}
-    </div>
-  );
-}
-
+const TABS: [string, string, boolean][] = [['summary', 'Summary', false], ['investigation', 'Investigation', false], ['evidence', 'Evidence', false], ['hypotheses', 'Hypotheses', true], ['timeline', 'Timeline', false], ['robustness', 'Robustness', false], ['recommendation', 'Recommendation', true], ['audit', 'Audit trail', false]];
 const List = ({ items }: { items: ReactNode[] }) => <ul className="list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-muted">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
 const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 mt-4 text-[13px] font-medium">{children}</h3>;
 
@@ -251,22 +244,30 @@ function Advice({ finding }: { finding: Finding }) {
   );
 }
 
-/** What, where, when and how sure, before any detail. */
-function Facts({ pkg, finding }: { pkg: Package; finding: Finding }) {
-  const hit = finding.recommendation.impact;
-  const facts: [string, ReactNode, ReactNode][] = [
-    ['What', finding.failure_domain_title, `${pkg.anomalies.filter((a) => a.incident !== null).length} abnormal signals`],
+/** The answer in one sentence, then what broke, how sure we are and what to do. */
+function Verdict({ view, finding, step }: { view: CaseView; finding?: Finding; step: (s: StepId | 'decision') => string }) {
+  const pkg = view.package;
+  const hit = finding?.recommendation.impact;
+  const advice = finding?.recommendation;
+  const mapped = pkg.dependency_graph.length > 0;
+  const facts: [string, ReactNode, ReactNode][] = finding && hit ? [
+    ['What broke', finding.failure_domain_title, `${pkg.anomalies.filter((a) => a.incident !== null).length} abnormal signals`],
     ['Severity', <SeverityBadge key="s" severity={toSeverity(finding.severity)} />, finding.severity_reasons[0]],
-    ['Began', fmtDateTime(beganAt(pkg, finding)), `investigated ${fmtDateTime(pkg.created_at)}`],
-    ['Affected', pkg.dependency_graph.length ? `${hit.failing_downstream.length} failing, ${hit.at_risk_downstream.length} at risk` : 'Not known', pkg.dependency_graph.length ? 'services that depend on it' : 'the evidence has no dependency map'],
-    ['How sure', <ConfidenceBadge key="c" grade={finding.confidence.grade} />, 'a graded score, not a probability'],
-  ];
+    ['Affected', mapped ? `${hit.failing_downstream.length} failing, ${hit.at_risk_downstream.length} at risk` : 'Not known', mapped ? 'services that depend on it' : 'the evidence has no dependency map'],
+    ['Suggested step', advice?.action ? 'A change to review' : 'Safe checks only', advice?.action?.summary ?? advice?.checks?.[0] ?? advice?.reason],
+    ['How sure', <ConfidenceBadge key="c" grade={finding.confidence.grade} />, 'rules met, not a probability'],
+  ] : [];
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-5">
-      {facts.map(([k, v, note], i) => (
-        <div key={k} className={cx('min-w-0 bg-surface px-4 py-3', i === 0 && 'col-span-2 md:col-span-1')}><dt className="ui-label text-faint">{k}</dt><dd className="mt-1.5 text-[14px] font-medium">{v}</dd><dd className="mt-1 line-clamp-2 text-xs text-muted">{note}</dd></div>
-      ))}
-    </dl>
+    <section className="mb-4 p-5 ui-panel-gold">
+      <p className="text-[19px] font-semibold leading-snug tracking-[-0.012em] [font-family:var(--font-display)]">{headlineOf(pkg, finding)}</p>
+      <p className="mt-1 text-xs text-muted">{finding && `Began ${fmtDateTime(beganAt(pkg, finding))}. `}Investigated {fmtDateTime(pkg.created_at)}. Nothing was changed.</p>
+      {facts.length > 0 && (
+        <dl className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
+          {facts.map(([k, v, note], i) => <div key={k} className={cx('min-w-0 rounded-lg border border-line bg-canvas/50 px-3.5 py-3', i === 0 && 'col-span-2 md:col-span-1')}><dt className="text-xs text-faint">{k}</dt><dd className="mt-1 text-[14px] font-medium">{v}</dd><dd className="mt-1 line-clamp-3 break-words text-xs leading-relaxed text-muted">{note}</dd></div>)}
+        </dl>
+      )}
+      <div className="mt-4 border-t border-line pt-3"><FlowRail view={view} finding={finding} to={step} /></div>
+    </section>
   );
 }
 
@@ -292,11 +293,13 @@ function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
 
 function Investigation({ pkg }: { pkg: Package }) {
   const run = pkg.investigation;
+  const [all, setAll] = useState(false);
+  const FIRST = 5;
   const unusable = pkg.sources.filter((s) => !['read', 'unread'].includes(s.status));
   return (
-    <Card id="investigation" title="Investigation" subtitle={`${run.reads_used} of ${run.sources_available} sources read. ${run.model_usage.calls ? `${run.model_usage.calls} model calls.` : 'No AI model used.'}`}>
+    <Card id="investigation" title="Every source it read, and why" subtitle={`${run.reads_used} of ${run.sources_available} sources read. ${run.model_usage.calls ? `${run.model_usage.calls} model calls.` : 'No AI model used.'}`}>
       <ol className="space-y-4">
-        {run.steps.map((s) => (
+        {run.steps.slice(0, all ? undefined : FIRST).map((s) => (
           <li key={s.step} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2 text-[13px]">
             <span className="font-mono text-faint">{s.step}</span>
             <div className="min-w-0 break-words">
@@ -307,6 +310,7 @@ function Investigation({ pkg }: { pkg: Package }) {
           </li>
         ))}
       </ol>
+      {run.steps.length > FIRST && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mt-3 text-[13px] text-accent hover:underline">{all ? 'Show fewer' : `Show all ${run.steps.length} reads`}</button>}
       <p className="mt-4 text-[13px] text-muted">{run.stopped_because}</p>
       {unusable.length > 0 && <><Sub>Could not be used</Sub><List items={unusable.map((s) => `${s.source_id}: ${s.status}. ${s.detail}`)} /></>}
     </Card>

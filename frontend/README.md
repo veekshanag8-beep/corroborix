@@ -49,7 +49,7 @@ backend to use another origin.
 | `/monitoring` | Metrics | Health over time against each limit, pool utilisation, p95 latency, 5xx rate, correlation, triggered rules, data state (live / last known / unavailable / mock) |
 | `/services` | Service health | Live services, dependency map from case evidence, where past incidents started |
 | `/cases` | Incidents | Search, filter and sort (kept in the address); open a row for its symptoms and cause; upload a file |
-| `/cases/:id` | One case | Tabs, kept in the address: summary, evidence, hypotheses, timeline, robustness, recommendation, audit trail. The decision stays beside them |
+| `/cases/:id` | One case | Tabs, kept in the address: summary, investigation (seven steps), evidence (logs, metrics, events, traces, dependencies, anomalies), hypotheses, timeline, robustness, recommendation, audit trail. The decision stays beside them |
 | `/evidence/:id` | Evidence Explorer | Origins, emitter, lineage and independence of the evidence, then every record |
 | `/hypotheses/:id` | Hypotheses | Every explanation judged by the same tests, and the case for and against the leading one |
 | `/timeline/:id` | Timeline | Dated records, abnormal signals, the investigation and decisions |
@@ -92,8 +92,8 @@ src/
     client.ts                fetch wrapper, DATA_MODE, ApiError
     mappers.ts               the only place that maps API schemas to UI models (+ tests)
     mock/                    demonstration scenario (telemetry, incidents, audit, system)
-  hooks/                     useApi, refresh context, incident selection
-  utils/                     formatting, provenance graph builder (+ tests)
+  hooks/                     useApi, usePoll, refresh, sign-in, notices, case packages, incident selection
+  utils/                     formatting, cases, investigation rules, the seven steps, provenance graph (+ tests)
   components/
     layout/ common/ charts/ dashboard/ incidents/ investigation/ diagnosis/ evidence/
   pages/                     one file per route (+ page tests)

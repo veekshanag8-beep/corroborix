@@ -30,16 +30,14 @@ export function StatTile({
     warn: 'text-warn',
     mock: 'text-mock',
   }[tone];
-  const cls = cx('relative block min-w-0 px-4 py-3.5 ui-panel', to && 'ui-lift');
+  const cls = cx('group relative block min-w-0 px-4 py-3.5 ui-panel', to && 'ui-lift');
   const body = (
     <>
       <div className="flex items-center justify-between gap-2 ui-label text-faint">
         <span className="min-w-0 break-words">{label}</span>
-        <span className="shrink-0 text-accent/80" aria-hidden>
-          {icon}
-        </span>
+        {icon && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/20 bg-accent/8 text-accent transition-colors group-hover:border-accent/45 group-hover:bg-accent/14" aria-hidden>{icon}</span>}
       </div>
-      {loading ? <div className="mt-2.5 h-7 w-12 animate-pulse rounded bg-raised" /> : <div className={cx('ui-metric mt-2 text-[28px] leading-none', toneCls)}>{value}</div>}
+      {loading ? <div className="mt-2.5 h-7 w-12 animate-pulse rounded bg-raised" /> : <div className={cx('ui-metric mt-1.5 text-[30px] leading-none', toneCls)}>{value}</div>}
       {hint && <div className="mt-1.5 line-clamp-2 text-xs text-muted">{hint}</div>}
       {trend && <div className="mt-2">{trend}</div>}
     </>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Ban, BookOpenCheck, CircleHelp, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { api, DATA_MODE } from '../services/api';
 import { review } from '../services/api/review';
+import { useSession } from '../hooks/session';
 import { usePoll } from '../hooks/usePoll';
 import { AuditTrail } from '../components/cases/ReadOnly';
 import { useApi } from '../hooks/useApi';
@@ -39,13 +40,14 @@ export function AuditPage() {
 
 /** The hash-linked record of cases and decisions. The backend shows it only to someone who is signed in. */
 function Decisions() {
-  const log = usePoll(async () => ((await review.session()).account ? review.audit() : null), 'case-audit', 10);
+  const { account } = useSession();
+  const log = usePoll(async () => (account ? review.audit() : null), `case-audit:${account?.username}`, 10);
   const intact = log.data?.records_intact;
   return (
     <section className="mb-8">
       <SectionHead title="Cases and decisions" note="Each entry is linked to the one before it, so a later change can be noticed." action={intact === undefined ? undefined : <span className={cx('flex items-center gap-1.5 text-[13px]', intact ? 'text-ok' : 'text-danger')}>{intact ? <ShieldCheck className="h-4 w-4" aria-hidden /> : <ShieldAlert className="h-4 w-4" aria-hidden />}{intact ? 'Record intact' : 'Record altered outside Corroborix'}</span>} />
       <Card>
-        {log.error ? <ErrorState error={log.error} what="the decision record" /> : log.data ? <div className="max-h-[420px] overflow-y-auto"><AuditTrail events={log.data.events} /></div> : <p className="text-[13px] leading-relaxed text-muted">This record is shown after you sign in. Open any <Link to="/cases" className="text-accent hover:underline">incident</Link> to sign in. Each case also lists its own entries under Audit trail.</p>}
+        {log.error ? <ErrorState error={log.error} what="the decision record" /> : log.data ? <div className="max-h-[420px] overflow-y-auto"><AuditTrail events={log.data.events} /></div> : <p className="text-[13px] leading-relaxed text-muted">This record is shown after you sign in. Use the sign-in at the foot of the sidebar. Each case also lists its own entries under Audit trail.</p>}
       </Card>
     </section>
   );

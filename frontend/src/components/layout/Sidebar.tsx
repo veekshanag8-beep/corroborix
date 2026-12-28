@@ -8,6 +8,7 @@ import { COLOR } from '../../theme/tokens';
 import { cx } from '../../utils/format';
 import { HealthDot } from '../common/Badges';
 import type { HealthState } from '../../types/corroborix';
+import { Profile } from './Profile';
 import { caseInPath, NAV, navForPath, SECTIONS } from './nav';
 
 export function Logo({ compact }: { compact?: boolean }) {
@@ -107,7 +108,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                           cx(
                             'group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13.5px] transition-colors',
                             narrow && 'lg:justify-center lg:px-0',
-                            isActive ? 'bg-accent/10 font-medium text-fg' : 'text-muted hover:bg-raised/60 hover:text-fg',
+                            isActive ? 'bg-gradient-to-r from-accent/18 to-accent/4 font-medium text-fg shadow-[inset_0_1px_0_rgb(243_204_122/0.08)]' : 'text-muted hover:bg-raised/60 hover:text-fg',
                           )
                         }
                       >
@@ -134,7 +135,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           </button>
         </div>
 
-        <div className={cx('space-y-2 border-t border-line px-4 py-3 text-xs', narrow && 'lg:hidden')}>
+        <Profile narrow={narrow} />
+        <div className={cx('space-y-1.5 border-t border-line px-4 py-2.5 text-xs', narrow && 'lg:hidden')}>
           <div className="flex items-center justify-between gap-2">
             <span className="text-faint">Telemetry</span>
             <span className={cx('flex items-center gap-1.5', mock ? 'text-mock' : 'text-muted')}>
@@ -142,11 +144,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               {telLabel}
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-faint">Data mode</span>
-            <span className={cx('font-mono', mock ? 'text-mock' : 'text-muted')}>{mock ? 'MOCK' : 'API'}</span>
-          </div>
-          <div className="flex items-center gap-1.5 pt-1 text-faint">
+          <div className="flex items-center gap-1.5 text-faint">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
             Never changes the systems it reads
           </div>
