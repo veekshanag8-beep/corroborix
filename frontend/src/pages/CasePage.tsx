@@ -1,3 +1,4 @@
+import { ArrowLeft, FileText } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DATA_MODE } from '../services/api';
@@ -5,19 +6,17 @@ import { review, type CaseView, type Check, type Confidence as Grading, type Fin
 import { usePoll } from '../hooks/usePoll';
 import { Card, CONTROL_CLS } from '../components/common/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
-import { ConfidenceBadge } from '../components/common/Badges';
+import { ConfidenceBadge, SeverityBadge, toSeverity } from '../components/common/Badges';
 import { Cite, ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
 import { DecisionPanel } from '../components/cases/DecisionPanel';
 import { Hypotheses, Known, Signals, TraceTimes, Workflow } from '../components/cases/Reasoning';
+import { EventTimeline, Readings, Rubric, ScoreRing, SymptomToCause } from '../components/cases/Insight';
 import { ImpactGraph } from '../components/cases/ImpactGraph';
 import { cx, fmtDateTime } from '../utils/format';
 
 const ROLE = { trigger: ['Trigger', 'bg-accent'], mechanism: ['Mechanism', 'bg-danger'], symptom: ['Symptom', 'bg-warn'], impact: ['Impact', 'bg-info'] } as const;
 const CHECK: Record<string, string> = { order: 'Did it come first?', place: 'Is it in the right place?', compatibility: 'Can it cause this kind of failure?', counterfactual: 'Would it have failed anyway?' };
 const RESULT: Record<Check['result'], [string, string]> = { PASS: ['Passed', 'text-ok'], SUPPORTED: ['Supported', 'text-info'], UNKNOWN: ['Unknown', 'text-warn'], FAIL: ['Failed', 'text-danger'] };
-const TITLE: Record<string, string> = {
-  IDENTIFIED: 'Root cause', SUSPECTED: 'Suspected cause, not proved', AMBIGUOUS: 'Several causes fit', MECHANISM_ONLY: 'What failed. The cause is not established', UNDETERMINED: 'The cause is not established',
-};
 const show = (v: unknown) => (v === undefined || v === null ? 'not recorded' : String(v));
 
 export function CasePage() {
@@ -40,11 +39,10 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
   const confirmed = pkg.verdict === 'CONFIRMED_INCIDENT';
   return (
     <>
-      <Link to="/cases" className="text-[13px] text-muted hover:text-fg">All cases</Link>
-      <header className="mb-6 mt-2">
+      <header className="mb-5">
         <div className="flex flex-wrap items-center gap-2">
+          <Link to="/cases" className="mr-1 inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg"><ArrowLeft className="h-3.5 w-3.5" aria-hidden />All cases</Link>
           <VerdictBadge value={pkg.verdict} />
-          {confirmed && finding && <ConfidenceBadge grade={finding.confidence.grade} />}
           <ModeBadge mode={pkg.input.mode} />
           <StateBadge value={view.state} />
           {view.latest_revision > 1 && (
@@ -52,10 +50,9 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
               {Array.from({ length: view.latest_revision }, (_, i) => <option key={i} value={i + 1}>Revision {i + 1}</option>)}
             </select>
           )}
-          <a href={review.reportUrl(pkg)} target="_blank" rel="noreferrer" className="ml-auto text-[13px] text-accent hover:underline">Open the full report</a>
+          <a href={review.reportUrl(pkg)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline sm:ml-auto"><FileText className="h-3.5 w-3.5" aria-hidden />Open the full report</a>
         </div>
-        <h1 className="ui-page-title mt-3 break-words">{finding ? finding.component : pkg.input.name}</h1>
-        <p className="mt-1 text-[13px] text-muted">{[finding?.severity, finding?.failure_domain_title, fmtDateTime(pkg.created_at)].filter(Boolean).join(', ')}</p>
+        <h1 className="ui-page-title mt-4 break-words">{finding ? finding.component : pkg.input.name}</h1>
         {pkg.findings.length > 1 && (
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Incidents in this case">
             {pkg.findings.map((f, i) => <button key={i} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cx('rounded-md px-3 py-1 text-[13px] ring-1', i === index ? 'bg-raised text-fg ring-accent' : 'text-muted ring-line')}>{f.component}{pkg.findings.some((o) => o !== f && o.component === f.component) ? `: ${f.failure_domain_title}` : ''}</button>)}
@@ -63,7 +60,8 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
         )}
       </header>
 
-      <Workflow pkg={pkg} />
+      {confirmed && finding && <Facts pkg={pkg} finding={finding} />}
+      <Jump />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
           {pkg.reviewer_question && (
@@ -73,11 +71,17 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
               {pkg.reviewer_question.sources_withdrawn.length > 0 && <p className="mt-2 text-xs text-faint">Left out: {pkg.reviewer_question.sources_withdrawn.join(', ')}</p>}
             </Card>
           )}
-          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : <><Card title="Verdict"><p className="text-sm leading-relaxed">{pkg.summary}</p></Card><Signals pkg={pkg} open={setRecord} /></>}
+          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : (
+            <>
+              <section id="cause" className="rounded-xl p-5 ui-panel-gold"><h2 className="ui-label text-accent">Verdict</h2><p className="mt-2 text-[15px] leading-relaxed">{pkg.summary}</p></section>
+              <div id="signals" className="space-y-5"><Signals pkg={pkg} open={setRecord} /><Readings pkg={pkg} open={setRecord} /></div>
+              <EventTimeline pkg={pkg} open={setRecord} />
+            </>
+          )}
           <Investigation pkg={pkg} />
+          <Workflow pkg={pkg} />
         </div>
         <aside className="min-w-0 space-y-5">
-          <DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} />
           {confirmed && <Score title="Something is wrong" of={pkg.detection_confidence} />}
           {finding && confirmed && <Confidence pkg={pkg} finding={finding} />}
           {pkg.missing_evidence.length > 0 && <Card title="Missing evidence"><List items={pkg.missing_evidence} /></Card>}
@@ -88,6 +92,8 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
             </Card>
           )}
           {Object.keys(pkg.masking.by_class).length > 0 && <Card title="Masked before analysis"><p className="text-[13px] text-muted">{Object.entries(pkg.masking.by_class).map(([k, n]) => `${k.replace(/_/g, ' ')}: ${n}`).join(', ')}</p></Card>}
+          {/* Last, so it stays beside the evidence while the reader scrolls. */}
+          <div id="decision" className="xl:sticky xl:top-[68px] xl:max-h-[calc(100vh-140px)] xl:overflow-y-auto xl:rounded-xl"><DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} /></div>
         </aside>
       </div>
       {record && <Evidence pkg={pkg} id={record} close={() => setRecord(null)} />}
@@ -102,24 +108,25 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
   const r = finding.recommendation;
   return (
     <>
-      <Card title={TITLE[finding.root_cause_status] ?? 'Finding'}>
-        <p className="break-words text-[15px] leading-relaxed">{finding.root_cause}</p>
-        {finding.contradicting_evidence.map((c, i) => <div key={i} className="mt-3 text-[13px] text-warn">{c.statement}<Cite ids={c.evidence} onOpen={open} /></div>)}
-      </Card>
-      <Signals pkg={pkg} open={open} />
-      <TraceTimes pkg={pkg} open={open} />
+      <div id="cause"><SymptomToCause pkg={pkg} finding={finding} open={open} /></div>
+      <div id="signals" className="space-y-5">
+        <Signals pkg={pkg} open={open} />
+        <Readings pkg={pkg} open={open} />
+        <TraceTimes pkg={pkg} open={open} />
+      </div>
       <Card title="Causal chain">
-        <ol className="space-y-4">
+        <ol>
           {finding.causal_chain.map((link, i) => (
-            <li key={i} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3">
-              <div><span className="flex items-center gap-1.5 text-[13px] font-medium"><span className={cx('h-2 w-2 rounded-full', ROLE[link.role][1])} aria-hidden />{ROLE[link.role][0]}</span><span className="ui-ts text-[11px] text-faint">{link.at?.slice(11, 19)}</span></div>
+            <li key={i} className={cx('relative grid grid-cols-[92px_minmax(0,1fr)] gap-3 pb-4 last:pb-0', i < finding.causal_chain.length - 1 && 'before:absolute before:bottom-0 before:left-[3.5px] before:top-3 before:w-px before:bg-line-strong')}>
+              <div><span className="flex items-center gap-1.5 text-[13px] font-medium"><span className={cx('relative h-2 w-2 rounded-full ring-4 ring-surface', ROLE[link.role][1])} aria-hidden />{ROLE[link.role][0]}</span><span className="ui-ts pl-3.5 text-[11px] text-faint">{link.at?.slice(11, 19)}</span></div>
               <div className="min-w-0 break-words text-[13.5px] leading-relaxed">{link.statement}<Cite ids={link.evidence} onOpen={open} /></div>
             </li>
           ))}
         </ol>
       </Card>
+      <EventTimeline pkg={pkg} open={open} />
       {finding.cause_checks.length > 0 && (
-        <Card title="Tests of the cause">
+        <Card id="evidence" title="Tests of the cause">
           <dl className="space-y-3">
             {finding.cause_checks.map((c) => (
               <div key={c.name} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 text-[13px]">
@@ -132,12 +139,12 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
       )}
       <Hypotheses finding={finding} open={open} />
       <Known finding={finding} />
-      <Card title="Impact">
+      <Card id="impact" title="Impact and dependencies">
         <ImpactGraph pkg={pkg} finding={finding} />
         <Sub>Observed</Sub><List items={r.impact.observed.statements.map((s) => <>{s.component}: {s.statement}</>)} />
         <Sub>Estimated</Sub><p className="text-[13px] text-muted">{r.impact.estimated.basis} {r.impact.estimated.components_at_risk.length > 0 && `At risk: ${r.impact.estimated.components_at_risk.join(', ')}. `}{r.impact.estimated.user_facing}</p>
       </Card>
-      <Card title="Recommendation" actions={<span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span>}>
+      <Card id="recommendation" title="Recommendation" actions={<span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span>}>
         {r.action ? (
           <>
             <p className="break-words text-[15px]">{r.action.summary}</p>
@@ -177,14 +184,46 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
   );
 }
 
-function Score({ title, of: { grade, score, rubric, note }, children }: { title: string; of: Grading; children?: ReactNode }) {
+const when = (pkg: Package, finding: Finding) => finding.causal_chain.map((l) => l.at).filter((t): t is string => !!t).sort()[0] ?? pkg.created_at;
+
+/** What, where, when and how sure, before any detail. */
+function Facts({ pkg, finding }: { pkg: Package; finding: Finding }) {
+  const hit = finding.recommendation.impact;
+  const facts: [string, ReactNode, ReactNode][] = [
+    ['What', finding.failure_domain_title, `${pkg.anomalies.filter((a) => a.incident !== null).length} abnormal signals`],
+    ['Severity', <SeverityBadge key="s" severity={toSeverity(finding.severity)} />, finding.severity_reasons[0]],
+    ['Began', fmtDateTime(when(pkg, finding)), `investigated ${fmtDateTime(pkg.created_at)}`],
+    ['Affected', pkg.dependency_graph.length ? `${hit.failing_downstream.length} failing, ${hit.at_risk_downstream.length} at risk` : 'Not known', pkg.dependency_graph.length ? 'services that depend on it' : 'the evidence has no dependency map'],
+    ['How sure', <ConfidenceBadge key="c" grade={finding.confidence.grade} />, 'a graded score, not a probability'],
+  ];
   return (
-    <Card title={`${title}: ${grade.toLowerCase()} confidence`} actions={<span className="font-mono text-[13px]">{score.toFixed(2)}</span>}>
-      <ul className="space-y-1.5 text-[13px]">
-        {rubric.map((p) => <li key={p.criterion} title={p.reason} className="flex justify-between gap-3"><span className={p.earned ? '' : 'text-faint'}>{p.criterion}</span><span className={cx('font-mono text-xs', p.earned < p.possible ? 'text-warn' : 'text-muted')}>{p.earned} / {p.possible}</span></li>)}
-      </ul>
+    <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-5">
+      {facts.map(([k, v, note], i) => (
+        <div key={k} className={cx('min-w-0 bg-surface px-4 py-3', i === 0 && 'col-span-2 md:col-span-1')}><dt className="ui-label text-faint">{k}</dt><dd className="mt-1.5 text-[14px] font-medium">{v}</dd><dd className="mt-1 line-clamp-2 text-xs text-muted">{note}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+const PARTS = [['cause', 'Cause'], ['signals', 'Signals'], ['timeline', 'Timeline'], ['evidence', 'Tests'], ['impact', 'Impact'], ['recommendation', 'Recommendation'], ['investigation', 'Investigation'], ['decision', 'Your decision']];
+
+/** Jumps to a part of the page. Parts this case does not have are left out. */
+function Jump() {
+  const [parts, setParts] = useState<string[][]>([]);
+  useEffect(() => setParts(PARTS.filter(([id]) => document.getElementById(id)?.childElementCount)), []);
+  return (
+    <nav aria-label="Parts of this case" className="sticky top-0 z-10 -mx-4 mb-5 flex gap-1 overflow-x-auto [scrollbar-width:none] border-b border-line bg-canvas/85 px-4 py-2 backdrop-blur-md lg:-mx-8 lg:px-8">
+      {parts.map(([id, label]) => <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} className="h-8 shrink-0 rounded-md px-3 text-[13px] text-muted transition-colors hover:bg-raised hover:text-accent-strong">{label}</button>)}
+    </nav>
+  );
+}
+
+function Score({ title, of, children }: { title: string; of: Grading; children?: ReactNode }) {
+  return (
+    <Card title={`${title}: ${of.grade.toLowerCase()} confidence`}>
+      <div className="mb-4 flex items-center gap-4"><ScoreRing of={of} /><p className="text-xs leading-relaxed text-faint">{of.note}</p></div>
+      <Rubric rows={of.rubric} />
       {children}
-      <p className="mt-2 text-xs text-faint">{note}</p>
     </Card>
   );
 }
@@ -203,7 +242,7 @@ function Investigation({ pkg }: { pkg: Package }) {
   const run = pkg.investigation;
   const unusable = pkg.sources.filter((s) => !['read', 'unread'].includes(s.status));
   return (
-    <Card title="Investigation" subtitle={`${run.reads_used} of ${run.sources_available} sources read. ${run.model_usage.calls ? `${run.model_usage.calls} model calls.` : 'No AI model used.'}`}>
+    <Card id="investigation" title="Investigation" subtitle={`${run.reads_used} of ${run.sources_available} sources read. ${run.model_usage.calls ? `${run.model_usage.calls} model calls.` : 'No AI model used.'}`}>
       <ol className="space-y-4">
         {run.steps.map((s) => (
           <li key={s.step} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2 text-[13px]">
@@ -230,7 +269,7 @@ function Evidence({ pkg, id, close }: { pkg: Package; id: string; close: () => v
     return () => window.removeEventListener('keydown', key);
   }, [close]);
   return (
-    <div role="dialog" aria-label="Evidence record" className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-2xl rounded-lg border border-line-strong bg-raised p-4 shadow-2xl">
+    <div role="dialog" aria-label="Evidence record" className="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-2xl animate-fade-in rounded-xl border border-accent/40 bg-raised p-4 shadow-2xl shadow-black">
       <div className="flex items-start justify-between gap-3"><h2 className="break-all font-mono text-[13px] text-info">{id}</h2><button type="button" autoFocus onClick={close} className="text-[13px] text-muted hover:text-fg">Close</button></div>
       {item ? (
         <>

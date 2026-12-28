@@ -149,7 +149,7 @@ function Body({ input }: { input: Extract<ScatterInput, { ok: true }> }) {
         </dl>
         <p className="flex gap-2 rounded-md border border-line p-3 leading-relaxed text-muted">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" aria-hidden />
-          Correlation alone does not prove root cause. Both signals can rise together for an unrelated reason; the diagnosis rests on the recorded evidence below.
+          Correlation alone does not prove root cause. Both signals can rise together for an unrelated reason; the diagnosis rests on the recorded evidence.
         </p>
       </div>
     </div>

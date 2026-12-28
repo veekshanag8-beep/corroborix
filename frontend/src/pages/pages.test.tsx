@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ABSTAINED, DIAGNOSED, fixtures, realRoutes, stubBackend, type Routes } from '../test/backend';
 
 beforeAll(async () => {
@@ -32,7 +32,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const PAGES = ['/overview', '/monitoring', '/incidents', `/investigation/${DIAGNOSED}`, `/diagnosis/${DIAGNOSED}`, `/integrity/${DIAGNOSED}`, '/audit', '/settings'];
+const PAGES = ['/overview', '/monitoring', '/services', '/incidents', `/investigation/${DIAGNOSED}`, `/diagnosis/${DIAGNOSED}`, `/integrity/${DIAGNOSED}`, '/audit', '/settings'];
 /** Strings that exist only in the bundled mock dataset. */
 const MOCK_ONLY = /INC-20|orders-db|mock\.local|Mock data/;
 
@@ -133,6 +133,16 @@ describe('API mode', () => {
     expect(text()).toContain('Last known');
     expect(text()).not.toContain('Healthy');
   });
+});
+
+it('shows invented CPU and memory curves only on request, and says that they are invented', async () => {
+  await open('/monitoring', realRoutes());
+  fireEvent.click(await screen.findByText('Show an example'));
+  expect(text()).toContain('Demonstration data');
+  expect(text()).toContain('They are not measurements');
+  fireEvent.click(screen.getByText('Hide the example'));
+  expect(text()).toContain('Not collected');
+  expect(text()).not.toContain('Demonstration data');
 });
 
 describe('mock mode', () => {

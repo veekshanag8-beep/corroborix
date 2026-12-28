@@ -54,11 +54,13 @@ export interface Finding {
   competing_causes: OtherCause[]; ruled_out: OtherCause[]; contradicting_evidence: { statement: string; evidence: string[] }[]; recommendation: Recommendation;
 }
 export interface Step { step: number; source: string; question: string; why: string; hypothesis: string; found: string; effect: string; after: string; planner: string }
-export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
+export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; observed?: number | string | null; expected?: number | string | null; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
+export interface TimelineEvent { at: string; kind: string; component: string | null; text: string; evidence: string }
 export interface Package {
   package_id: string; anomalies: Anomaly[]; detection_confidence: Confidence; traces: Traces; workflow: { stage: string; module: string; did: string; uses_model: boolean }[];
   case_id: string; revision: number; created_at: string; input: { name: string; mode: string }; verdict: Verdict; verdict_reasons: string[]; summary: string;
   findings: Finding[]; stability: { tested: boolean; reason: string; removals: { origin: string; records_removed: number; effect: string; detail: string }[]; load_bearing: string[] };
+  signal: { component: string | null; text: string; at: string | null; evidence: string[] }[]; timeline: TimelineEvent[];
   missing_evidence: string[]; dependency_graph: { from: string; to: string; evidence: string }[]; evidence: EvidenceRecord[];
   sources: { source_id: string; status: string; detail: string; sha256: string; records: number }[];
   untrusted_instructions: { evidence: string[]; text: string; handling: string }[]; masking: { by_class: Record<string, number>; note: string };
@@ -104,5 +106,5 @@ export const review = {
       headers: write(token, 'application/json'),
       body: JSON.stringify({ ...body, package_sha256: p.package_sha256 }),
     }),
-  reportUrl: (p: Package) => `/review${casePath(p.case_id, p.revision)}/report.md`,
+  reportUrl: (p: Pick<Package, 'case_id' | 'revision'>) => `/review${casePath(p.case_id, p.revision)}/report.md`,
 };

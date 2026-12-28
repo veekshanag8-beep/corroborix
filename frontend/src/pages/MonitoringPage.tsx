@@ -5,9 +5,13 @@ import { useApi } from '../hooks/useApi';
 import { Card, PageHeader } from '../components/common/Card';
 import { Async, EmptyState } from '../components/common/States';
 import { HealthDot, SourceTag } from '../components/common/Badges';
+import { DemoMetrics } from '../components/charts/DemoMetrics';
+import { HealthStrip } from '../components/charts/HealthStrip';
+import { PoolLatencyScatter } from '../components/charts/PoolLatencyScatter';
 import { MetricPanel } from '../components/charts/MetricPanel';
 import type { DataSource, TelemetrySnapshot } from '../types/corroborix';
 import { cx, fmtDateTime, fmtMetric, fmtTime } from '../utils/format';
+import { correlation } from '../utils/correlation';
 import { firingRules } from '../utils/incidents';
 
 const STATES: { key: DataSource; label: string; desc: string; cls: string }[] = [
@@ -25,12 +29,12 @@ export function MonitoringPage() {
     <>
       <PageHeader
         eyebrow="Telemetry"
-        title="Live monitoring"
+        title="Metrics and anomalies"
         description="Signals Corroborix watches for anomalies. A detection rule fires when a metric meets its configured condition. Values change only when the backend returns new observations, never by simulation."
         actions={<SourceTag source={telemetry.source} asOf={telemetry.asOf} notice={telemetry.notice} />}
       />
 
-      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-xs">
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl ui-panel px-4 py-2.5 text-xs">
         <span className="flex items-center gap-2 text-muted">
           <Radio className="h-3.5 w-3.5 text-faint" />
           Data state:
@@ -87,6 +91,8 @@ function MonitoringBody({ t, source }: { t: TelemetrySnapshot; source: DataSourc
         </Card>
       </div>
 
+      <HealthStrip series={t.series} className="mb-6" />
+
       <div className="mb-6 grid gap-4 xl:grid-cols-2">
         {t.series.map((s, i) => (
           <div key={`${s.key}:${s.component}`} className={i === 0 ? 'xl:col-span-2' : ''}>
@@ -94,11 +100,15 @@ function MonitoringBody({ t, source }: { t: TelemetrySnapshot; source: DataSourc
               series={s}
               source={source}
               height={i === 0 ? 240 : 200}
+              syncId="monitoring"
               markers={t.triggeredRules.filter((r) => r.metric === s.key && r.component === s.component && (r.firingNow === undefined || r.incidentId)).map((r) => ({ t: r.firstTriggeredAt, label: `${r.ruleId} fired` }))}
             />
           </div>
         ))}
       </div>
+
+      <PoolLatencyScatter input={correlation(t)} source={source} loading={false} />
+      <DemoMetrics />
 
       <div className="mb-6 grid gap-4 lg:grid-cols-[1fr_1.3fr]">
         <Card title="Component status" padded={false}>
