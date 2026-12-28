@@ -1,18 +1,88 @@
-# Corroborix
+<p align="center">
+  <img src="docs/images/banner.svg" width="100%" alt="Corroborix. Finds the root cause, then tries to prove itself wrong. Fifteen log lines join into one witness, three witnesses point to one root cause, and a decoy change is ruled out.">
+</p>
 
-[![CI](https://github.com/veekshanag8-beep/corroborix/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/veekshanag8-beep/corroborix/actions/workflows/ci.yml)
+<h1 align="center">Corroborix</h1>
 
-**Finds the root cause of an incident, tries to disprove its own answer, and says so when the evidence is not enough.**
+<p align="center">
+  <b>Fifteen log lines from one process are one witness, not fifteen.<br>And the latest change is often not the cause.</b>
+</p>
 
-Fifteen log lines from one process are one witness, not fifteen. And the latest change is often not the cause. Corroborix investigates an incident from its logs, metrics, traces and change history, tests each possible cause, and hands a person a specific fix to approve, reject or send back.
+<p align="center">
+  <a href="https://github.com/veekshanag8-beep/corroborix/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/veekshanag8-beep/corroborix/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=151517" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Python-3.11+-d9a75b?style=for-the-badge&labelColor=151517" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/Access-read--only-5cc98b?style=for-the-badge&labelColor=151517" alt="Read-only access">
+  <img src="https://img.shields.io/badge/API_key-not_needed-8fa3b8?style=for-the-badge&labelColor=151517" alt="No API key needed">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-MIT-d9a75b?style=for-the-badge&labelColor=151517" alt="MIT licence"></a>
+</p>
 
-*Built by Team Cocobutter for SHAASTRA 2027, IIT Madras: Self-Healing Platform (FedEx SMART Center).*
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#five-minute-walkthrough"><b>Walkthrough</b></a> ·
+  <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#results"><b>Results</b></a> ·
+  <a href="#security"><b>Security</b></a> ·
+  <a href="#limitations"><b>Limitations</b></a>
+</p>
+
+Corroborix investigates an incident from its logs, metrics, traces and change history. It tests each possible cause, throws out the ones that fail, and hands a person a specific fix to approve, reject or send back. When the evidence is not enough, it says so.
+
+## Watch it solve a real slowdown
+
+We changed two settings on the running demo platform: one harmful, one a decoy. Corroborix was not told.
+
+<p align="center">
+  <img src="docs/images/tour.webp" width="100%" alt="Five screens from one case: a slowdown is noticed, the time is traced to rates-db, the decoy change is rejected, one fix is proposed, and Corroborix stops for a person to decide.">
+</p>
+
+<details>
+<summary><b>Look at each screen without the animation</b></summary>
+
+**The time is traced to its source**
+
+![Where the time goes: rates-db rose from 251.5 ms to 494.9 ms](docs/images/time.png)
+
+**The decoy change is rejected**
+
+![Explanations compared: the index change is selected, the log retention change is rejected, and extra work stays open](docs/images/explanations.png)
+
+**One specific fix is proposed**
+
+![Recommendation: the current and proposed value, steps, and pass and fail limits](docs/images/recommendation.png)
+
+**The whole case page** (from an earlier run)
 
 ![A Corroborix case: six investigation stages, the root cause, the abnormal signals and the sign-in needed to decide](docs/images/case.jpg)
 
+</details>
+
+> [!IMPORTANT]
 > **Read-only by design.** Corroborix has no code that can change a system it investigates, even after approval. Live evidence is read with HTTP GET only. An approval is a record, and a person applies the fix.
 
-### Submission links
+## Why it is different
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>Four tests for every cause</h3>Did the change come first? Is it in the right place? Can it cause this kind of failure? Would it have failed anyway? Being recent is never enough.</td>
+<td width="50%" valign="top"><h3>It attacks its own answer</h3>Each origin is removed in turn and the diagnosis repeated. If the answer depends on one source, the package says which.</td>
+</tr>
+<tr>
+<td valign="top"><h3>Witnesses, not volume</h3>Repeated alerts and log lines from one source do not raise the confidence.</td>
+<td valign="top"><h3>Arithmetic, not hunches</h3>"Demand of about 22 fits the old limit of 50 but not the new limit of 10." It calculates this where the evidence allows.</td>
+</tr>
+<tr>
+<td valign="top"><h3>It blames the right service</h3>Time spent waiting for others is taken out of each trace, so the slow database is named, not its caller.</td>
+<td valign="top"><h3>It sees trouble before failure</h3>A lasting slowdown opens a case while every run still succeeds.</td>
+</tr>
+<tr>
+<td valign="top"><h3>It can say "I don't know"</h3><code>CONFIRMED_INCIDENT</code>, <code>FALSE_ALARM</code> and <code>INSUFFICIENT_EVIDENCE</code> are separate verdicts. A confirmed incident can still have no established cause.</td>
+<td valign="top"><h3>Fixes come from evidence</h3>A recommended value is found in the evidence or calculated from it. Otherwise it recommends read-only checks.</td>
+</tr>
+</table>
+
+It covers all nine failure classes of the brief: data pipeline, data quality, schema, SQL, API or dependency, application defect, infrastructure or configuration, authentication or connectivity, and Google Cloud services. Anything else is reported as unknown.
+
+## Submission
 
 | Deliverable | Where |
 | --- | --- |
@@ -21,21 +91,6 @@ Fifteen log lines from one process are one witness, not fifteen. And the latest 
 | Reasoning traces | [submission/reasoning_traces](submission/reasoning_traces) |
 | Usage declaration | [submission/USAGE_DECLARATION.md](submission/USAGE_DECLARATION.md) |
 | Evaluation results | [evaluation/RESULTS.md](evaluation/RESULTS.md) |
-
-[Quick start](#quick-start) · [Walkthrough](#five-minute-walkthrough) · [Sample output](#sample-output) · [How it works](#how-it-works) · [Results](#results) · [Security](#security) · [Limitations](#limitations)
-
-## Key features
-
-- **Four tests for every cause.** Did the change come first? Is it in the right place? Can it cause this kind of failure? Would it have failed anyway? Being recent is never enough.
-- **Arithmetic, where the evidence allows it.** "Demand of about 22 fits the old limit of 50 but not the new limit of 10."
-- **Origins counted, not records.** Repeated alerts and log lines from one source do not raise the confidence.
-- **It challenges its own answer.** Each origin is removed in turn and the diagnosis repeated. If the answer depends on one source, the package says which.
-- **It finds where the time goes.** Time spent waiting for other services is taken out of each trace, so the slow database is named, not its caller.
-- **It sees trouble before failure.** A lasting slowdown opens a case while every run still succeeds.
-- **It can say no.** `CONFIRMED_INCIDENT`, `FALSE_ALARM` and `INSUFFICIENT_EVIDENCE` are separate verdicts. A confirmed incident can still have no established cause.
-- **Fixes come from evidence.** A recommended value is found in the evidence or calculated from it. Otherwise Corroborix recommends read-only checks.
-
-It covers all nine failure classes of the brief: data pipeline, data quality, schema, SQL, API or dependency, application defect, infrastructure or configuration, authentication or connectivity, and Google Cloud services. Anything else is reported as unknown.
 
 ## Quick start
 
@@ -149,6 +204,13 @@ If `corroborix` is not found, use `backend/.venv/Scripts/python -m corroborix.cl
 
 ## How it works
 
+<p align="center">
+  <img src="docs/images/stages.svg" width="100%" alt="Six stages: watch, investigate, diagnose, challenge, plan and seal. Then a person decides. Corroborix never applies the fix itself.">
+</p>
+
+<details>
+<summary><b>Detailed data flow</b></summary>
+
 ```mermaid
 flowchart LR
   subgraph Sources["Evidence, read only"]
@@ -167,6 +229,8 @@ flowchart LR
   H -- "approve or reject" --> DB[("SQLite decision log")]
 ```
 
+</details>
+
 | Stage | What it does | Code in `backend/corroborix` |
 | --- | --- | --- |
 | 1. Signal monitoring | Learns what is normal, then freezes the evidence when a signal stays abnormal | `live/monitor.py`, `intake/` |
@@ -184,12 +248,9 @@ These are six stages of one program, not six AI models. The nine failure classes
 
 We wrote 20 incidents after freezing the diagnosis rules, made three variants of each, and scored them once:
 
-| Measure | Result |
-| --- | --- |
-| Verdict correct | **60/60** |
-| Named causes that were right | **27/27** |
-| Abstained when no cause can be named | **21/21** |
-| Causes named, where one can be named | **27/39** |
+<p align="center">
+  <img src="docs/images/results.svg" width="100%" alt="Verdicts correct: 60 of 60. Named causes that were right: 27 of 27. Held back when no cause could be named: 21 of 21. Causes named, where one could be: 27 of 39.">
+</p>
 
 It named no wrong cause, but it missed about a third of those it could have named, and said so each time. Later versions score the same on this set, which is now a regression check and not a fresh test.
 
@@ -230,7 +291,8 @@ On Linux and macOS, use `.venv/bin/python`. On every push, CI runs the tests, sc
 | Decisions fit one exact package | A decision needs the package's SHA-256. Changed or already decided packages are refused, and decision records are chained |
 | Only signed-in approvers decide | Name and role come from the server's records, never from the request. Refused attempts are logged |
 
-**Keep the port private.** Reading and uploading need no sign-in. `CORROBORIX_REVIEW_TOKEN` protects uploads and decisions, but reading stays open. The [security document](docs/SECURITY.md) lists what is not protected.
+> [!WARNING]
+> **Keep the port private.** Reading and uploading need no sign-in. `CORROBORIX_REVIEW_TOKEN` protects uploads and decisions, but reading stays open. The [security document](docs/SECURITY.md) lists what is not protected.
 
 ## AI use
 
@@ -322,6 +384,8 @@ Docker reads them from `.env` (see [`.env.example`](.env.example)).
 
 ## Team
 
-**Team Cocobutter:** Gandlaparthi Veekshana (team leader) and Mithal P Shetty.
-
-Licensed under the [MIT License](LICENSE).
+<p align="center">
+  Built by <b>Team Cocobutter</b> for SHAASTRA 2027, IIT Madras: Self-Healing Platform (FedEx SMART Center)<br>
+  Gandlaparthi Veekshana (team leader) · Mithal P Shetty<br><br>
+  <a href="LICENSE">MIT License</a>
+</p>
