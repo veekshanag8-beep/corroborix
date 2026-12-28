@@ -1,6 +1,6 @@
 # Approval package: mvp-incident-ece58a3200, revision 1
 
-**Package:** PKG-D82E76BCDFE0  
+**Package:** PKG-B886D041DBF1  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** HIGH (1.00)  
 **Confidence in the cause:** HIGH (1.00)  
@@ -14,16 +14,16 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 
 | First seen | Component | Signal | Kind | Observed | Normal | Limit | Lasts |
 |---|---|---|---|---|---|---|---|
-| 2026-01-15T09:08:00Z (first) | orders-api | request\_latency\_p95\_ms | latency | 1450.0 | 177.5 | 266.25 | persistent |
+| 2026-01-15T09:08:00Z (first) | orders-api | http\_5xx\_rate | error rate | 0.18 | 0.0045 | 0.0095 | persistent |
+| 2026-01-15T09:08:00Z | orders-api | request\_latency\_p95\_ms | latency | 1450.0 | 177.5 | 266.25 | persistent |
 | 2026-01-15T09:08:00Z | orders-api | db\_connection\_pool\_utilization | resource use | 0.97 | 0.335 | 0.5025 | persistent |
-| 2026-01-15T09:10:00Z | orders-api | http\_5xx\_rate | error rate | 0.18 | 0.0045 | 0.0545 | persistent |
 
 ## Causal chain
 
 1. **Trigger.** 2026-01-15T09:06:00Z: chg-1042 changed database.max\_connections on orders-api from 50 to 10. (`changes.json#2`, `logs/events.log#3`, `config/app.yaml#4`)
 2. **Mechanism.** 2026-01-15T09:06:00Z: Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#4`)
 3. **Mechanism.** 2026-01-15T09:07:00Z: orders-api ran out of database connections: orders-api instance=orders-api-1 "connection acquisition timed out after 3000ms pool\_utilization=0.94" (`logs/events.log#4`, `logs/events.log#5`, `logs/events.log#6`, `logs/events.log#7`, `logs/events.log#8` and 1 more)
-4. **Symptom.** 2026-01-15T09:10:00Z: orders-api: http\_5xx\_rate moved from 0.0045 to 0.18 (`metrics.json#2`, `metrics.json#4`, `metrics.json#5`)
+4. **Symptom.** 2026-01-15T09:08:00Z: orders-api: http\_5xx\_rate moved from 0.0045 to 0.18 (`metrics.json#2`, `metrics.json#3`, `metrics.json#4`)
 5. **Symptom.** 2026-01-15T09:08:00Z: orders-api: request\_latency\_p95\_ms moved from 177.5 to 1450 (`metrics.json#8`, `metrics.json#9`, `metrics.json#10`)
 6. **Symptom.** 2026-01-15T09:12:00Z: The alert http\_5xx\_rate was raised. (`signals.json#1`)
 7. **Symptom.** 2026-01-15T09:12:10Z: The alert request\_latency\_p95\_ms was raised. (`signals.json#2`)
@@ -51,7 +51,7 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 
 - chg-1042 changed database.max\_connections on orders-api from 50 to 10. (`changes.json#2`, `logs/events.log#3`, `config/app.yaml#4`)
 - orders-api ran out of database connections: orders-api instance=orders-api-1 "connection acquisition timed out after 3000ms pool\_utilization=0.94" (`logs/events.log#4`, `logs/events.log#5`, `logs/events.log#6` and 3 more)
-- orders-api: http\_5xx\_rate moved from 0.0045 to 0.18 (`metrics.json#2`, `metrics.json#4`, `metrics.json#5`)
+- orders-api: http\_5xx\_rate moved from 0.0045 to 0.18 (`metrics.json#2`, `metrics.json#3`, `metrics.json#4`)
 - orders-api: request\_latency\_p95\_ms moved from 177.5 to 1450 (`metrics.json#8`, `metrics.json#9`, `metrics.json#10`)
 - The alert http\_5xx\_rate was raised. (`signals.json#1`)
 - The alert request\_latency\_p95\_ms was raised. (`signals.json#2`)
@@ -113,7 +113,7 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 **Observed.** Measured: each statement cites its records.
 
 - orders-api: 5 failure record(s). (`logs/events.log#4`, `logs/events.log#5`, `logs/events.log#6`)
-- orders-api: http\_5xx\_rate went from 0.0045 to 0.18. (`metrics.json#2`, `metrics.json#4`, `metrics.json#5`)
+- orders-api: http\_5xx\_rate went from 0.0045 to 0.18. (`metrics.json#2`, `metrics.json#3`, `metrics.json#4`)
 - orders-api: request\_latency\_p95\_ms went from 177.5 to 1450. (`metrics.json#8`, `metrics.json#9`, `metrics.json#10`)
 
 **Estimated.** No dependency map was retrieved, so the reach is unknown.
@@ -137,7 +137,7 @@ After:
 | Measure | Now | Expect | Pass if | Fail if | Basis |
 |---|---|---|---|---|---|
 | connection pool utilisation | 220% of the limit | about 44% at the same demand | below 85% | 85% or more | Calculated: observed demand divided by the proposed limit. |
-| http\_5xx\_rate on orders-api | 0.17 | near 0.0045, its level before the incident | at most 0.0221 | above 0.0221 | Derived from the retrieved samples. |
+| http\_5xx\_rate on orders-api | 0.17 | near 0.0045, its level before the incident | at most 0.0095 | above 0.0095 | Derived from the retrieved samples. |
 | request\_latency\_p95\_ms on orders-api | 1390 | near 177.5, its level before the incident | at most 266 | above 266 | Derived from the retrieved samples. |
 | the original error | 5 record(s) | none | 0 occurrences | it appears again | The error cited in the diagnosis. |
 
@@ -150,7 +150,7 @@ Last known-good configuration: database.max\_connections = 50. In force until ch
 Roll back if any of these happens:
 
 - connection pool utilisation is not below 85%
-- http\_5xx\_rate on orders-api is not at most 0.0221
+- http\_5xx\_rate on orders-api is not at most 0.0095
 - request\_latency\_p95\_ms on orders-api is not at most 266
 - A downstream component starts to fail.
 
@@ -223,5 +223,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `42873d1abd3d66f3a5b4340110cbf9e94bbfc7d43c3d093a1aaa892c5979bfd5`
+- Package SHA-256: `dc17944576e4827baf6d233810ac5d09c351b262a2f4c0033442f1ba04606b55`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

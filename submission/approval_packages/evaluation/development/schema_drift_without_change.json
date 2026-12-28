@@ -1,0 +1,973 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-08-4c5ba166d5",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:06Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-08",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "logs/transform.jsonl#1"
+ ],
+ "summary": "invoice_ingest received data without a column it expects: received schema: missing declared_value. The expected and received schemas differ directly.",
+ "signal": [
+  {
+   "component": "invoice_ingest",
+   "text": "name=transform_failed, component=invoice_ingest, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "at": "2027-03-04T13:12:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 3 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:09:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "invoice_ingest",
+   "failure_domain": "schema_contract",
+   "failure_domain_title": "Schema or data-contract change",
+   "mechanism": "column_missing_or_renamed",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "invoice_ingest received data without a column it expects: received schema: missing declared_value. The expected and received schemas differ directly.",
+   "hypotheses": [
+    {
+     "statement": "The expected and received schemas differ directly.",
+     "component": "invoice_ingest",
+     "status": "SELECTED",
+     "reason": "The evidence states it directly.",
+     "supporting_evidence": [
+      "logs/transform.jsonl#1",
+      "schema.json#2",
+      "schema.json#3"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-321 changed log.retention_days on tariff_sync from 7 to 14, and this caused it.",
+     "component": "tariff_sync",
+     "status": "REJECTED",
+     "reason": "tariff_sync has no known link to invoice_ingest. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "logs/transform.jsonl#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [
+      "Nothing retrieved shows how the component behaved before the change."
+     ],
+     "id": "H2"
+    },
+    {
+     "statement": "invoice_ingest received a column with a different type.",
+     "component": "invoice_ingest",
+     "status": "LESS_LIKELY",
+     "reason": "The evidence matches the selected explanation better.",
+     "supporting_evidence": [
+      "logs/transform.jsonl#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "The expected and received schemas differ directly.",
+      "evidence": [
+       "logs/transform.jsonl#1",
+       "schema.json#2",
+       "schema.json#3"
+      ]
+     },
+     {
+      "statement": "invoice_ingest received data without a column it expects: received schema: missing declared_value",
+      "evidence": [
+       "logs/transform.jsonl#1",
+       "schema.json#2",
+       "schema.json#3",
+       "schema.json#4",
+       "schema.json#5"
+      ]
+     },
+     {
+      "statement": "The alert transform_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "invoice_ingest received data without a column it expects: received schema: missing declared_value. The expected and received schemas differ directly.",
+      "evidence": [
+       "logs/transform.jsonl#1",
+       "schema.json#2",
+       "schema.json#3",
+       "schema.json#4",
+       "schema.json#5",
+       "alert.json#1"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "Origins that record no relation to each other are independent.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "6 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "2 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "logs/transform.jsonl#1",
+       "alert.json#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.90.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "HIGH",
+    "score": 0.9,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "received data without a column it expects"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "2 distinct recorded origin(s) for 2 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "The expected and received schemas differ directly."
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.15,
+      "possible": 0.2,
+      "reason": "stated directly by the evidence"
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0.05,
+      "possible": 0.1,
+      "reason": "the trigger and mechanism share their evidence"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "reported data may be wrong or missing"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:09:00Z",
+     "statement": "The expected and received schemas differ directly.",
+     "evidence": [
+      "logs/transform.jsonl#1",
+      "schema.json#2",
+      "schema.json#3"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:09:00Z",
+     "statement": "invoice_ingest received data without a column it expects: received schema: missing declared_value",
+     "evidence": [
+      "logs/transform.jsonl#1",
+      "schema.json#2",
+      "schema.json#3",
+      "schema.json#4",
+      "schema.json#5"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:12:00Z",
+     "statement": "The alert transform_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [],
+   "origins": {
+    "mechanism": [
+     "invoice-ingest",
+     "file:schema.json"
+    ],
+    "trigger": [
+     "invoice-ingest",
+     "file:schema.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-321 changed log.retention_days on tariff_sync from 7 to 14",
+     "component": "tariff_sync",
+     "at": "2027-03-04T12:57:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 12 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "logs/transform.jsonl#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "tariff_sync has no known link to invoice_ingest.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "UNKNOWN",
+       "explanation": "Nothing retrieved shows how the component behaved before the change.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "tariff_sync has no known link to invoice_ingest.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "invoice_ingest",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "logs/transform.jsonl#1",
+      "schema.json#2",
+      "schema.json#3"
+     ],
+     "open_decisions": [],
+     "summary": "Agree the changed fields with the producer, and have invoice_ingest reject or map them until then. Fields: declared_value.",
+     "steps": [
+      "Send the producer the exact field differences.",
+      "Hold affected batches outside the main table.",
+      "Update the contract only after both sides agree."
+     ],
+     "value_source": "No configuration value is proposed: none is in the evidence."
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "LOW",
+       "reason": "The diagnosis is graded HIGH (0.90).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without file:schema.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "The step affects data or access, so keep the original until it is validated.",
+       "evidence": []
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "MEDIUM",
+       "severity": "HIGH",
+       "level": "MEDIUM",
+       "reason": "The step moves, reshapes or expires data. Keep the original until the result is checked.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "No earlier measurement of this step was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "Nothing else is touched.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "Record the present state first. The evidence does not show how to undo this step.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "invoice_ingest",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "logs/transform.jsonl#1"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "Affected batches wait instead of failing or loading wrongly."
+     },
+     "affected_component": "invoice_ingest",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "Affected batches wait instead of failing or loading wrongly.",
+     "if_not_applied": "New batches keep failing, or load with missing values."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: schema validation failures.",
+      "Compare the expected contract with a masked sample of the received schema.",
+      "Ask the producer which version changed the field."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "logs/transform.jsonl#1"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": false,
+      "note": "The last working configuration is not in the evidence. Find it before you start."
+     },
+     "limitations": [
+      "It brings the present fault back: New batches keep failing, or load with missing values.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "file:schema.json",
+    "records_removed": 5,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "invoice-ingest",
+    "records_removed": 1,
+    "effect": "WEAKER",
+    "detail": "Same cause, HIGH to NONE."
+   }
+  ],
+  "load_bearing": [
+   "file:schema.json"
+  ]
+ },
+ "missing_evidence": [
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:57:00Z",
+   "kind": "change",
+   "component": "tariff_sync",
+   "text": "Raised log retention",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:09:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "schema mismatch: expected type INTEGER but got STRING for field declared_value",
+   "evidence": "logs/transform.jsonl#1"
+  },
+  {
+   "at": "2027-03-04T13:12:00Z",
+   "kind": "signal",
+   "component": "invoice_ingest",
+   "text": "name=transform_failed, component=invoice_ingest, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:12:00Z",
+   "component": "invoice_ingest",
+   "text": "name=transform_failed, component=invoice_ingest, timestamp=2027-03-04T13:12:00Z, severity=high",
+   "source_sha256": "ee6d9fa2c6ccfef3e907372f1455ee7d8ae1157cb14d7d84a0ef339129fb3888",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T12:57:00Z",
+   "component": "tariff_sync",
+   "text": "Raised log retention",
+   "source_sha256": "625efd4473436cc335ae88e2ccb97b690906874cdc1cdf4b5e6b53a3aac622b5",
+   "role": "CONTRADICTS",
+   "observed": 14,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "logs/transform.jsonl#1",
+   "kind": "log",
+   "source": "logs/transform.jsonl",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "invoice_ingest",
+   "text": "schema mismatch: expected type INTEGER but got STRING for field declared_value",
+   "source_sha256": "59802a909079340f0b6288c804ccd3f93c0e581b036a1ab021ea30629ece94a7",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "schema.json#2",
+   "kind": "schema",
+   "source": "schema.json",
+   "origin": "file:schema.json",
+   "at": null,
+   "component": "invoice_ingest",
+   "text": "expected[declared_value] declared_value:INTEGER",
+   "source_sha256": "aaa68dddf0e755e83e612985fb5a3846c1c0a5fb53de9d6cb986307e1ba26cec",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "schema.json#3",
+   "kind": "schema",
+   "source": "schema.json",
+   "origin": "file:schema.json",
+   "at": null,
+   "component": "invoice_ingest",
+   "text": "expected[id] id:STRING",
+   "source_sha256": "aaa68dddf0e755e83e612985fb5a3846c1c0a5fb53de9d6cb986307e1ba26cec",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "schema.json#4",
+   "kind": "schema",
+   "source": "schema.json",
+   "origin": "file:schema.json",
+   "at": null,
+   "component": "invoice_ingest",
+   "text": "received[declared_value] declared_value:STRING",
+   "source_sha256": "aaa68dddf0e755e83e612985fb5a3846c1c0a5fb53de9d6cb986307e1ba26cec",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "schema.json#5",
+   "kind": "schema",
+   "source": "schema.json",
+   "origin": "file:schema.json",
+   "at": null,
+   "component": "invoice_ingest",
+   "text": "received[id] id:STRING",
+   "source_sha256": "aaa68dddf0e755e83e612985fb5a3846c1c0a5fb53de9d6cb986307e1ba26cec",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "ee6d9fa2c6ccfef3e907372f1455ee7d8ae1157cb14d7d84a0ef339129fb3888",
+   "size_bytes": 141,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "625efd4473436cc335ae88e2ccb97b690906874cdc1cdf4b5e6b53a3aac622b5",
+   "size_bytes": 268,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "logs/transform.jsonl",
+   "locator": "logs/transform.jsonl",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "59802a909079340f0b6288c804ccd3f93c0e581b036a1ab021ea30629ece94a7",
+   "size_bytes": 178,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "schema.json",
+   "locator": "schema.json",
+   "kinds": [
+    "schema"
+   ],
+   "sha256": "aaa68dddf0e755e83e612985fb5a3846c1c0a5fb53de9d6cb986307e1ba26cec",
+   "size_bytes": 279,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:06Z",
+   "records": 5,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "logs/transform.jsonl",
+    "question": "Did invoice_ingest actually fail?",
+    "why": "logs/transform.jsonl should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "1 record(s), 1 showing failure; 1 now cited (logs/transform.jsonl#1).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "invoice_ingest: type_changed [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in invoice_ingest?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "type_changed",
+    "found": "1 record(s); none cited yet.",
+    "effect": "Ruled out 1 other change(s).",
+    "before": "invoice_ingest: type_changed [LOW 0.40]",
+    "after": "invoice_ingest: type_changed [LOW 0.40]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "action": "read",
+    "source": "schema.json",
+    "question": "What set off the failure in invoice_ingest?",
+    "why": "schema.json should hold schemas.",
+    "hypothesis": "type_changed",
+    "found": "5 record(s); 4 now cited (schema.json#2, schema.json#3, schema.json#4).",
+    "effect": "The leading explanation changed.",
+    "before": "invoice_ingest: type_changed [LOW 0.40]",
+    "after": "invoice_ingest: column_missing_or_renamed [HIGH 0.90]",
+    "records": 5,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 4,
+  "sources_available": 4,
+  "tool_calls": 4,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-FB05DB5228CB",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 4 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 4 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 3 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "8 of 9 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "dd539d5da16ce4b0942c273a82a4605d3f30770929b88ad1a46624232137bf32"
+}

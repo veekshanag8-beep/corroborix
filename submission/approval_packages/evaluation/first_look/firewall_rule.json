@@ -1,0 +1,981 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-11-e425ef1d34",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:05Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-11",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "logs.txt#2"
+ ],
+ "summary": "FW-4 on depot_worker: Tightened egress firewall allow-list. As a result, depot_worker could not reach a service over the network. depot_worker worked before the change and failed after it.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=db_unreachable, component=depot_worker, timestamp=2027-03-04T13:22:00Z, severity=high",
+   "at": "2027-03-04T13:22:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 2 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:20:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "auth_connectivity",
+   "failure_domain_title": "Authentication, permissions or connectivity",
+   "mechanism": "network_unreachable",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "FW-4 on depot_worker: Tightened egress firewall allow-list. As a result, depot_worker could not reach a service over the network. depot_worker worked before the change and failed after it.",
+   "hypotheses": [
+    {
+     "statement": "FW-4 on depot_worker: Tightened egress firewall allow-list, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "depot_worker worked before the change and failed after it.",
+     "supporting_evidence": [
+      "network_changes.json#1",
+      "logs.txt#2",
+      "logs.txt#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "FW-3 on route_enricher: Added health check rule, and this caused it.",
+     "component": "route_enricher",
+     "status": "REJECTED",
+     "reason": "route_enricher has no known link to depot_worker.",
+     "supporting_evidence": [
+      "network_changes.json#2",
+      "logs.txt#2",
+      "logs.txt#1"
+     ],
+     "contradicting_evidence": [
+      "network_changes.json#2"
+     ],
+     "missing": [],
+     "id": "H2"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "FW-4 on depot_worker: Tightened egress firewall allow-list.",
+      "evidence": [
+       "network_changes.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker could not reach a service over the network: [ERROR] depot_worker: could not connect to server: Connection timed out (10.2.0.7:5432)",
+      "evidence": [
+       "logs.txt#2"
+      ]
+     },
+     {
+      "statement": "The alert db_unreachable was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "FW-4 on depot_worker: Tightened egress firewall allow-list. As a result, depot_worker could not reach a service over the network. depot_worker worked before the change and failed after it.",
+      "evidence": [
+       "network_changes.json#1",
+       "logs.txt#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "statement": "A change to 'firewall' can lead to this failure.",
+      "evidence": [
+       "network_changes.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker worked before the change and failed after it.",
+      "evidence": [
+       "network_changes.json#1",
+       "logs.txt#1",
+       "logs.txt#2"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "behaviour before the change: earlier runs, demand or limits",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "4 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:18:00, first sign at 13:20:00.",
+      "evidence": [
+       "network_changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "network_changes.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "4 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "network_changes.json#1",
+       "logs.txt#2",
+       "alert.json#1",
+       "logs.txt#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.65.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.65,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "could not reach a service over the network"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "FW-4 on depot_worker: Tightened egress firewall allow-list"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "depot_worker worked before the change and failed after it."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:18:00Z",
+     "statement": "FW-4 on depot_worker: Tightened egress firewall allow-list.",
+     "evidence": [
+      "network_changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:20:00Z",
+     "statement": "depot_worker could not reach a service over the network: [ERROR] depot_worker: could not connect to server: Connection timed out (10.2.0.7:5432)",
+     "evidence": [
+      "logs.txt#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:22:00Z",
+     "statement": "The alert db_unreachable was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 2 min before the first failure.",
+     "evidence": [
+      "network_changes.json#1",
+      "logs.txt#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "network_changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "A change to 'firewall' can lead to this failure.",
+     "evidence": [
+      "network_changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "SUPPORTED",
+     "explanation": "depot_worker worked before the change and failed after it.",
+     "evidence": [
+      "network_changes.json#1",
+      "logs.txt#1",
+      "logs.txt#2"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "file:network_changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "FW-3 on route_enricher: Added health check rule",
+     "component": "route_enricher",
+     "at": "2027-03-04T12:44:00Z",
+     "evidence": [
+      "network_changes.json#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 36 min before the first failure.",
+       "evidence": [
+        "network_changes.json#2",
+        "logs.txt#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "route_enricher has no known link to depot_worker.",
+       "evidence": [
+        "network_changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "PASS",
+       "explanation": "A change to 'firewall' can lead to this failure.",
+       "evidence": [
+        "network_changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "network_changes.json#2",
+        "logs.txt#1",
+        "logs.txt#2"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "route_enricher has no known link to depot_worker."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "network_changes.json#1",
+      "logs.txt#1",
+      "logs.txt#2"
+     ],
+     "open_decisions": [
+      "Find the last version of depot_worker that worked before FW-4."
+     ],
+     "summary": "Roll back FW-4 on depot_worker.",
+     "value_source": "The earlier version is not in the evidence.",
+     "steps": [
+      "Review what FW-4 changed: Tightened egress firewall allow-list",
+      "Prepare a rollback through the normal release process.",
+      "Rerun depot_worker on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.65).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:network_changes.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "network_changes.json#1"
+       ]
+      },
+      {
+       "factor": "security",
+       "level": "MEDIUM",
+       "reason": "Access is being widened or replaced. Confirm that the removal was not deliberate.",
+       "evidence": []
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "No earlier measurement of this step was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "MEDIUM",
+       "severity": "HIGH",
+       "level": "MEDIUM",
+       "reason": "Access is widened or replaced. Confirm that removing it was not deliberate.",
+       "evidence": [
+        "network_changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "network_changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "Record the present state first. The evidence does not show how to undo this step.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "logs.txt#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "depot_worker should work as it did before FW-4."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "depot_worker should work as it did before FW-4.",
+     "if_not_applied": "Calls to the unreachable service keep failing."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: connection failures.",
+      "Test name resolution and the port from the same network.",
+      "Review firewall and routing changes."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "logs.txt#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": false,
+      "note": "The last working configuration is not in the evidence. Find it before you start."
+     },
+     "limitations": [
+      "It brings the present fault back: Calls to the unreachable service keep failing.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:network_changes.json",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:network_changes.json"
+  ]
+ },
+ "missing_evidence": [
+  "behaviour before the change: earlier runs, demand or limits",
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:42:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "[2027-03-04T12:42:00Z] [INFO] depot_worker: heartbeat healthy",
+   "evidence": "logs.txt#1"
+  },
+  {
+   "at": "2027-03-04T12:44:00Z",
+   "kind": "change",
+   "component": "route_enricher",
+   "text": "Added health check rule",
+   "evidence": "network_changes.json#2"
+  },
+  {
+   "at": "2027-03-04T13:18:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Tightened egress firewall allow-list",
+   "evidence": "network_changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:20:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "[2027-03-04T13:20:00Z] [ERROR] depot_worker: could not connect to server: Connection timed out (10.2.0.7:5432)",
+   "evidence": "logs.txt#2"
+  },
+  {
+   "at": "2027-03-04T13:22:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=db_unreachable, component=depot_worker, timestamp=2027-03-04T13:22:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:22:00Z",
+   "component": "depot_worker",
+   "text": "name=db_unreachable, component=depot_worker, timestamp=2027-03-04T13:22:00Z, severity=high",
+   "source_sha256": "52250946dc627f61e0b93287e7e0f374766aaf2d917c0801b3a5a2b4e5480a44",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "logs.txt#1",
+   "kind": "log",
+   "source": "logs.txt",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:42:00Z",
+   "component": "depot_worker",
+   "text": "[2027-03-04T12:42:00Z] [INFO] depot_worker: heartbeat healthy",
+   "source_sha256": "95059c7e421cd9e8e1ccac06f6560023b2718f883bb7f0a72be49ee0e3e4bd01",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "logs.txt#2",
+   "kind": "log",
+   "source": "logs.txt",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:20:00Z",
+   "component": "depot_worker",
+   "text": "[2027-03-04T13:20:00Z] [ERROR] depot_worker: could not connect to server: Connection timed out (10.2.0.7:5432)",
+   "source_sha256": "95059c7e421cd9e8e1ccac06f6560023b2718f883bb7f0a72be49ee0e3e4bd01",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "network_changes.json#1",
+   "kind": "change",
+   "source": "network_changes.json",
+   "origin": "file:network_changes.json",
+   "at": "2027-03-04T13:18:00Z",
+   "component": "depot_worker",
+   "text": "Tightened egress firewall allow-list",
+   "source_sha256": "358edb3702de860d01a88557bb75b3b9cf315328b6e4ea9fb658287b8255c02b",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "network_changes.json#2",
+   "kind": "change",
+   "source": "network_changes.json",
+   "origin": "file:network_changes.json",
+   "at": "2027-03-04T12:44:00Z",
+   "component": "route_enricher",
+   "text": "Added health check rule",
+   "source_sha256": "358edb3702de860d01a88557bb75b3b9cf315328b6e4ea9fb658287b8255c02b",
+   "role": "CONTRADICTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "52250946dc627f61e0b93287e7e0f374766aaf2d917c0801b3a5a2b4e5480a44",
+   "size_bytes": 137,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "logs.txt",
+   "locator": "logs.txt",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "95059c7e421cd9e8e1ccac06f6560023b2718f883bb7f0a72be49ee0e3e4bd01",
+   "size_bytes": 173,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "network_changes.json",
+   "locator": "network_changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "358edb3702de860d01a88557bb75b3b9cf315328b6e4ea9fb658287b8255c02b",
+   "size_bytes": 384,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "logs.txt",
+    "question": "Did depot_worker actually fail?",
+    "why": "logs.txt should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (logs.txt#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: network_unreachable [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "network_changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "network_changes.json should hold change records.",
+    "hypothesis": "network_unreachable",
+    "found": "2 record(s); 1 now cited (network_changes.json#1).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: network_unreachable [LOW 0.40]",
+    "after": "depot_worker: network_unreachable caused by FW-4 on depot_worker: Tightened egress firewall allow-list [MEDIUM 0.65]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 3,
+  "sources_available": 3,
+  "tool_calls": 3,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-C43C6DB2ED0A",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 2 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "92cce26ad44024739178c7ee5b48b5d5eff2daeb714be84a2a68c06089604416"
+}

@@ -1,0 +1,1698 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-10-376e78a1c1",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:03Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-10",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 2 log record(s)."
+ ],
+ "verdict_evidence": [
+  "all.log#3",
+  "all.log#4"
+ ],
+ "summary": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5. As a result, depot_worker ran out of database connections. db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it. Separate problems were also found: invoice_ingest (framework or application-code defect).",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T13:20:00Z, severity=high",
+   "at": "2027-03-04T13:20:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  },
+  {
+   "component": "invoice_ingest",
+   "text": "name=job_failed, component=invoice_ingest, timestamp=2027-03-04T13:23:00Z, severity=high",
+   "at": "2027-03-04T13:23:00Z",
+   "evidence": [
+    "alert.json#2"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "2 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "2 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "2 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 2 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:21:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "infrastructure_config",
+   "failure_domain_title": "Infrastructure or configuration change",
+   "mechanism": "connection_pool_exhaustion",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5. As a result, depot_worker ran out of database connections. db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it.",
+   "hypotheses": [
+    {
+     "statement": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "all.log#3",
+      "all.log#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "REJECTED",
+     "reason": "invoice_ingest has no known link to depot_worker. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "all.log#3",
+      "all.log#1"
+     ],
+     "contradicting_evidence": [
+      "changes.json#2"
+     ],
+     "missing": [],
+     "id": "H2"
+    },
+    {
+     "statement": "depot_worker received more work than usual.",
+     "component": "depot_worker",
+     "status": "UNRESOLVED",
+     "reason": "No measure of incoming work was retrieved.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "Request or input volume of depot_worker"
+     ],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker ran out of database connections: depot_worker: too many connections for role loader (limit 5)",
+      "evidence": [
+       "all.log#3"
+      ]
+     },
+     {
+      "statement": "The alert job_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     },
+     {
+      "statement": "The alert job_failed was raised.",
+      "evidence": [
+       "alert.json#2"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5. As a result, depot_worker ran out of database connections. db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it.",
+      "evidence": [
+       "changes.json#1",
+       "all.log#3",
+       "alert.json#1",
+       "alert.json#2"
+      ]
+     },
+     {
+      "statement": "A change to 'connection' can lead to this failure.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it.",
+      "evidence": [
+       "changes.json#1",
+       "all.log#1",
+       "all.log#3"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "Request or input volume of depot_worker",
+      "evidence": []
+     },
+     {
+      "statement": "behaviour before the change: earlier runs, demand or limits",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "5 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:14:00, first sign at 13:18:00.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "5 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "changes.json#1",
+       "all.log#3",
+       "alert.json#1",
+       "alert.json#2"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.65.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.65,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "ran out of database connections"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:14:00Z",
+     "statement": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5.",
+     "evidence": [
+      "changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:18:00Z",
+     "statement": "depot_worker ran out of database connections: depot_worker: too many connections for role loader (limit 5)",
+     "evidence": [
+      "all.log#3"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:20:00Z",
+     "statement": "The alert job_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:23:00Z",
+     "statement": "The alert job_failed was raised.",
+     "evidence": [
+      "alert.json#2"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 4 min before the first failure.",
+     "evidence": [
+      "changes.json#1",
+      "all.log#3"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "A change to 'connection' can lead to this failure.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "SUPPORTED",
+     "explanation": "db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it.",
+     "evidence": [
+      "changes.json#1",
+      "all.log#1",
+      "all.log#3"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:17:00Z",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 60 s before the first failure.",
+       "evidence": [
+        "changes.json#2",
+        "all.log#3"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "invoice_ingest has no known link to depot_worker.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "depot_worker worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#2",
+        "all.log#1",
+        "all.log#3"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "invoice_ingest has no known link to depot_worker.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "db.connection_limit",
+     "current_value": 5,
+     "proposed_value": 40,
+     "changes_system": true,
+     "evidence": [
+      "changes.json#1",
+      "all.log#1",
+      "all.log#3"
+     ],
+     "open_decisions": [],
+     "summary": "Set db.connection_limit on depot_worker back from 5 to 40.",
+     "value_source": "40 is the value recorded before CHG-1.",
+     "steps": [
+      "Confirm db.connection_limit is still 5 on depot_worker.",
+      "Change db.connection_limit to 40 through the normal release process.",
+      "Check that depot_worker has picked up the new value."
+     ]
+    },
+    "risk": {
+     "level": "HIGH",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.65).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "HIGH",
+       "reason": "Without depot-worker, a different cause would be named.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and 5 can be put back.",
+       "evidence": [
+        "changes.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      },
+      {
+       "factor": "shared limit",
+       "level": "MEDIUM",
+       "reason": "The database's own connection limit is not in the evidence. Check it before raising the pool.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "The database's own connection limit is not in the evidence. Check it before raising the pool.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "5 can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "all.log#3"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "depot_worker should stop failing this way: db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "depot_worker should stop failing this way: db.connection_limit fell from 40 to 5, but nothing retrieved shows how much was needed. depot_worker worked before the change and failed after it.",
+     "if_not_applied": "Requests keep queueing for a connection and time out."
+    },
+    "validation": {
+     "before": [
+      "Confirm db.connection_limit is 5 now.",
+      "Confirm the failure is still happening: connection pool utilisation.",
+      "Compare connections in use with the configured limit, per instance.",
+      "List configuration changes to pool size, instance count and database limits."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "all.log#3"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "db.connection_limit",
+      "component": "depot_worker",
+      "value": 40,
+      "note": "In force until CHG-1.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: Requests keep queueing for a connection and time out.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": 5,
+     "steps": [
+      "Set db.connection_limit on depot_worker back to 5.",
+      "Confirm the running value is 5.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  },
+  {
+   "component": "invoice_ingest",
+   "failure_domain": "application_defect",
+   "failure_domain_title": "Framework or application-code defect",
+   "mechanism": "code_exception",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0. As a result, invoice_ingest crashed on an unhandled code error. invoice_ingest worked before the change and failed after it.",
+   "hypotheses": [
+    {
+     "statement": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0, and this caused it.",
+     "component": "invoice_ingest",
+     "status": "SELECTED",
+     "reason": "invoice_ingest worked before the change and failed after it.",
+     "supporting_evidence": [
+      "changes.json#2",
+      "all.log#4",
+      "all.log#2"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5, and this caused it.",
+     "component": "depot_worker",
+     "status": "REJECTED",
+     "reason": "depot_worker has no known link to invoice_ingest. This kind of change does not lead to this failure.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "all.log#4",
+      "all.log#2"
+     ],
+     "contradicting_evidence": [
+      "changes.json#1"
+     ],
+     "missing": [],
+     "id": "H2"
+    },
+    {
+     "statement": "invoice_ingest ran a SQL statement the engine rejected.",
+     "component": "invoice_ingest",
+     "status": "LESS_LIKELY",
+     "reason": "The evidence matches the selected explanation better.",
+     "supporting_evidence": [
+      "all.log#4"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H3"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "statement": "invoice_ingest crashed on an unhandled code error: invoice_ingest: ZeroDivisionError: division by zero in fuel_surcharge()",
+      "evidence": [
+       "all.log#4"
+      ]
+     },
+     {
+      "statement": "The alert job_failed was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     },
+     {
+      "statement": "The alert job_failed was raised.",
+      "evidence": [
+       "alert.json#2"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0. As a result, invoice_ingest crashed on an unhandled code error. invoice_ingest worked before the change and failed after it.",
+      "evidence": [
+       "changes.json#2",
+       "all.log#4",
+       "alert.json#1",
+       "alert.json#2"
+      ]
+     },
+     {
+      "statement": "A change to 'version' can lead to this failure.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "statement": "invoice_ingest worked before the change and failed after it.",
+      "evidence": [
+       "changes.json#2",
+       "all.log#2",
+       "all.log#4"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "behaviour before the change: earlier runs, demand or limits",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "5 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:17:00, first sign at 13:21:00.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "invoice_ingest is invoice_ingest itself.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "5 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "changes.json#2",
+       "all.log#4",
+       "alert.json#1",
+       "alert.json#2"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.65.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.65,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "crashed on an unhandled code error"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.1,
+      "possible": 0.2,
+      "reason": "invoice_ingest worked before the change and failed after it."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:17:00Z",
+     "statement": "CHG-2 changed version on invoice_ingest from 2.9 to 3.0.",
+     "evidence": [
+      "changes.json#2"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:21:00Z",
+     "statement": "invoice_ingest crashed on an unhandled code error: invoice_ingest: ZeroDivisionError: division by zero in fuel_surcharge()",
+     "evidence": [
+      "all.log#4"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:20:00Z",
+     "statement": "The alert job_failed was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "invoice_ingest",
+     "at": "2027-03-04T13:23:00Z",
+     "statement": "The alert job_failed was raised.",
+     "evidence": [
+      "alert.json#2"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 4 min before the first failure.",
+     "evidence": [
+      "changes.json#2",
+      "all.log#4"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to invoice_ingest itself.",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "A change to 'version' can lead to this failure.",
+     "evidence": [
+      "changes.json#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "SUPPORTED",
+     "explanation": "invoice_ingest worked before the change and failed after it.",
+     "evidence": [
+      "changes.json#2",
+      "all.log#2",
+      "all.log#4"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "invoice-ingest"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [
+    {
+     "change": "CHG-1 changed db.connection_limit on depot_worker from 40 to 5",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:14:00Z",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "checks": [
+      {
+       "name": "order",
+       "result": "PASS",
+       "explanation": "The change came 7 min before the first failure.",
+       "evidence": [
+        "changes.json#1",
+        "all.log#4"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "place",
+       "result": "FAIL",
+       "explanation": "depot_worker has no known link to invoice_ingest.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "compatibility",
+       "result": "FAIL",
+       "explanation": "This kind of change does not lead to this failure.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "calculation": null
+      },
+      {
+       "name": "counterfactual",
+       "result": "SUPPORTED",
+       "explanation": "invoice_ingest worked before the change and failed after it.",
+       "evidence": [
+        "changes.json#1",
+        "all.log#2",
+        "all.log#4"
+       ],
+       "calculation": null
+      }
+     ],
+     "reason": "depot_worker has no known link to invoice_ingest.; This kind of change does not lead to this failure."
+    }
+   ],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "invoice_ingest",
+     "parameter": "version",
+     "current_value": "3.0",
+     "proposed_value": "2.9",
+     "changes_system": true,
+     "evidence": [
+      "changes.json#2",
+      "all.log#2",
+      "all.log#4"
+     ],
+     "open_decisions": [],
+     "summary": "Roll back CHG-2 on invoice_ingest to 2.9.",
+     "value_source": "Recorded in the change.",
+     "steps": [
+      "Review what CHG-2 changed: Release 3.0",
+      "Prepare a rollback through the normal release process.",
+      "Rerun invoice_ingest on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.65).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "LOW",
+       "reason": "No single origin decides the answer.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and 3.0 can be put back.",
+       "evidence": [
+        "changes.json#2"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before CHG-2.",
+       "evidence": [
+        "changes.json#2"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "3.0 can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "invoice_ingest",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "all.log#4"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "invoice_ingest should work as it did before CHG-2."
+     },
+     "affected_component": "invoice_ingest",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "invoice_ingest should work as it did before CHG-2.",
+     "if_not_applied": "The same input keeps crashing the component."
+    },
+    "validation": {
+     "before": [
+      "Confirm version is 3.0 now.",
+      "Confirm the failure is still happening: unhandled exceptions.",
+      "Compare the failing function with the last release that worked.",
+      "Reproduce with a masked copy of the failing input."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "all.log#4"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "version",
+      "component": "invoice_ingest",
+      "value": "2.9",
+      "note": "In force until CHG-2.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: The same input keeps crashing the component.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "3.0",
+     "steps": [
+      "Set version on invoice_ingest back to 3.0.",
+      "Confirm the running value is 3.0.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "CHANGES",
+    "detail": "A different answer would be given: CHG-2 changed version on invoice_ingest from 2.9 to 3.0. As a result, invoice_ingest crashed on an unhandled code error. invoice_ingest worked before the change"
+   },
+   {
+    "origin": "file:changes.json",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:changes.json"
+  ]
+ },
+ "missing_evidence": [
+  "behaviour before the change: earlier runs, demand or limits",
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:41:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:41:00Z INFO depot_worker: completed successfully",
+   "evidence": "all.log#1"
+  },
+  {
+   "at": "2027-03-04T12:42:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T12:42:00Z INFO invoice_ingest: completed successfully",
+   "evidence": "all.log#2"
+  },
+  {
+   "at": "2027-03-04T13:14:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Lower connection limit",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:17:00Z",
+   "kind": "change",
+   "component": "invoice_ingest",
+   "text": "Release 3.0",
+   "evidence": "changes.json#2"
+  },
+  {
+   "at": "2027-03-04T13:18:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:18:00Z ERROR depot_worker: too many connections for role loader (limit 5)",
+   "evidence": "all.log#3"
+  },
+  {
+   "at": "2027-03-04T13:20:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T13:20:00Z, severity=high",
+   "evidence": "alert.json#1"
+  },
+  {
+   "at": "2027-03-04T13:21:00Z",
+   "kind": "log",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T13:21:00Z ERROR invoice_ingest: ZeroDivisionError: division by zero in fuel_surcharge()",
+   "evidence": "all.log#4"
+  },
+  {
+   "at": "2027-03-04T13:23:00Z",
+   "kind": "signal",
+   "component": "invoice_ingest",
+   "text": "name=job_failed, component=invoice_ingest, timestamp=2027-03-04T13:23:00Z, severity=high",
+   "evidence": "alert.json#2"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:20:00Z",
+   "component": "depot_worker",
+   "text": "name=job_failed, component=depot_worker, timestamp=2027-03-04T13:20:00Z, severity=high",
+   "source_sha256": "1a3d82406e10d3be5113b3ad7ea85ef81035508846d7012915809c01c359c66e",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "alert.json#2",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:23:00Z",
+   "component": "invoice_ingest",
+   "text": "name=job_failed, component=invoice_ingest, timestamp=2027-03-04T13:23:00Z, severity=high",
+   "source_sha256": "1a3d82406e10d3be5113b3ad7ea85ef81035508846d7012915809c01c359c66e",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "all.log#1",
+   "kind": "log",
+   "source": "all.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:41:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:41:00Z INFO depot_worker: completed successfully",
+   "source_sha256": "5c781ce86df057e8d78ebbfcf99095ba0e8ca21c178b00bcfca943b9ace7c14d",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "all.log#2",
+   "kind": "log",
+   "source": "all.log",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T12:42:00Z",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T12:42:00Z INFO invoice_ingest: completed successfully",
+   "source_sha256": "5c781ce86df057e8d78ebbfcf99095ba0e8ca21c178b00bcfca943b9ace7c14d",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "all.log#3",
+   "kind": "log",
+   "source": "all.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:18:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:18:00Z ERROR depot_worker: too many connections for role loader (limit 5)",
+   "source_sha256": "5c781ce86df057e8d78ebbfcf99095ba0e8ca21c178b00bcfca943b9ace7c14d",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "all.log#4",
+   "kind": "log",
+   "source": "all.log",
+   "origin": "invoice-ingest",
+   "at": "2027-03-04T13:21:00Z",
+   "component": "invoice_ingest",
+   "text": "2027-03-04T13:21:00Z ERROR invoice_ingest: ZeroDivisionError: division by zero in fuel_surcharge()",
+   "source_sha256": "5c781ce86df057e8d78ebbfcf99095ba0e8ca21c178b00bcfca943b9ace7c14d",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:14:00Z",
+   "component": "depot_worker",
+   "text": "Lower connection limit",
+   "source_sha256": "4fd66f25c9e154685e14f29e4a4869ac73020ae66e4ba6678a5e957b570fe0c3",
+   "role": "SUPPORTS",
+   "observed": 5,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#2",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:17:00Z",
+   "component": "invoice_ingest",
+   "text": "Release 3.0",
+   "source_sha256": "4fd66f25c9e154685e14f29e4a4869ac73020ae66e4ba6678a5e957b570fe0c3",
+   "role": "SUPPORTS",
+   "observed": "3.0",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "1a3d82406e10d3be5113b3ad7ea85ef81035508846d7012915809c01c359c66e",
+   "size_bytes": 276,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "all.log",
+   "locator": "all.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "5c781ce86df057e8d78ebbfcf99095ba0e8ca21c178b00bcfca943b9ace7c14d",
+   "size_bytes": 315,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 4,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "4fd66f25c9e154685e14f29e4a4869ac73020ae66e4ba6678a5e957b570fe0c3",
+   "size_bytes": 511,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:03Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "2 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "all.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "all.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "4 record(s), 2 showing failure; 2 now cited (all.log#3, all.log#4).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: connection_pool_exhaustion [LOW 0.40]",
+    "records": 4,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "connection_pool_exhaustion",
+    "found": "2 record(s); 2 now cited (changes.json#1, changes.json#2).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: connection_pool_exhaustion [LOW 0.40]",
+    "after": "depot_worker: connection_pool_exhaustion caused by CHG-1 changed db.connection_limit on depot_worker from 40 to 5 [MEDIUM 0.65]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 3,
+  "sources_available": 3,
+  "tool_calls": 3,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-9652AA6275FB",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 3 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "2b569e2dbe411e2d02a591ee90f46e735c8e9ee9dee86a04c3321720baf74b47"
+}

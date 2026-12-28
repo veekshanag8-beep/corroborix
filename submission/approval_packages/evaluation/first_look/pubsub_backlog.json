@@ -1,0 +1,1165 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-05-5ae3188a8d",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:04Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-05",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "depot_worker: num_undelivered_messages left its normal range and stayed out (115 to 51000)."
+ ],
+ "verdict_evidence": [
+  "monitoring/metrics.json#2",
+  "monitoring/metrics.json#5",
+  "monitoring/metrics.json#6",
+  "monitoring/metrics.json#7"
+ ],
+ "summary": "CHG-5 changed max_workers on depot_worker from 20 to 2. As a result, depot_worker fell behind its input. Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=num_undelivered_messages, component=depot_worker, timestamp=2027-03-04T13:39:00Z, severity=high",
+   "at": "2027-03-04T13:39:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [
+  {
+   "component": "depot_worker",
+   "signal": "num_undelivered_messages",
+   "class": "backlog",
+   "observed": 51000.0,
+   "baseline": 115.0,
+   "threshold": 172.5,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "up",
+   "first_deviation": "2027-03-04T13:19:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "3 reading(s) above the normal limit of 172.5, learned from its own earlier readings. Before, it was about 115.",
+   "evidence": [
+    "monitoring/metrics.json#2",
+    "monitoring/metrics.json#5",
+    "monitoring/metrics.json#6",
+    "monitoring/metrics.json#7"
+   ],
+   "incident": 1,
+   "earliest": true
+  },
+  {
+   "component": "depot_worker",
+   "signal": "worker_count",
+   "class": "deviation",
+   "observed": 2.0,
+   "baseline": 20.0,
+   "threshold": 10.0,
+   "threshold_source": "learned from its own earlier readings",
+   "direction": "down",
+   "first_deviation": "2027-03-04T13:19:00Z",
+   "persistence": "PERSISTENT",
+   "harmful": false,
+   "why": "3 reading(s) below the normal limit of 10, learned from its own earlier readings. Before, it was about 20. By itself this change is not known to be harmful.",
+   "evidence": [
+    "monitoring/metrics.json#9",
+    "monitoring/metrics.json#12",
+    "monitoring/metrics.json#13",
+    "monitoring/metrics.json#14"
+   ],
+   "incident": 1,
+   "earliest": false
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.65,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.25,
+    "possible": 0.35,
+    "reason": "0 failure record(s), 1 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "0 failure(s), at most 3 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "at least 1.5 times the allowed margin"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 0 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:39:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "data_pipeline",
+   "failure_domain_title": "Data pipeline failure",
+   "mechanism": "backlog_growth",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-5 changed max_workers on depot_worker from 20 to 2. As a result, depot_worker fell behind its input. Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+   "hypotheses": [
+    {
+     "statement": "CHG-5 changed max_workers on depot_worker from 20 to 2, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+     "supporting_evidence": [
+      "changes.json#1",
+      "monitoring/metrics.json#8"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "depot_worker received more work than usual.",
+     "component": "depot_worker",
+     "status": "UNRESOLVED",
+     "reason": "No measure of incoming work was retrieved.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [],
+     "missing": [
+      "Request or input volume of depot_worker"
+     ],
+     "id": "H2"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "CHG-5 changed max_workers on depot_worker from 20 to 2.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker fell behind its input: num_undelivered_messages moved from 115 to 51000",
+      "evidence": [
+       "monitoring/metrics.json#2",
+       "monitoring/metrics.json#5",
+       "monitoring/metrics.json#6",
+       "monitoring/metrics.json#7"
+      ]
+     },
+     {
+      "statement": "The alert num_undelivered_messages was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "CHG-5 changed max_workers on depot_worker from 20 to 2. As a result, depot_worker fell behind its input. Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+      "evidence": [
+       "changes.json#1",
+       "monitoring/metrics.json#8",
+       "monitoring/metrics.json#2",
+       "monitoring/metrics.json#5",
+       "monitoring/metrics.json#6",
+       "monitoring/metrics.json#7"
+      ]
+     },
+     {
+      "statement": "A change to 'max' can lead to this failure.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "statement": "Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+      "evidence": [
+       "changes.json#1",
+       "monitoring/metrics.json#8"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     },
+     {
+      "statement": "The earlier readings show normal behaviour. No longer history was retrieved.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "Request or input volume of depot_worker",
+      "evidence": []
+     },
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "7 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 13:14:00, first sign at 13:19:00.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "7 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "changes.json#1",
+       "monitoring/metrics.json#8",
+       "monitoring/metrics.json#2",
+       "monitoring/metrics.json#5"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.75.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.75,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "0 failure record(s) and 1 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "fell behind its input"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-5 changed max_workers on depot_worker from 20 to 2"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high",
+    "requests or capacity are affected"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:14:00Z",
+     "statement": "CHG-5 changed max_workers on depot_worker from 20 to 2.",
+     "evidence": [
+      "changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:14:00Z",
+     "statement": "Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+     "evidence": [
+      "changes.json#1",
+      "monitoring/metrics.json#8"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:19:00Z",
+     "statement": "depot_worker fell behind its input: num_undelivered_messages moved from 115 to 51000",
+     "evidence": [
+      "monitoring/metrics.json#2",
+      "monitoring/metrics.json#5",
+      "monitoring/metrics.json#6",
+      "monitoring/metrics.json#7"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:39:00Z",
+     "statement": "The alert num_undelivered_messages was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 5 min before the first failure.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "A change to 'max' can lead to this failure.",
+     "evidence": [
+      "changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+     "evidence": [
+      "changes.json#1",
+      "monitoring/metrics.json#8"
+     ],
+     "calculation": {
+      "parameter": "max_workers",
+      "old_limit": 20.0,
+      "new_limit": 2.0,
+      "demand": 20.0,
+      "demand_method": "peak worker_count before the change",
+      "share_of_old_limit": 1.0,
+      "share_of_new_limit": 10.0,
+      "estimates": [
+       {
+        "demand": 2.0,
+        "evidence": [
+         "monitoring/metrics.json#12"
+        ],
+        "censored": true,
+        "method": "peak worker_count after the change"
+       },
+       {
+        "demand": 20.0,
+        "evidence": [
+         "monitoring/metrics.json#8"
+        ],
+        "censored": false,
+        "method": "peak worker_count before the change"
+       }
+      ]
+     }
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "file:monitoring/metrics.json"
+    ],
+    "trigger": [
+     "file:changes.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": "max_workers",
+     "current_value": 2,
+     "proposed_value": 20,
+     "changes_system": true,
+     "evidence": [
+      "changes.json#1",
+      "monitoring/metrics.json#8"
+     ],
+     "open_decisions": [],
+     "summary": "Set max_workers on depot_worker back from 2 to 20.",
+     "value_source": "20 is the value recorded before CHG-5.",
+     "steps": [
+      "Confirm max_workers is still 2 on depot_worker.",
+      "Change max_workers to 20 through the normal release process.",
+      "Check that depot_worker has picked up the new value."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.75).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without file:changes.json, file:monitoring/metrics.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and 2 can be put back.",
+       "evidence": [
+        "changes.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before CHG-5.",
+       "evidence": [
+        "changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "2 can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "num_undelivered_messages went from 115 to 51000.",
+        "evidence": [
+         "monitoring/metrics.json#2",
+         "monitoring/metrics.json#5",
+         "monitoring/metrics.json#6"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "depot_worker should stop failing this way: Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "depot_worker should stop failing this way: Demand of about 20 (peak worker_count before the change) fits the old limit of 20 (100% used) but not the new limit of 2.",
+     "if_not_applied": "Data gets later and may pass its retention period."
+    },
+    "validation": {
+     "before": [
+      "Confirm max_workers is 2 now.",
+      "Confirm the failure is still happening: backlog size.",
+      "Compare arrival rate with processing rate.",
+      "Check worker count and errors per message."
+     ],
+     "after": [
+      {
+       "measure": "backlog size",
+       "now": "1000% of the limit",
+       "expect": "about 100% at the same demand",
+       "pass_if": "below 85%",
+       "fail_if": "85% or more",
+       "source": "Calculated: observed demand divided by the proposed limit.",
+       "evidence": [
+        "changes.json#1",
+        "monitoring/metrics.json#8"
+       ]
+      },
+      {
+       "measure": "num_undelivered_messages on depot_worker",
+       "now": "51000",
+       "expect": "near 115, its level before the incident",
+       "pass_if": "at most 172",
+       "fail_if": "above 172",
+       "source": "Derived from the retrieved samples.",
+       "evidence": [
+        "monitoring/metrics.json#2",
+        "monitoring/metrics.json#5",
+        "monitoring/metrics.json#6"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "backlog size",
+      "num_undelivered_messages on depot_worker"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "max_workers",
+      "component": "depot_worker",
+      "value": 20,
+      "note": "In force until CHG-5.",
+      "evidence": [
+       "changes.json#1"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: Data gets later and may pass its retention period.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "backlog size is not below 85%",
+      "num_undelivered_messages on depot_worker is not at most 172",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": 2,
+     "steps": [
+      "Set max_workers on depot_worker back to 2.",
+      "Confirm the running value is 2.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "file:changes.json",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:monitoring/metrics.json",
+    "records_removed": 14,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "file:changes.json",
+   "file:monitoring/metrics.json"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:39:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "worker_count=20",
+   "evidence": "monitoring/metrics.json#8"
+  },
+  {
+   "at": "2027-03-04T12:49:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=110",
+   "evidence": "monitoring/metrics.json#2"
+  },
+  {
+   "at": "2027-03-04T12:49:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "worker_count=20",
+   "evidence": "monitoring/metrics.json#9"
+  },
+  {
+   "at": "2027-03-04T13:14:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Cost saving",
+   "evidence": "changes.json#1"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "worker_count=2",
+   "evidence": "monitoring/metrics.json#12"
+  },
+  {
+   "at": "2027-03-04T13:19:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=9000",
+   "evidence": "monitoring/metrics.json#5"
+  },
+  {
+   "at": "2027-03-04T13:29:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "worker_count=2",
+   "evidence": "monitoring/metrics.json#13"
+  },
+  {
+   "at": "2027-03-04T13:29:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=26000",
+   "evidence": "monitoring/metrics.json#6"
+  },
+  {
+   "at": "2027-03-04T13:39:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=num_undelivered_messages, component=depot_worker, timestamp=2027-03-04T13:39:00Z, severity=high",
+   "evidence": "alert.json#1"
+  },
+  {
+   "at": "2027-03-04T13:39:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "worker_count=2",
+   "evidence": "monitoring/metrics.json#14"
+  },
+  {
+   "at": "2027-03-04T13:39:00Z",
+   "kind": "metric",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=51000",
+   "evidence": "monitoring/metrics.json#7"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:39:00Z",
+   "component": "depot_worker",
+   "text": "name=num_undelivered_messages, component=depot_worker, timestamp=2027-03-04T13:39:00Z, severity=high",
+   "source_sha256": "891709cb44af59df7c7fa88bb7e24362453aced4e2095f2a24d00ef63281b94e",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "changes.json#1",
+   "kind": "change",
+   "source": "changes.json",
+   "origin": "file:changes.json",
+   "at": "2027-03-04T13:14:00Z",
+   "component": "depot_worker",
+   "text": "Cost saving",
+   "source_sha256": "32d8bdf88f0f703d90f54d6306f0b2fa69b0d2adc667048cacfc583b5e218cde",
+   "role": "SUPPORTS",
+   "observed": 2,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#12",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "worker_count=2",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "CONTEXT",
+   "observed": 2.0,
+   "expected": 20.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#13",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T13:29:00Z",
+   "component": "depot_worker",
+   "text": "worker_count=2",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "CONTEXT",
+   "observed": 2.0,
+   "expected": 20.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#14",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T13:39:00Z",
+   "component": "depot_worker",
+   "text": "worker_count=2",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "CONTEXT",
+   "observed": 2.0,
+   "expected": 20.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#2",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T12:49:00Z",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=110",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "SUPPORTS",
+   "observed": 110.0,
+   "expected": 115.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#5",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T13:19:00Z",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=9000",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "SUPPORTS",
+   "observed": 9000.0,
+   "expected": 115.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#6",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T13:29:00Z",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=26000",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "SUPPORTS",
+   "observed": 26000.0,
+   "expected": 115.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#7",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T13:39:00Z",
+   "component": "depot_worker",
+   "text": "num_undelivered_messages=51000",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "SUPPORTS",
+   "observed": 51000.0,
+   "expected": 115.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#8",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T12:39:00Z",
+   "component": "depot_worker",
+   "text": "worker_count=20",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "SUPPORTS",
+   "observed": 20.0,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "monitoring/metrics.json#9",
+   "kind": "metric",
+   "source": "monitoring/metrics.json",
+   "origin": "file:monitoring/metrics.json",
+   "at": "2027-03-04T12:49:00Z",
+   "component": "depot_worker",
+   "text": "worker_count=20",
+   "source_sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "role": "CONTEXT",
+   "observed": 20.0,
+   "expected": 20.0,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "891709cb44af59df7c7fa88bb7e24362453aced4e2095f2a24d00ef63281b94e",
+   "size_bytes": 147,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:04Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "changes.json",
+   "locator": "changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "32d8bdf88f0f703d90f54d6306f0b2fa69b0d2adc667048cacfc583b5e218cde",
+   "size_bytes": 256,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:04Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "monitoring/metrics.json",
+   "locator": "monitoring/metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "5e0dc3d4f7966b5b620a992a580eb295d5718c50e8bf2a4035cfdfc35031bc74",
+   "size_bytes": 1227,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:04Z",
+   "records": 14,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "monitoring/metrics.json",
+    "question": "Did depot_worker actually fail?",
+    "why": "monitoring/metrics.json should hold metrics.",
+    "hypothesis": "real incident against false alarm",
+    "found": "14 record(s); 4 now cited (monitoring/metrics.json#2, monitoring/metrics.json#5, monitoring/metrics.json#6).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: backlog_growth [LOW 0.40]",
+    "records": 14,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "changes.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "changes.json should hold change records.",
+    "hypothesis": "backlog_growth",
+    "found": "1 record(s); 1 now cited (changes.json#1).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: backlog_growth [LOW 0.40]",
+    "after": "depot_worker: backlog_growth caused by CHG-5 changed max_workers on depot_worker from 20 to 2 [MEDIUM 0.75]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 3,
+  "sources_available": 3,
+  "tool_calls": 3,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-B7E277C5460C",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 2 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 2 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "1df5d5362c81028f11840d8da6713a39cf75a932c8993c2566428ae087bac4d4"
+}

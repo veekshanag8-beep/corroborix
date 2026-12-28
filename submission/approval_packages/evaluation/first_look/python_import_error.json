@@ -1,0 +1,880 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "incident-09-0d12ef2cd3",
+ "revision": 1,
+ "created_at": "2026-12-28T10:46:05Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "incident-09",
+  "mode": "BUNDLE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 1 log record(s)."
+ ],
+ "verdict_evidence": [
+  "stderr.log#2"
+ ],
+ "summary": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1. As a result, depot_worker ran with an incompatible library or framework version. depot_worker worked before the change. The failure names markupsafe, which this change altered.",
+ "signal": [
+  {
+   "component": "depot_worker",
+   "text": "name=crashloop, component=depot_worker, timestamp=2027-03-04T13:06:00Z, severity=high",
+   "at": "2027-03-04T13:06:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "MEDIUM",
+  "score": 0.55,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "1 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0,
+    "possible": 0.2,
+    "reason": "1 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0,
+    "possible": 0.25,
+    "reason": "1 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2027-03-04T13:05:00Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "depot_worker",
+   "failure_domain": "application_defect",
+   "failure_domain_title": "Framework or application-code defect",
+   "mechanism": "incompatible_library",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1. As a result, depot_worker ran with an incompatible library or framework version. depot_worker worked before the change. The failure names markupsafe, which this change altered.",
+   "hypotheses": [
+    {
+     "statement": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1, and this caused it.",
+     "component": "depot_worker",
+     "status": "SELECTED",
+     "reason": "depot_worker worked before the change. The failure names markupsafe, which this change altered.",
+     "supporting_evidence": [
+      "releases.json#1",
+      "stderr.log#2",
+      "stderr.log#1"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1.",
+      "evidence": [
+       "releases.json#1"
+      ]
+     },
+     {
+      "statement": "depot_worker ran with an incompatible library or framework version: depot_worker: Traceback (most recent call last): File \"/app/main.py\", line 3, in <module> ImportError: cannot import name 'soft_unicode' from 'markupsafe'",
+      "evidence": [
+       "stderr.log#2"
+      ]
+     },
+     {
+      "statement": "The alert crashloop was raised.",
+      "evidence": [
+       "alert.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1. As a result, depot_worker ran with an incompatible library or framework version. depot_worker worked before the change. The failure names markupsafe, which this change altered.",
+      "evidence": [
+       "releases.json#1",
+       "stderr.log#2",
+       "alert.json#1"
+      ]
+     },
+     {
+      "statement": "The error and the change both name markupsafe.",
+      "evidence": [
+       "releases.json#1",
+       "stderr.log#2"
+      ]
+     },
+     {
+      "statement": "depot_worker worked before the change. The failure names markupsafe, which this change altered.",
+      "evidence": [
+       "releases.json#1",
+       "stderr.log#1",
+       "stderr.log#2"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     },
+     {
+      "statement": "a dependency map",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "WARN",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "4 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 12:59:00, first sign at 13:05:00.",
+      "evidence": [
+       "releases.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "depot_worker is depot_worker itself.",
+      "evidence": [
+       "releases.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "No other component is blamed on it.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "WARN",
+      "detail": "4 cited record(s) are. A clock may be wrong.",
+      "evidence": [
+       "releases.json#1",
+       "stderr.log#2",
+       "alert.json#1",
+       "stderr.log#1"
+      ]
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.75.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.75,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "1 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "ran with an incompatible library or framework version"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 1 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "depot_worker worked before the change. The failure names markupsafe, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV3",
+   "severity_reasons": [
+    "the alert is marked high"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "depot_worker",
+     "at": "2027-03-04T12:59:00Z",
+     "statement": "img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1.",
+     "evidence": [
+      "releases.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:05:00Z",
+     "statement": "depot_worker ran with an incompatible library or framework version: depot_worker: Traceback (most recent call last): File \"/app/main.py\", line 3, in <module> ImportError: cannot import name 'soft_unicode' from 'markupsafe'",
+     "evidence": [
+      "stderr.log#2"
+     ]
+    },
+    {
+     "role": "symptom",
+     "component": "depot_worker",
+     "at": "2027-03-04T13:06:00Z",
+     "statement": "The alert crashloop was raised.",
+     "evidence": [
+      "alert.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 6 min before the first failure.",
+     "evidence": [
+      "releases.json#1",
+      "stderr.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to depot_worker itself.",
+     "evidence": [
+      "releases.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name markupsafe.",
+     "evidence": [
+      "releases.json#1",
+      "stderr.log#2"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "depot_worker worked before the change. The failure names markupsafe, which this change altered.",
+     "evidence": [
+      "releases.json#1",
+      "stderr.log#1",
+      "stderr.log#2"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "depot-worker"
+    ],
+    "trigger": [
+     "file:releases.json"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "depot_worker",
+     "parameter": null,
+     "current_value": null,
+     "proposed_value": null,
+     "changes_system": true,
+     "evidence": [
+      "releases.json#1",
+      "stderr.log#1",
+      "stderr.log#2"
+     ],
+     "open_decisions": [
+      "Find the last version of depot_worker that worked before img-20270304."
+     ],
+     "summary": "Roll back img-20270304 on depot_worker.",
+     "value_source": "The earlier version is not in the evidence.",
+     "steps": [
+      "Review what img-20270304 changed: Rebuild image; markupsafe 2.0.1 -> 2.1.1",
+      "Prepare a rollback through the normal release process.",
+      "Rerun depot_worker on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.75).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without depot-worker, file:releases.json. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "releases.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "No dependency map was retrieved, so the reach is unknown.",
+       "evidence": []
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "LOW",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "LOW",
+       "severity": "HIGH",
+       "level": "LOW",
+       "reason": "The step writes and deletes no data itself.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "No earlier measurement of this step was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "UNKNOWN",
+       "severity": "UNKNOWN",
+       "level": "UNKNOWN",
+       "reason": "No dependency map was retrieved.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "A rollback may carry other changes from the same release.",
+       "evidence": [
+        "releases.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "MEDIUM",
+       "severity": "MEDIUM",
+       "level": "MEDIUM",
+       "reason": "Record the present state first. The evidence does not show how to undo this step.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "Depends on the release process. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "depot_worker",
+        "statement": "1 failure record(s).",
+        "evidence": [
+         "stderr.log#2"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "No dependency map was retrieved, so the reach is unknown.",
+      "components_at_risk": [],
+      "user_facing": "The evidence does not say who uses this.",
+      "expected_benefit": "depot_worker should work as it did before img-20270304."
+     },
+     "affected_component": "depot_worker",
+     "failing_downstream": [],
+     "at_risk_downstream": [],
+     "blast_radius": 0,
+     "dependency_map": "not in the evidence, so wider impact is unknown",
+     "business_context": [],
+     "if_applied": "depot_worker should work as it did before img-20270304.",
+     "if_not_applied": "The component cannot start or fails on the same call."
+    },
+    "validation": {
+     "before": [
+      "Confirm the failure is still happening: failed starts.",
+      "Compare installed package versions with the last working build."
+     ],
+     "after": [
+      {
+       "measure": "the original error",
+       "now": "1 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "stderr.log#2"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "the original error"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": false,
+      "note": "The last working configuration is not in the evidence. Find it before you start."
+     },
+     "limitations": [
+      "It brings the present fault back: The component cannot start or fails on the same call.",
+      "It does not repair anything written while the change was live.",
+      "No dependency map was retrieved, so effects elsewhere may go unnoticed."
+     ],
+     "when": [
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "the state recorded just before the change",
+     "steps": [
+      "Record the current version or state before starting.",
+      "Restore that version if a condition above is met.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "depot-worker",
+    "records_removed": 2,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "file:releases.json",
+    "records_removed": 1,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   }
+  ],
+  "load_bearing": [
+   "depot-worker",
+   "file:releases.json"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure",
+  "a dependency map"
+ ],
+ "timeline": [
+  {
+   "at": "2027-03-04T12:40:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:40:00Z INFO depot_worker: completed successfully",
+   "evidence": "stderr.log#1"
+  },
+  {
+   "at": "2027-03-04T12:59:00Z",
+   "kind": "change",
+   "component": "depot_worker",
+   "text": "Rebuild image; markupsafe 2.0.1 -> 2.1.1",
+   "evidence": "releases.json#1"
+  },
+  {
+   "at": "2027-03-04T13:05:00Z",
+   "kind": "log",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:05:00Z ERROR depot_worker: Traceback (most recent call last):\n  File \"/app/main.py\", line 3, in <module>\nImportError: cannot import name 'soft_unicode' from 'markupsafe'",
+   "evidence": "stderr.log#2"
+  },
+  {
+   "at": "2027-03-04T13:06:00Z",
+   "kind": "signal",
+   "component": "depot_worker",
+   "text": "name=crashloop, component=depot_worker, timestamp=2027-03-04T13:06:00Z, severity=high",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:06:00Z",
+   "component": "depot_worker",
+   "text": "name=crashloop, component=depot_worker, timestamp=2027-03-04T13:06:00Z, severity=high",
+   "source_sha256": "384daa13b14e99470e9e49b8e5c72bf6d9a6fe7d5aadf2797b63a5118f026f82",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "releases.json#1",
+   "kind": "change",
+   "source": "releases.json",
+   "origin": "file:releases.json",
+   "at": "2027-03-04T12:59:00Z",
+   "component": "depot_worker",
+   "text": "Rebuild image; markupsafe 2.0.1 -> 2.1.1",
+   "source_sha256": "8ea0fb6113925d735a5158b73c3125df39fdedffbf1570e5ffc9d6fa8336c476",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "stderr.log#1",
+   "kind": "log",
+   "source": "stderr.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T12:40:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T12:40:00Z INFO depot_worker: completed successfully",
+   "source_sha256": "fc10353f2374dc493b2d5b1eb370b98b192643668391a0ca12874812a8a79734",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "stderr.log#2",
+   "kind": "log",
+   "source": "stderr.log",
+   "origin": "depot-worker",
+   "at": "2027-03-04T13:05:00Z",
+   "component": "depot_worker",
+   "text": "2027-03-04T13:05:00Z ERROR depot_worker: Traceback (most recent call last):\n  File \"/app/main.py\", line 3, in <module>\nImportError: cannot import name 'soft_unicode' from 'markupsafe'",
+   "source_sha256": "fc10353f2374dc493b2d5b1eb370b98b192643668391a0ca12874812a8a79734",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "384daa13b14e99470e9e49b8e5c72bf6d9a6fe7d5aadf2797b63a5118f026f82",
+   "size_bytes": 132,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "releases.json",
+   "locator": "releases.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "8ea0fb6113925d735a5158b73c3125df39fdedffbf1570e5ffc9d6fa8336c476",
+   "size_bytes": 167,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0
+  },
+  {
+   "source_id": "stderr.log",
+   "locator": "stderr.log",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "fc10353f2374dc493b2d5b1eb370b98b192643668391a0ca12874812a8a79734",
+   "size_bytes": 247,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-28T10:46:05Z",
+   "records": 2,
+   "masked": {},
+   "instruction_like_records": 0
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "steps": [
+   {
+    "step": 1,
+    "action": "read",
+    "source": "alert.json",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "found": "1 record(s); none cited yet.",
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "action": "read",
+    "source": "stderr.log",
+    "question": "Did depot_worker actually fail?",
+    "why": "stderr.log should hold logs.",
+    "hypothesis": "real incident against false alarm",
+    "found": "2 record(s), 1 showing failure; 1 now cited (stderr.log#2).",
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "depot_worker: incompatible_library [LOW 0.40]",
+    "records": 2,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "action": "read",
+    "source": "releases.json",
+    "question": "What set off the failure in depot_worker?",
+    "why": "releases.json should hold change records.",
+    "hypothesis": "incompatible_library",
+    "found": "1 record(s); 1 now cited (releases.json#1).",
+    "effect": "Found what set off the failure.",
+    "before": "depot_worker: incompatible_library [LOW 0.40]",
+    "after": "depot_worker: incompatible_library caused by img-20270304 on depot_worker: Rebuild image; markupsafe 2.0.1 -> 2.1.1 [MEDIUM 0.75]",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "Every readable source was read.",
+  "reads_used": 3,
+  "sources_available": 3,
+  "tool_calls": 3,
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  }
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-3CBDA58958CC",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "intake/bundle.py",
+   "uses_model": false,
+   "did": "Took 3 sources. 0 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 3 sources, each to answer an open question. 0 spans, 0 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 1 explanation(s), rejected 0."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "10 of 11 checks passed. Result: WARN."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "4e546f488908ab8b068bef2554b0c756bf942affd942125e202cb310d0eece27"
+}
