@@ -311,7 +311,7 @@ It named no wrong cause, but it missed about a third of those it could have name
 | --- | --- |
 | Nine faults on the live demo platform | 8 of 9 right at first, 9 of 9 after a fix. Cases opened in 7 to 20 seconds |
 | Two earlier unseen sets, first run | Named causes right: 15/18 and 22/28. Both sets were then used to fix the engine |
-| Automated tests | 933 backend tests pass and 4 are skipped. 93 dashboard tests pass |
+| Automated tests | 933 backend tests pass and 4 are skipped. 109 dashboard tests pass |
 
 **All incidents are synthetic and we wrote them ourselves, so real ones will be harder.** Every score, including the worse first runs, is in the [full results](evaluation/RESULTS.md).
 
