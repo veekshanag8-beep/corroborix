@@ -1,6 +1,6 @@
 # Reasoning trace: run-4ebbf881af58b53e
 
-How Corroborix got from telemetry to its result, step by step. Built from the recorded run [`run-4ebbf881af58b53e.json`](../../backend/examples/sample_run/run-4ebbf881af58b53e.json).
+How Corroborix got from telemetry to its result, step by step. Built from the recorded run [`run-4ebbf881af58b53e.json`](../../../backend/examples/sample_run/run-4ebbf881af58b53e.json).
 
 The steps are rules, not the output of a language model (`llm_used` is `false`). Reads and the detection carry recorded times. The run file records the results of the later steps but not a time for each, so they are listed in the order the engine runs them.
 
