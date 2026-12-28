@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ban, BookOpenCheck, CircleHelp, Eye, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { api } from '../services/api';
+import { api, DATA_MODE } from '../services/api';
+import { review } from '../services/api/review';
+import { usePoll } from '../hooks/usePoll';
+import { AuditTrail } from '../components/cases/ReadOnly';
 import { useApi } from '../hooks/useApi';
-import { Card, CONTROL_CLS, PageHeader } from '../components/common/Card';
-import { Async, EmptyState } from '../components/common/States';
+import { Card, CONTROL_CLS, PageHeader, SectionHead } from '../components/common/Card';
+import { Async, EmptyState, ErrorState } from '../components/common/States';
 import { SourceTag } from '../components/common/Badges';
 import { GLOSSARY, InfoTip } from '../components/common/InfoTip';
 import type { AuditKind, AuditLog } from '../types/corroborix';
@@ -21,15 +24,30 @@ export function AuditPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Audit trail"
-        title="Operations against investigated systems"
-        description="Corroborix reaches investigated systems only through its read-only gateway. Each retrieval is listed with its evidence reference, and refused operations are counted."
-        actions={<SourceTag source={audit.source} asOf={audit.asOf} notice={audit.notice} />}
+        eyebrow="Audit & Integrity"
+        title="What Corroborix did, and what it refused"
+        description="Investigations only read. Every retrieval and every human decision leaves a record."
       />
+      {DATA_MODE === 'api' && <Decisions />}
+      <SectionHead title="Reference service gateway" note="Each retrieval with its evidence reference. Refused operations are counted." action={<SourceTag source={audit.source} asOf={audit.asOf} notice={audit.notice} />} />
       <Async state={audit} what="audit log">
         {(log) => (log.events.length ? <AuditBody log={log} notice={audit.notice} /> : <Card><EmptyState title="No gateway operations recorded" description={audit.notice} /></Card>)}
       </Async>
     </>
+  );
+}
+
+/** The hash-linked record of cases and decisions. The backend shows it only to someone who is signed in. */
+function Decisions() {
+  const log = usePoll(async () => ((await review.session()).account ? review.audit() : null), 'case-audit', 10);
+  const intact = log.data?.records_intact;
+  return (
+    <section className="mb-8">
+      <SectionHead title="Cases and decisions" note="Each entry is linked to the one before it, so a later change can be noticed." action={intact === undefined ? undefined : <span className={cx('flex items-center gap-1.5 text-[13px]', intact ? 'text-ok' : 'text-danger')}>{intact ? <ShieldCheck className="h-4 w-4" aria-hidden /> : <ShieldAlert className="h-4 w-4" aria-hidden />}{intact ? 'Record intact' : 'Record altered outside Corroborix'}</span>} />
+      <Card>
+        {log.error ? <ErrorState error={log.error} what="the decision record" /> : log.data ? <div className="max-h-[420px] overflow-y-auto"><AuditTrail events={log.data.events} /></div> : <p className="text-[13px] leading-relaxed text-muted">This record is shown after you sign in. Open any <Link to="/cases" className="text-accent hover:underline">incident</Link> to sign in. Each case also lists its own entries under Audit trail.</p>}
+      </Card>
+    </section>
   );
 }
 

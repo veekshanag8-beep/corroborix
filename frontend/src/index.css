@@ -10,17 +10,17 @@
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   /* surfaces */
-  --color-canvas: #090908;
-  --color-sidebar: #0d0c0b;
-  --color-surface: #131211;
-  --color-raised: #1e1c19;
-  --color-line: #2a2723;
-  --color-line-strong: #453f35;
+  --color-canvas: #0b0b0c;
+  --color-sidebar: #0f0f10;
+  --color-surface: #151516;
+  --color-raised: #1f1f20;
+  --color-line: #2b2a29;
+  --color-line-strong: #46423b;
 
   /* text */
   --color-fg: #f6f2ea;
-  --color-muted: #b0a99c;
-  --color-faint: #8c8578;
+  --color-muted: #b4afa6;
+  --color-faint: #918b81;
 
   /* accent & chart series */
   --color-accent: #dcab4f;
@@ -49,47 +49,45 @@
 @utility ui-page-title {
   font-size: 28px;
   line-height: 1.2;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.018em;
   color: var(--color-fg);
 }
 @utility ui-section-title {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.008em;
   color: var(--color-fg);
 }
 @utility ui-card-title {
   font-size: 14px;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-fg);
 }
 @utility ui-metric {
   font-weight: 500;
   letter-spacing: -0.02em;
 }
-/* One surface for every card: a lit top edge and a soft drop, so panels separate from the canvas. */
+/* One flat surface for every card. */
 @utility ui-panel {
   border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgb(255 236 200 / 0.028), rgb(255 236 200 / 0) 96px), var(--color-surface);
-  box-shadow: inset 0 1px 0 rgb(255 236 200 / 0.045), 0 10px 28px -18px rgb(0 0 0 / 0.9);
+  border-radius: 8px;
+  background: var(--color-surface);
 }
 /* For the one panel on a page that carries the conclusion. */
 @utility ui-panel-gold {
-  border: 1px solid rgb(220 171 79 / 0.36);
-  border-radius: 12px;
-  background: radial-gradient(120% 140% at 0% 0%, rgb(220 171 79 / 0.13), rgb(220 171 79 / 0) 58%), var(--color-surface);
-  box-shadow: inset 0 1px 0 rgb(243 204 122 / 0.16), 0 16px 40px -26px rgb(220 171 79 / 0.55);
+  border: 1px solid rgb(220 171 79 / 0.34);
+  border-top: 2px solid var(--color-accent);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgb(220 171 79 / 0.055), transparent 140px), var(--color-surface);
 }
 /* For panels that open something. */
 @utility ui-lift {
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   &:hover {
-    border-color: rgb(220 171 79 / 0.45);
-    transform: translateY(-1px);
-    box-shadow: inset 0 1px 0 rgb(243 204 122 / 0.12), 0 14px 32px -20px rgb(220 171 79 / 0.5);
+    border-color: rgb(220 171 79 / 0.5);
   }
 }
 @utility ui-ts {
@@ -104,7 +102,7 @@ body,
 }
 
 body {
-  background: radial-gradient(900px 420px at 72% -160px, rgb(220 171 79 / 0.075), transparent 70%), var(--color-canvas);
+  background: var(--color-canvas);
   color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -170,9 +168,6 @@ main [id] {
   .animate-spin,
   .animate-pulse {
     animation: none;
-  }
-  .ui-lift:hover {
-    transform: none;
   }
 }
 

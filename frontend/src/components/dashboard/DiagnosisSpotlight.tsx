@@ -24,7 +24,7 @@ export function DiagnosisSpotlight({ incident }: { incident: IncidentSummary }) 
   const f = frag.data;
 
   return (
-    <section aria-labelledby="spotlight-title" className="mb-6 overflow-hidden rounded-xl ui-panel">
+    <section aria-labelledby="spotlight-title" className="mb-6 overflow-hidden ui-panel">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-5 py-3">
         <span className="ui-label text-faint">{isActive(incident) ? 'Primary active incident' : 'Most recent recorded incident'}</span>
         <SeverityBadge severity={incident.severity} label={incident.severityLabel} />

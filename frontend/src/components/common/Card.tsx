@@ -17,7 +17,7 @@ interface CardProps {
 /** Standard surface (see ui-panel in index.css). */
 export function Card({ title, subtitle, info, actions, children, className, bodyClassName, padded = true, id }: CardProps) {
   return (
-    <section id={id} className={cx('min-w-0 rounded-xl ui-panel', className)}>
+    <section id={id} className={cx('min-w-0 ui-panel', className)}>
       {(title || actions) && (
         <header className="flex min-h-[48px] items-center justify-between gap-3 border-b border-line/80 px-4 py-2.5">
           <div className="min-w-0">
@@ -50,11 +50,24 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   );
 }
 
+/** Heads a group of cards: what it answers, one line of help, and where to go next. */
+export function SectionHead({ title, note, action, id }: { title: ReactNode; note?: ReactNode; action?: ReactNode; id?: string }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5">
+      <div className="min-w-0 max-w-3xl">
+        <h2 id={id} className="ui-section-title">{title}</h2>
+        {note && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{note}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export const BUTTON_CLS: Record<ButtonVariant, string> = {
   // Gold fill with dark text: the only filled accent control.
-  primary: 'bg-gradient-to-b from-accent-strong to-accent text-canvas shadow-[0_6px_18px_-10px_rgb(220_171_79/0.9)] hover:brightness-110 active:brightness-95',
+  primary: 'bg-accent text-canvas hover:bg-accent-strong active:brightness-95',
   secondary: 'bg-raised text-fg ring-1 ring-line hover:bg-line hover:ring-line-strong active:bg-line/70',
   ghost: 'text-muted hover:bg-raised hover:text-fg active:bg-line',
   danger: 'bg-danger/10 text-danger ring-1 ring-danger/40 hover:bg-danger/20 active:bg-danger/25',

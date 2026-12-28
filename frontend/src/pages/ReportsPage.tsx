@@ -24,7 +24,7 @@ function Reports() {
   const rows = all.filter((r) => !tab || r.state === tab);
   return (
     <>
-      <PageHeader eyebrow="Reports and history" title="Investigation history" description="Every investigation with its written report and the decision a person made on it." />
+      <PageHeader title="Investigations" description="Every investigation with its written report and the decision a person made on it." />
       {cases.data && (
         <div role="group" aria-label="Decision" className="mb-3 flex flex-wrap gap-1.5">
           {TABS.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={cx('h-8 rounded-md px-3 text-[13px] ring-1 transition-colors', tab === key ? 'bg-accent/12 text-accent-strong ring-accent/40' : 'text-muted ring-line hover:text-fg hover:ring-line-strong')}>{label} <span className="font-mono text-xs opacity-70">{all.filter((r) => !key || r.state === key).length}</span></button>)}
