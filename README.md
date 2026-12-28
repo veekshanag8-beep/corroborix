@@ -29,12 +29,19 @@
   <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#five-minute-walkthrough"><b>Walkthrough</b></a> ·
   <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#repository-structure"><b>Structure</b></a> ·
   <a href="#results"><b>Results</b></a> ·
   <a href="#security"><b>Security</b></a> ·
   <a href="#limitations"><b>Limitations</b></a>
 </p>
 
 Corroborix investigates an incident from its logs, metrics, traces and change history. It tests each possible cause, throws out the ones that fail, and hands a person a specific fix to approve, reject or send back. When the evidence is not enough, it says so.
+
+## The problem
+
+When a data platform fails, one fault sets off alerts in many services. Engineers search logs, metrics, traces and change history by hand, and under pressure it is easy to blame the latest change or the loudest service. A wrong diagnosis leads to a wrong fix.
+
+**Our answer:** Corroborix does the search and shows its reasoning. It detects the problem, investigates with read-only access, names a cause only when the evidence supports it, and proposes a fix with its risks, checks and rollback. A person decides.
 
 ## Watch it solve a real slowdown
 
@@ -66,7 +73,7 @@ We changed two settings on the running demo platform: one harmful, one a decoy. 
 </details>
 
 > [!IMPORTANT]
-> **Read-only by design.** Corroborix has no code that can change a system it investigates, even after approval. Live evidence is read with HTTP GET only. An approval is a record, and a person applies the fix.
+> **Read-only by design.** The investigation has no code that can change the system it reads, even after approval. Live evidence is read with HTTP GET only. An approval is a record, and a person applies the fix.
 
 ## Why it is different
 
@@ -256,6 +263,38 @@ flowchart LR
 
 These are six stages of one program, not six AI models. The nine failure classes are data, in [`reasoning/knowledge`](backend/corroborix/reasoning/knowledge). The rest is in [architecture](docs/ARCHITECTURE.md) and [system design](docs/SYSTEM_DESIGN.md).
 
+### What a recommendation contains
+
+| Part | What it says |
+| --- | --- |
+| Action | The component, the setting, its current and proposed value, where the value comes from, and the steps |
+| Risk | A level, with the reasons and evidence for it |
+| Impact | What happens if the fix is applied or not, and which components downstream are affected |
+| Validation | What to check afterwards, with pass and fail limits |
+| Rollback | How to undo the fix, and what undoing it cannot repair |
+
+It proposes a change only if the cause is identified with HIGH or MEDIUM confidence and no evidence check fails. Otherwise it lists read-only checks. Confidence is a sum of fixed points for failure, mechanism, timing, counterfactual and independent origins, [explained here](docs/SYSTEM_DESIGN.md#confidence).
+
+### The human approval gate
+
+The program stops once the package is sealed. A signed-in approver can approve, reject, or send it back with a question. Approving **only records the decision**: nothing is sent to the investigated system, and an engineer applies the fix.
+
+## Repository structure
+
+| Folder | Contents |
+| --- | --- |
+| [`backend/corroborix`](backend/corroborix) | The engine: Level 1 and Level 2 |
+| [`backend/tests`](backend/tests) | Backend tests |
+| [`frontend`](frontend) | Dashboard and its tests |
+| [`platform_demo`](platform_demo) | The small services that really fail. They share no code with the engine |
+| [`evaluation`](evaluation) | Labelled incidents, scoring and results |
+| [`examples`](examples/incidents), [`backend/fixtures`](backend/fixtures), [`backend/examples`](backend/examples) | Sample incidents and configuration |
+| [`submission`](submission) | Deliverables: packages, traces, design document, declaration |
+| [`docs`](docs) | Architecture, design, security, testing and demo guides |
+| [`deploy`](deploy), [`scripts`](scripts) | Hosting, Docker checks and Level 1 start files |
+
+The [repository map](docs/REPOSITORY_MAP.md) shows which file does what, from detection to the approval gate. `main` is the finished version, and new work goes through `develop`.
+
 **Built with** Python, FastAPI, Pydantic and SQLite; React, TypeScript, Vite, Tailwind CSS and React Flow; Prometheus and Docker Compose.
 
 ## Results
@@ -272,7 +311,7 @@ It named no wrong cause, but it missed about a third of those it could have name
 | --- | --- |
 | Nine faults on the live demo platform | 8 of 9 right at first, 9 of 9 after a fix. Cases opened in 7 to 20 seconds |
 | Two earlier unseen sets, first run | Named causes right: 15/18 and 22/28. Both sets were then used to fix the engine |
-| Automated tests | 927 backend tests pass and 4 are skipped. 93 dashboard tests pass |
+| Automated tests | 933 backend tests pass and 4 are skipped. 93 dashboard tests pass |
 
 **All incidents are synthetic and we wrote them ourselves, so real ones will be harder.** Every score, including the worse first runs, is in the [full results](evaluation/RESULTS.md).
 
@@ -298,7 +337,7 @@ On Linux and macOS, use `.venv/bin/python`. On every push, CI runs the tests, sc
 
 | Protection | How |
 | --- | --- |
-| Nothing can be executed | Live evidence is read with GET only. The approval store starts nothing. In Docker, Corroborix is not on the network that can change the demo platform |
+| Nothing can be executed | The only command that changes anything is `corroborix fault-trigger`, which breaks our own Level 1 demo service and is never used by an investigation. Live evidence is read with GET only. The approval store starts nothing. In Docker, Corroborix is not on the network that can change the demo platform |
 | Secrets are masked first | Passwords, keys, tokens, emails, phone and card numbers are masked before analysis, storage or display |
 | Evidence is data | Text that tries to give instructions is flagged, shown to the reviewer and never used as support |
 | Unsafe files are refused | ZIP path tricks, links, encrypted entries, oversized files and decompression bombs |
@@ -385,6 +424,7 @@ Docker reads them from `.env` (see [`.env.example`](.env.example)).
 
 | Document | Contents |
 | --- | --- |
+| [Repository map](docs/REPOSITORY_MAP.md) | Which file does what, for each responsibility |
 | [Architecture](docs/ARCHITECTURE.md) | Parts, workflow, trust boundaries |
 | [System design](docs/SYSTEM_DESIGN.md) | Detection, causal tests, confidence, records |
 | [Architecture audit](docs/ARCHITECTURE_AUDIT.md) | Weaknesses found and fixed |

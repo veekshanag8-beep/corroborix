@@ -18,6 +18,8 @@ __pycache__/
 .run/
 runs/
 *.log
+# Evidence in the example incidents, not run-time logs.
+!examples/incidents/**/*.log
 *.sqlite*
 *.db
 

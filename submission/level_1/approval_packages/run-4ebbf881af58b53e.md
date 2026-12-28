@@ -2,7 +2,7 @@
 
 > **Status: waiting for a human decision.** Nothing has been approved or applied.
 
-Prepared for the submission from the recorded run [`run-4ebbf881af58b53e.json`](../../backend/examples/sample_run/run-4ebbf881af58b53e.json). The Corroborix engine does not generate this package itself. The telemetry is from a local demo with a scripted fault.
+Prepared for the submission from the recorded run [`run-4ebbf881af58b53e.json`](../../../backend/examples/sample_run/run-4ebbf881af58b53e.json). The Corroborix engine does not generate this package itself. The telemetry is from a local demo with a scripted fault.
 
 ## Summary
 
