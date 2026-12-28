@@ -48,15 +48,19 @@ When a data platform fails, one fault sets off alerts in many services. Engineer
 We changed two settings on the running demo platform: one harmful, one a decoy. Corroborix was not told.
 
 <p align="center">
-  <img src="docs/images/tour.webp" width="100%" alt="Five screens from one case: a slowdown is noticed, the time is traced to rates-db, the decoy change is rejected, one fix is proposed, and Corroborix stops for a person to decide.">
+  <img src="docs/images/tour.webp" width="100%" alt="Six screens from one case: a slowdown is noticed, the time is traced to rates-db, the decoy change is rejected, the cause is named apart from its symptoms, one fix is proposed, and Corroborix stops for a person to decide.">
 </p>
 
 <details>
 <summary><b>Look at each screen without the animation</b></summary>
 
+**The overview when the slowdown is noticed**
+
+![Overview: one confirmed incident waits for a decision, six of six services answer, and charge-pricing is slower than normal](docs/images/overview.jpg)
+
 **The time is traced to its source**
 
-![Where the time goes: rates-db rose from 251.5 ms to 494.9 ms](docs/images/time.png)
+![Where the time goes: rates-db rose from 251 ms to 491.1 ms](docs/images/time.png)
 
 **The decoy change is rejected**
 
@@ -66,9 +70,9 @@ We changed two settings on the running demo platform: one harmful, one a decoy. 
 
 ![Recommendation: the current and proposed value, steps, and pass and fail limits](docs/images/recommendation.png)
 
-**The whole case page** (from an earlier run)
+**The top of the case page**
 
-![A Corroborix case: six investigation stages, the root cause, the abnormal signals and the sign-in needed to decide](docs/images/case.jpg)
+![A Corroborix case: severity, time and affected services, the detected symptoms beside the root cause, and the rules behind each confidence score](docs/images/case.jpg)
 
 </details>
 
