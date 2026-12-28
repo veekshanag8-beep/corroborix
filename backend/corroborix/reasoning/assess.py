@@ -21,8 +21,8 @@ from corroborix.intake.parse import number, parse_time
 from corroborix.topology import DependencyGraph, same_component
 
 from .causal import RANK, Trigger, change_label, change_values, describe_change, examine_change, same_change
-from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, error_text, failed_at, is_failure, is_health, metric_series,
-                    schema_difference, status_of)
+from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, alerted_lines, apply_alert_limits, error_text, failed_at, is_failure,
+                    is_health, metric_series, schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
 from .traces import TraceStudy, study
 from .wording import plain_matches
@@ -810,13 +810,28 @@ def _severity(finding: Finding, graph: DependencyGraph, signals: list[Observatio
 
 # -- triage ---------------------------------------------------------------------------------
 def _alert_metric(signals: list[Observation], series: list[Series]) -> list[Series]:
-    names = {norm(str(item.data.get(key))) for item in signals for key in ("name", "metric", "metric_name", "alert_name")
-             if item.data.get(key)}
-    return [line for line in series if any(n and (n == norm(line.name) or norm(line.name) in n) for n in names)]
+    wanted = {id(line) for item in signals for line in alerted_lines(item, series)}
+    return [line for line in series if id(line) in wanted]
+
+
+def _lone_error(severe: list[Observation], usable: list[Observation], signals: list[Observation], series: list[Series], primary: Finding | None) -> bool:
+    """Is one log record all there is? A repeat, a failed run, a metric or an alert from elsewhere would back it up."""
+
+    if any(item.kind != "log" for item in severe) or len({(item.comp, item.ts or item.text) for item in severe}) > 1 \
+            or any(line.abnormal and line.sustained for line in series) \
+            or (primary and primary.candidate and primary.candidate.series):  # a full disk, for example, however slowly it filled
+        return False
+    error = severe[0]
+    for signal in [*signals, *(item for item in usable if item.kind == "signal" and "alertname" in item.data and item not in signals)]:
+        lines = alerted_lines(signal, series)
+        if (signal.component is None or error.component is None or same_component(signal.component, error.component)) and signal.origin != error.origin \
+                and not (lines and all(not line.hits and not line.doubt for line in lines)):  # its own metric shows no problem
+            return False
+    return True
 
 
 def _triage(usable: list[Observation], findings: list[Finding], failures: list[Observation], health: list[Observation],
-            series: list[Series], signals: list[Observation], entry: str) -> tuple[Triage, list[str], list[str]]:
+            series: list[Series], signals: list[Observation], entry: str, doubts: Sequence[str] = ()) -> tuple[Triage, list[str], list[str]]:
     abnormal = [line for line in series if line.abnormal and line.sustained]
     alerted = _alert_metric(signals, series)
     severe = [item for item in failures if item.kind != "log" or str(item.data.get("level", "")).upper() in BAD_LEVEL
@@ -832,20 +847,33 @@ def _triage(usable: list[Observation], findings: list[Finding], failures: list[O
             return "INSUFFICIENT_EVIDENCE", [f"Failure is reported ({described}), but other records say the same work succeeded.",
                                              *[c["statement"] for c in primary.conflicts]], \
                 [i.id for i in severe[:3]] + [i for c in primary.conflicts for i in c["evidence"]]
+        if _lone_error(severe, usable, signals, series, primary):
+            return "INSUFFICIENT_EVIDENCE", [f"One error was logged, and nothing else read shows that it lasted or did harm: {_quote(severe[0])}"], [severe[0].id]
         return "CONFIRMED_INCIDENT", [f"Failure is recorded directly: {described}."], [item.id for item in severe[:5]]
     if abnormal and not expected:
         if not alerted or any(line in abnormal for line in alerted) or len(abnormal) > 1:
             line = min(abnormal, key=lambda line: (line not in alerted, not same_component(line.component, entry)))
+            if line.limit_given and line.baseline == line.peak:  # it was there from the first reading
+                return "CONFIRMED_INCIDENT", [f"{line.component}: {line.name} is at {line.peak:g}, beyond the stated limit of {line.threshold:g}."], line.evidence
             return "CONFIRMED_INCIDENT", [f"{line.component}: {line.name} left its normal range and stayed out "
                                           f"({line.baseline:g} to {line.peak:g})."], line.evidence
     near = [item for item in health if not entry or same_component(item.component, entry) or item.component is None]
     if signals and expected and near:
         return "FALSE_ALARM", [f"The signal coincides with announced work: {_quote(expected[0], 160)}.", "The affected work completed successfully."], \
             [expected[0].id, *[item.id for item in near[:3]]]
+    unsure = next((line for line in [*alerted, *series] if line.doubt and (line in alerted or not line.derived and (
+        not entry or same_component(line.component, entry)))), None)
+    if unsure or doubts:
+        return "INSUFFICIENT_EVIDENCE", [unsure.doubt if unsure else doubts[0]], \
+            (unsure.evidence or [p.id for p in unsure.points[-3:]]) if unsure else [item.id for item in signals[:1]]
     calm = [line for line in alerted if not line.moved or not line.sustained]
     moved = [line for line in series if line.moved and line.sustained and (not entry or same_component(line.component, entry))]
     if moved and not expected:
         return "INSUFFICIENT_EVIDENCE", [f"{moved[0].name} changed and stayed changed, but nothing shows whether that is a problem."], moved[0].evidence
+    if signals and calm and not near and not calm[0].vouched and len(calm[0].points) >= 3:
+        line = calm[0]
+        return "INSUFFICIENT_EVIDENCE", [f"{line.name} stayed at about {line.baseline:g}, but nothing shows whether that level is normal."], \
+            [p.id for p in line.points[-3:]]
     if signals and calm and (near or len(calm[0].points) >= 3):
         line = calm[0]
         reason = f"{line.name} rose briefly and returned to normal." if line.abnormal else f"{line.name} stayed in its normal range."
@@ -890,6 +918,7 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     health = [item for item in usable if is_health(item)]
     traces = study(usable)
     series = [*metric_series(usable, entry), *traces.series]
+    doubts = apply_alert_limits(signals, series)
     graph = DependencyGraph.build(observations, entry, traces.edges)
     if began:
         for line in series:
@@ -925,7 +954,7 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     # Weak extra findings are symptoms without a cause; keep only those with real failure evidence.
     findings = [item for index, item in enumerate(findings) if index == 0 or (
         item.mechanism is not None and item.score >= 0.35)]
-    triage, reasons, cited = _triage(usable, findings, failures, health, series, signals, entry)
+    triage, reasons, cited = _triage(usable, findings, failures, health, series, signals, entry, doubts)
     if triage == "CONFIRMED_INCIDENT" and not findings:
         # Only metrics show it. Say where, even when no known pattern explains it.
         findings = sorted(examine(_off_normal(series, signals, entry)), key=order)[:1]
