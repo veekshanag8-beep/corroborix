@@ -12,3 +12,5 @@
 **/.env*
 **/*.sqlite*
 **/*.log
+!examples/incidents/**/*.log
+!backend/fixtures/**/*.log
