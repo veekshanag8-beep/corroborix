@@ -14,7 +14,7 @@ By default Corroborix uses no AI model. Every package states the model used, cal
 | Settings | Low effort, at most 2,000 output tokens a call. The prompt is in `backend/corroborix/agent/model_planner.py`. |
 | Real calls so far | None. It was tested with a stand-in client. |
 
-External services contacted at run time: none by default. The optional planner contacts the Anthropic API.
+External services contacted at run time: none by default. The optional planner contacts the Anthropic API. The online demo at https://corroborix.onrender.com is hosted on Render (free plan). It uses no AI model.
 
 Tool calls are reads of evidence sources, at most 20 per investigation (25 after a send-back). Each package lists every read.
 
@@ -49,7 +49,7 @@ No AI tools other than Claude were used.
 | Backend development | pytest, HTTPX, Ruff, mypy, uv |
 | Dashboard | React, React Router, React Flow, Recharts, Lucide, Tailwind CSS |
 | Dashboard development | TypeScript, Vite, Vitest, Testing Library, jsdom |
-| Demo | Prometheus, Docker |
+| Demo | Prometheus, Docker, Render (hosting) |
 
 Exact versions are in `backend/uv.lock` and `frontend/package-lock.json`.
 
@@ -66,6 +66,6 @@ All incidents and telemetry are synthetic: written for this repository or produc
 | Gandlaparthi Veekshana | Team leader | NMIT | 1st year | ECE |
 | Mithal P Shetty | Member | RV | Final year | CSE |
 
-**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected and the totals were added.
+**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected, the totals were added, and the online demo was listed.
 
 The Level 1 version was confirmed by Gandlaparthi Veekshana on 24 December 2026.
