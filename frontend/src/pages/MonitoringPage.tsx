@@ -34,7 +34,7 @@ export function MonitoringPage() {
         actions={<SourceTag source={telemetry.source} asOf={telemetry.asOf} notice={telemetry.notice} />}
       />
 
-      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl ui-panel px-4 py-2.5 text-xs">
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 ui-panel px-4 py-2.5 text-xs">
         <span className="flex items-center gap-2 text-muted">
           <Radio className="h-3.5 w-3.5 text-faint" />
           Data state:

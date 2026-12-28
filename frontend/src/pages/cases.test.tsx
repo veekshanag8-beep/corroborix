@@ -185,10 +185,65 @@ it('links each report and filters by decision', async () => {
 });
 
 it('never sends anything but GET until a person acts', async () => {
-  for (const path of ['/overview', '/services', '/reports', '/cases', page]) {
+  for (const path of ['/overview', '/services', '/reports', '/cases', '/evidence', '/hypotheses', '/timeline', '/robustness', '/audit', page]) {
     const calls = await open(path, both);
     await waitFor(() => expect(calls.length).toBeGreaterThan(2));
     expect(calls.every((c) => c.method === 'GET')).toBe(true);
     cleanup();
   }
+});
+
+it('shows the belief, the doubt and the robustness of the leading incident on the overview', async () => {
+  await open('/overview', both);
+  await screen.findByText('Why it might be wrong');
+  expect(text()).toContain('Investigation Command Center');
+  for (const h of finding.hypotheses) expect(text()).toContain(h.reason);
+  const held = pkg.stability.removals.filter((r) => r.effect === 'UNCHANGED' || r.effect === 'WEAKER').length;
+  expect(text()).toContain(`${held} of ${pkg.stability.removals.length}`);
+  expect(text()).toContain('It is not the chance that the diagnosis is right');
+  expect(screen.getByText('Active incidents').closest('a')?.textContent).toContain('1');
+});
+
+it('never claims a verified origin, and says when an origin is unknown', async () => {
+  const bare = { ...pkg, sources: pkg.sources.map((s) => ({ ...s, emitter: null, lineage: null })) };
+  await open(`/evidence/${pkg.case_id}`, { ...both, [one]: { body: view({ package: bare }) } });
+  await screen.findByText('Evidence Integrity');
+  expect(text()).toContain('Corroborix has no such verifier yet');
+  expect(text()).toContain('None is verified as independent.');
+  expect(text()).toContain('not recorded');
+});
+
+it('filters evidence records and opens one', async () => {
+  await open('/evidence', both);
+  const against = pkg.evidence.filter((e) => e.role === 'CONTRADICTS');
+  fireEvent.change(await screen.findByLabelText('Role'), { target: { value: 'CONTRADICTS' } });
+  await screen.findByText(`${against.length} of ${pkg.evidence.length}`);
+  fireEvent.click(screen.getByText(against[0].text));
+  await screen.findByText(against[0].source_sha256);
+});
+
+it.each(['/evidence', '/hypotheses', '/timeline', '/robustness'])('%s handles no cases, a dead backend and mock mode', async (path) => {
+  await open(path, { '/review/cases': { body: { cases: [], token_required: false } } });
+  await screen.findByText('No cases yet');
+  cleanup();
+  await open(path, { '/review/cases': 'offline' });
+  await screen.findByText('Backend disconnected');
+  cleanup();
+  await open(path, {}, 'mock');
+  await screen.findByText('Cases need the backend');
+});
+
+it('does not test a diagnosis that does not exist', async () => {
+  const quiet = { ...pkg, verdict: 'FALSE_ALARM', findings: [], stability: { tested: false, reason: 'There is no diagnosis to test.', removals: [], load_bearing: [] } };
+  await open('/robustness', { ...both, [one]: { body: view({ package: quiet }) } });
+  await screen.findByText('No evidence-removal test');
+  expect(text()).toContain('There is no diagnosis to test.');
+  expect(text()).not.toMatch(/Stable|Fragile|Removals survived/);
+});
+
+it('keeps the open tab in the address', async () => {
+  await open(page);
+  fireEvent.click(await screen.findByRole('tab', { name: 'Robustness' }));
+  await waitFor(() => expect(window.location.search).toBe('?tab=robustness'));
+  expect(screen.getByRole('tab', { name: 'Robustness' }).getAttribute('aria-selected')).toBe('true');
 });

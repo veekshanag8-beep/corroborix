@@ -22,7 +22,7 @@ Where each responsibility lives. Paths in the code columns start at `backend/cor
 
 ## Level 1: observe, detect, diagnose
 
-The earlier engine, kept and still tested. The Overview, Investigation, Diagnosis and Evidence Integrity pages show its results. More in [backend/README.md](../backend/README.md).
+The earlier engine, kept and still tested. The pages under **Reference service** in the sidebar show its results. More in [backend/README.md](../backend/README.md).
 
 | Responsibility | Code | Main tests |
 | --- | --- | --- |

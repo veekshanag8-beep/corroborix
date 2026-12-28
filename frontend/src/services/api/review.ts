@@ -34,7 +34,7 @@ export interface Traces {
   own_time: { service: string; operation: string; normal_ms: number; now_ms: number; abnormal: boolean; evidence: string[] }[];
   critical_path: { service: string; calls?: string | null; operation: string; duration_ms: number; evidence?: string[] }[];
 }
-export interface OtherCause { change: string; component: string | null; at: string | null; evidence: string[]; reason: string }
+export interface OtherCause { change: string; component: string | null; at: string | null; evidence: string[]; reason: string; checks?: Check[] }
 export interface Recommendation {
   kind: string; executed: false; reason?: string; checks?: string[];
   action: null | {
@@ -62,13 +62,14 @@ export interface Package {
   findings: Finding[]; stability: { tested: boolean; reason: string; removals: { origin: string; records_removed: number; effect: string; detail: string }[]; load_bearing: string[] };
   signal: { component: string | null; text: string; at: string | null; evidence: string[] }[]; timeline: TimelineEvent[];
   missing_evidence: string[]; dependency_graph: { from: string; to: string; evidence: string }[]; evidence: EvidenceRecord[];
-  sources: { source_id: string; status: string; detail: string; sha256: string; records: number }[];
+  sources: { source_id: string; status: string; detail: string; sha256: string; records: number; emitter?: string | null; lineage?: string | null; retrieved_at?: string }[];
   untrusted_instructions: { evidence: string[]; text: string; handling: string }[]; masking: { by_class: Record<string, number>; note: string };
   investigation: { steps: Step[]; stopped_because: string; reads_used: number; sources_available: number; model_usage: { model: string | null; calls: number; input_tokens: number; output_tokens: number } };
   reviewer_question: null | { question: string; answer: string; sources_withdrawn: string[] }; package_sha256: string;
 }
 export interface DecisionRecord { revision: number; decision: Decision; reviewer: string; reason: string; decided_at: string; package_sha256: string }
-export interface CaseView { package: Package; decisions: DecisionRecord[]; latest_revision: number; state: CaseState; records_intact: boolean; approval: { valid: boolean; reason: string }; audit: { id: number; at: string; event: string; actor: string; revision: number; detail: string }[] }
+export interface AuditEvent { id: number; at: string; event: string; actor: string; case_id?: string | null; revision: number | null; detail: string }
+export interface CaseView { package: Package; decisions: DecisionRecord[]; latest_revision: number; state: CaseState; records_intact: boolean; approval: { valid: boolean; reason: string }; audit: AuditEvent[] }
 export interface LiveState { configured: boolean; platform?: string; services?: string[]; failing?: Record<string, number>; silent?: string[]; slow?: Record<string, string>; checked_at?: string | null; open_case?: string | null; error?: string | null }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -93,6 +94,7 @@ export const review = {
   cases: () => call<{ cases: CaseRow[]; token_required: boolean }>('/cases'),
   one: (id: string, revision?: number) => call<CaseView>(revision ? casePath(id, revision) : `/cases/${encodeURIComponent(id)}`),
   live: () => call<LiveState>('/live'),
+  audit: () => call<{ events: AuditEvent[]; records_intact: boolean }>('/audit'),
   session: () => call<{ account: Account | null }>('/session'),
   signIn: (username: string, password: string, token: string) =>
     call<{ account: Account }>('/session', { method: 'POST', headers: write(token, 'application/json'), body: JSON.stringify({ username, password }) }),

@@ -4,16 +4,16 @@
  * which is the source of truth for Tailwind classes.
  */
 export const COLOR = {
-  canvas: '#090908',
-  sidebar: '#0D0C0B',
-  surface: '#131211',
-  raised: '#1E1C19',
-  line: '#2A2723',
-  lineStrong: '#453F35',
+  canvas: '#0B0B0C',
+  sidebar: '#0F0F10',
+  surface: '#151516',
+  raised: '#1F1F20',
+  line: '#2B2A29',
+  lineStrong: '#46423B',
 
   fg: '#F6F2EA',
-  muted: '#B0A99C',
-  faint: '#8C8578',
+  muted: '#B4AFA6',
+  faint: '#918B81',
 
   accent: '#DCAB4F',
   accentDeep: '#8A6424',
