@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, Crosshair, Flame, Radio, Server, Siren } from 'lucide-react';
+import { Activity, ChevronRight, Crosshair, Flame, Radio, Server, Siren } from 'lucide-react';
 import { api, DATA_MODE } from '../services/api';
 import { useApi } from '../hooks/useApi';
 import { useSelection } from '../hooks/selection';
@@ -13,7 +13,8 @@ import { MetricPanel } from '../components/charts/MetricPanel';
 import { IncidentTable } from '../components/incidents/IncidentTable';
 import { cx, severityRank } from '../utils/format';
 import { firingRules, highSeverityCount, isActive, operationalState, type OperationalState } from '../utils/incidents';
-import { CaseOverview } from '../components/dashboard/CaseOverview';
+import { CommandCentre } from '../components/dashboard/CommandCentre';
+import { PlatformOverview } from '../components/dashboard/PlatformOverview';
 import { DiagnosisSpotlight } from '../components/dashboard/DiagnosisSpotlight';
 import type { TelemetrySnapshot } from '../types/corroborix';
 
@@ -40,14 +41,14 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Command centre"
-        title="Operations overview"
-        description="What is failing, where, why, and how strong the evidence is."
+        title="Investigation Command Center"
+        description="Understand incidents. Examine evidence. Challenge conclusions."
       />
 
-      {!mock && <CaseOverview telemetry={telemetry} />}
+      {!mock && <CommandCentre />}
+      {!mock && <PlatformOverview telemetry={telemetry} />}
 
-      <SectionTitle title="Monitored demo service" note={<SourceTag source={incidents.source} asOf={incidents.asOf} notice={incidents.notice} />} />
+      <Reference mock={mock} note={<SourceTag source={incidents.source} asOf={incidents.asOf} notice={incidents.notice} />}>
 
       {/* 1 · Current operational state */}
       {incidents.data && (mock || tel || telemetry.error) && (
@@ -130,7 +131,24 @@ export function OverviewPage() {
           </Async>
         </Card>
       </div>
+      </Reference>
     </>
+  );
+}
+
+/** The bundled reference service has its own incidents and metrics. Folded, so it never competes with the cases above. */
+function Reference({ mock, note, children }: { mock: boolean; note: ReactNode; children: ReactNode }) {
+  if (mock) return <>{children}</>;
+  return (
+    <details className="group border-t border-line pt-4">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-4 w-4 text-faint transition-transform group-open:rotate-90" aria-hidden />
+        <span className="ui-section-title">Reference service</span>
+        <span className="text-[13px] text-muted">Metrics, detections and diagnoses of the bundled demo service</span>
+        <span className="ml-auto font-mono text-xs text-faint">{note}</span>
+      </summary>
+      <div className="pt-5">{children}</div>
+    </details>
   );
 }
 
@@ -153,7 +171,7 @@ function StateBar({ active, high, state: { state, headline, hint }, telemetry, t
   const degraded = telemetry?.components.filter((c) => c.status === 'critical' || c.status === 'degraded').length ?? null;
 
   return (
-    <div className="mb-6 flex flex-wrap items-stretch overflow-hidden rounded-xl ui-panel" role="status" aria-label="Current operational state">
+    <div className="mb-6 flex flex-wrap items-stretch overflow-hidden ui-panel" role="status" aria-label="Current operational state">
       <div className={cx('flex min-w-[220px] flex-1 items-center gap-3 px-5 py-3.5', state === 'critical' && 'shadow-[inset_2px_0_0_var(--color-danger)]', state === 'degraded' && 'shadow-[inset_2px_0_0_var(--color-warn)]')}>
         <HealthDot state={state} />
         <div>

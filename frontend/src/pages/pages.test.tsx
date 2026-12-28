@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { ABSTAINED, DIAGNOSED, fixtures, realRoutes, stubBackend, type Routes } from '../test/backend';
 
 beforeAll(async () => {
@@ -64,7 +64,7 @@ describe('API mode', () => {
   it('does not turn a missing answer into zero incidents', async () => {
     await open('/overview', Object.fromEntries(Object.keys(realRoutes()).map((p) => [p, 'offline' as const])));
     await screen.findByText('Incidents unavailable');
-    const tile = screen.getByText('Total incidents').closest('div[class*="rounded"]');
+    const tile = screen.getByText('Total incidents').closest('div.ui-panel');
     expect(tile?.textContent).toContain('—');
     expect(tile?.textContent).not.toMatch(/\d/);
   });
@@ -135,14 +135,10 @@ describe('API mode', () => {
   });
 });
 
-it('shows invented CPU and memory curves only on request, and says that they are invented', async () => {
+it('says that CPU and memory are not collected, and draws nothing in their place', async () => {
   await open('/monitoring', realRoutes());
-  fireEvent.click(await screen.findByText('Show an example'));
-  expect(text()).toContain('Demonstration data');
-  expect(text()).toContain('They are not measurements');
-  fireEvent.click(screen.getByText('Hide the example'));
-  expect(text()).toContain('Not collected');
-  expect(text()).not.toContain('Demonstration data');
+  await screen.findByText('Not collected');
+  expect(text()).not.toMatch(/demonstration data|example/i);
 });
 
 describe('mock mode', () => {

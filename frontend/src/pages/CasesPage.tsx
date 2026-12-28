@@ -60,8 +60,7 @@ function Cases() {
   return (
     <>
       <PageHeader
-        eyebrow="Incidents"
-        title="Incident cases"
+        title="Incidents"
         description="Each case is one investigation, waiting for or holding a human decision."
         actions={
           <>
@@ -134,7 +133,7 @@ function CaseItem({ row: c }: { row: CaseRow }) {
   const confirmed = isConfirmed(c);
   const panel = `case-${c.case_id}`;
   return (
-    <li className={cx('relative overflow-hidden rounded-xl ui-panel ui-lift before:absolute before:inset-y-0 before:left-0 before:w-[3px]', (confirmed && EDGE[severityOf(c)]) || 'before:bg-line-strong')}>
+    <li className={cx('relative overflow-hidden ui-panel ui-lift before:absolute before:inset-y-0 before:left-0 before:w-[3px]', (confirmed && EDGE[severityOf(c)]) || 'before:bg-line-strong')}>
       <div className="flex items-stretch">
         <button type="button" aria-expanded={open} aria-controls={panel} aria-label={open ? 'Hide the short answer' : 'Show the short answer'} onClick={() => setOpen(!open)} className="flex w-11 shrink-0 items-start justify-center pt-4 text-faint hover:text-accent">
           <ChevronRight className={cx('h-4 w-4 transition-transform', open && 'rotate-90')} aria-hidden />

@@ -14,6 +14,7 @@ import { CasesPage } from './pages/CasesPage';
 import { CasePage } from './pages/CasePage';
 import { ServicesPage } from './pages/ServicesPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { EvidencePage, HypothesesPage, RobustnessPage, TimelinePage } from './pages/CaseLenses';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -27,6 +28,10 @@ export default function App() {
               <Route path="overview" element={<OverviewPage />} />
               <Route path="cases" element={<CasesPage />} />
               <Route path="cases/:caseId" element={<CasePage />} />
+              <Route path="evidence/:caseId?" element={<EvidencePage />} />
+              <Route path="hypotheses/:caseId?" element={<HypothesesPage />} />
+              <Route path="timeline/:caseId?" element={<TimelinePage />} />
+              <Route path="robustness/:caseId?" element={<RobustnessPage />} />
               <Route path="monitoring" element={<MonitoringPage />} />
               <Route path="services" element={<ServicesPage />} />
               <Route path="reports" element={<ReportsPage />} />
