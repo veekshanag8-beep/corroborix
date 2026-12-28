@@ -15,6 +15,8 @@ from corroborix.reasoning.facts import FLAKY_WINDOW, SLOW, Series
 
 # Fewer readings than this do not show what is normal.
 MIN_READINGS = 9
+# With few requests, one failure moves an error rate by a point. It takes longer to learn what chance does.
+MIN_READINGS_SMALL_STEP = 18
 log = logging.getLogger("corroborix.monitor")
 
 
@@ -46,7 +48,8 @@ def drifting(lines: list[Series], readings: int) -> list[Drift]:
     found = []
     for line in lines:
         last = set(range(len(line.points) - readings, len(line.points)))
-        if line.abnormal and line.baseline is not None and len(line.points) >= MIN_READINGS and last <= set(line.hits):
+        enough = MIN_READINGS_SMALL_STEP if line.small_step else MIN_READINGS
+        if line.abnormal and line.baseline is not None and len(line.points) >= enough and last <= set(line.hits):
             recent = line.values[-readings:]
             up = line.direction == "up"
             nearest = min(recent) if up else max(recent)

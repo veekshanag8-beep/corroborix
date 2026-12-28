@@ -131,6 +131,51 @@ def failed_at(item: Observation) -> datetime | None:
 
 MIN_SLOW_CALLS = 3
 
+# -- what a metric means ---------------------------------------------------------------
+# A share of work that failed, or that succeeded. One point more failures matters however small the usual
+# level is, so both are judged by the failed part: 99.9% available is 0.1% failed.
+_SHARE = r"(?:^|[^a-z])(?:rate|ratio|share|fraction|percent|percentage|pct)(?:[^a-z]|$)"
+_NO_SHARE = r"(?:^|[^a-z])(?:per_?(?:s|sec|second|min|minute|hour|day)|rps|qps|seconds|bytes|count|total|budget|remaining)(?:[^a-z]|$)"
+_SUCCEEDED = re.compile(r"(?i)(?<!un)(?:availability|success)|uptime")
+_FAILED = re.compile(r"(?i)err|fail|5xx|4xx|reject|timeout|downtime|unavailability|unsuccess")
+_UNITS = {"%": "percent", "percent": "percent", "percentage": "percent", "pct": "percent",
+          "ratio": "ratio", "fraction": "ratio", "share": "ratio", "1": "ratio"}
+# Review policy, as parts of all work.
+FAILED_STEP = 0.005  # this much more failed work is not noise
+OTHER_STEP = 0.05  # for any other share, such as utilisation or empty values
+UNHEALTHY = 0.05  # with this much failing, a level is no example of normal
+MIN_LASTING = 3  # readings in a row, when a step is too small to be believed at once
+
+
+def outcome_of(name: str) -> str:
+    """ "failed" or "succeeded" when the metric is a share of work with that outcome, otherwise empty."""
+
+    if re.search(_NO_SHARE, name, re.I) or not (re.search(_SHARE, name, re.I) or re.search(r"(?i)(?:^|[^a-z])availability$", name)):
+        return ""
+    return "succeeded" if _SUCCEEDED.search(name) else "failed" if _FAILED.search(name) else ""
+
+
+def stated_unit(data: dict[str, Any], name: str = "") -> str:
+    """The unit that the record or the name states: "percent", "ratio" or empty."""
+
+    if unit := _UNITS.get(str(data.get("unit") or "").strip().lower()):
+        return unit
+    return "percent" if re.search(r"(?i)percent|pct", name) else "ratio" if re.search(r"(?i)(?:^|[^a-z])(?:ratio|fraction|share)(?:[^a-z]|$)", name) else ""
+
+
+def _usual_unit(name: str, level: float) -> str:
+    """The unit of a share that states none. By convention that is a ratio, unless its usual level rules a ratio out.
+
+    Only the usual level is asked, never the reading under test. So one metric keeps one unit however bad it gets.
+    """
+
+    outcome = outcome_of(name)
+    if not outcome and not re.search(r"(?i)rate|util", name):
+        return ""
+    if level <= 1:
+        return "ratio"
+    return "percent" if level <= 100 and (outcome == "succeeded" or "util" in name.lower()) else ""
+
 
 @dataclass
 class Series:
@@ -153,6 +198,10 @@ class Series:
     margin: float = 0.0
     limit_given: bool = False  # the threshold is stated in the evidence, not learned
     derived: str = ""  # how the values were calculated, when they are not readings
+    unit: str = ""  # "percent" or "ratio" for a share, empty when it is neither or cannot be known
+    doubt: str = ""  # why "nothing is wrong" cannot be said, although no lasting deviation was found
+    vouched: bool = False  # something shows that the usual level is a healthy one
+    small_step: bool = False  # a few points more failures: real if it lasts, but easily chance while little is known
 
     @property
     def values(self) -> list[float]:
@@ -169,7 +218,7 @@ class Series:
 
         if self.peak is None or self.derived or not re.search(r"(?i)util|ratio|percent|pct|share|saturation|usage", self.name):
             return None
-        percent = re.search(r"(?i)pct|percent", self.name) or self.peak > 1.5
+        percent = self.unit == "percent" or not self.unit and self.peak > 1.5
         return self.peak / 100 if percent else self.peak
 
 
@@ -220,38 +269,62 @@ def analyse_derived(series: Series) -> Series:
     return series
 
 
-def _analyse(series: Series) -> None:
+def _analyse(series: Series, stated: float | None = None, below: bool = False) -> None:
+    """Find the usual level, what left it and for how long. ``stated`` is a limit that an alert gives for this metric."""
+
     if all(item.ts for item in series.points):
         series.points.sort(key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
     values = series.values
+    outcome = "" if series.derived else outcome_of(series.name)
     bad_up, bad_down = bool(UP_IS_BAD.search(series.name)), bool(DOWN_IS_BAD.search(series.name))
-    if series.derived:  # a duration, whatever words the operation's name contains
-        bad_up, bad_down = True, False
+    if series.derived or outcome:  # a duration, or a share of failed or successful work, whatever other words the name contains
+        bad_up, bad_down = outcome != "succeeded", outcome == "succeeded"
     limits = [number(item.data.get("threshold") or item.data.get("limit") or item.data.get("max")) if not series.derived else None
               for item in series.points]
-    base_given = None if series.derived else number(series.points[0].data.get("baseline") or series.points[0].data.get("expected"))
+    given = None if series.derived else number(series.points[0].data.get("baseline") or series.points[0].data.get("expected"))
     head = values[:max(1, len(values) // 3)]
-    series.baseline = base = base_given if base_given is not None else statistics.median(head)
-    spread = 1.4826 * statistics.median(abs(value - base) for value in head)
-    margin = max(4 * spread, 0.5 * abs(base), 1e-9)
-    if re.search(r"(?i)rate|ratio|share|percent|pct|util", series.name):
-        # A step of under five points in a share is noise, however small the baseline.
-        margin = max(margin, 0.05 * (100 if max(map(abs, values)) > 1.5 else 1))
+    series.baseline = base = given if given is not None else statistics.median(head)
+    if not series.derived:
+        series.unit = stated_unit(series.points[0].data, series.name) or _usual_unit(series.name, base)
+    whole = {"percent": 100.0, "ratio": 1.0}.get(series.unit, 0.0)
+    noise = 4 * 1.4826 * statistics.median(abs(value - base) for value in head)
+    size, floor = abs(base), 1e-9  # how large the usual level is, and the smallest step that means anything
+    if outcome and whole:
+        size, floor = max(0.0, whole - base) if bad_down else size, FAILED_STEP * whole
+        # With little traffic one failure moves the share by a visible step, and most readings show none. So the second
+        # largest movement counts as noise too. The largest does not, since one spike says nothing about normal.
+        noise = max(noise, 2 * sorted((abs(value - base) for value in head), reverse=True)[1] if len(head) > 1 else 0.0)
+    elif whole and re.search(r"(?i)rate|ratio|share|percent|pct|util", series.name):
+        floor = OTHER_STEP * whole
     if step := _STEP_TIME.search(series.name):
-        margin = max(margin, 100 if step.group(1).lower().startswith("m") else 0.1)
+        floor = max(floor, 100 if step.group(1).lower().startswith("m") else 0.1)
     if series.derived:
-        margin = max(margin, 10.0)  # milliseconds: below this, scheduling noise
+        floor = max(floor, 10.0)  # milliseconds: below this, scheduling noise
+    margin, slight = max(noise, 0.5 * size, floor), max(noise, 0.2 * size, floor / 5)
+
+    def crossed(index: int) -> bool:
+        """Beyond a stated limit?"""
+
+        if limits[index] is not None:
+            return values[index] < limits[index] if bad_down and not bad_up else values[index] > limits[index]  # type: ignore[operator]
+        return stated is not None and (values[index] < stated if below else values[index] > stated)
+
+    breaches = {index for index in range(len(values)) if crossed(index)}
+    if stated is not None:  # a level that is normal here may brush against a tight limit: only a lasting breach counts then
+        for run in _unbroken(sorted(breaches)):
+            if len(run) < MIN_LASTING and all(abs(values[index] - base) <= slight for index in run):
+                breaches -= set(run)
     hits: list[int] = []
-    start = 0 if base_given is not None else len(head)
+    start = 0 if given is not None else len(head)
     for index, value in enumerate(values):
-        limit = limits[index]
         up, down = value - base > margin, base - value > margin
-        breach = limit is not None and (value < limit if bad_down and not bad_up else value > limit)
-        if breach or (index >= start and ((up and (bad_up or not bad_down)) or (down and (bad_down or not bad_up)))):
-            if limit is not None and not breach:
-                continue
+        left = index >= start and ((up and (bad_up or not bad_down)) or (down and (bad_down or not bad_up)))
+        if index in breaches or (left and limits[index] is None):
             hits.append(index)
-    series.margin = margin
+    series.margin, series.vouched = margin, given is not None or stated is not None or any(limit is not None for limit in limits)
+    series.doubt = _doubt(series, hits, start, slight, outcome, whole, bad_up, bad_down)
+    if outcome and whole and not series.doubt:
+        series.vouched = True
     if not hits:
         series.peak = values[-1]
         return
@@ -261,17 +334,134 @@ def _analyse(series: Series) -> None:
         series.peak = max(values[index] for index in now)
     named_bad = bad_up or bad_down or (bool(TRAFFIC.search(series.name)) and series.peak < base)
     series.moved, series.hits = True, hits
-    series.abnormal = named_bad or any(limits)
+    series.abnormal = named_bad or bool(breaches)
     tail = len(values) - 1
     series.sustained = len(hits) >= 2 or hits[-1] == tail
+    if not breaches:
+        series.small_step = bool(outcome and whole) and abs(series.peak - base) <= OTHER_STEP * whole
+        if series.small_step:
+            series.sustained = len(now) >= MIN_LASTING
+        if given is None and hits[0] < 2:  # one reading does not show what is normal
+            series.sustained = False
+            series.doubt = f"Only one reading of {series.name} came before it changed, which does not show what is normal."
     series.direction = "up" if series.peak > base else "down"
-    stated = limits[now[0]]
-    series.limit_given = stated is not None
-    series.threshold = stated if stated is not None else base + margin if series.direction == "up" else base - margin
+    told = limits[now[0]] if limits[now[0]] is not None else stated if now[0] in breaches else None
+    if told is not None and series.peak == base:
+        series.direction = "up" if series.peak > told else "down"
+    series.limit_given = told is not None
+    series.threshold = told if told is not None else base + margin if series.direction == "up" else base - margin
     series.onset = series.points[now[0]].ts
     series.evidence = [series.points[index].id for index in now[:4]]
     if start and series.points[start - 1].id not in series.evidence:
         series.evidence.insert(0, series.points[start - 1].id)
+    if not series.sustained and not series.doubt and hits[-1] == tail:
+        series.doubt = f"The last reading of {series.name} is out of range, and nothing later shows whether that lasted."
+    elif not series.sustained and not series.doubt:
+        series.vouched = True  # it left its usual level and came back to it
+
+
+def _unbroken(indexes: list[int]) -> list[list[int]]:
+    runs: list[list[int]] = []
+    for index in indexes:
+        if runs and index == runs[-1][-1] + 1:
+            runs[-1].append(index)
+        else:
+            runs.append([index])
+    return runs
+
+
+def _doubt(series: Series, hits: list[int], start: int, slight: float, outcome: str, whole: float, bad_up: bool, bad_down: bool) -> str:
+    """Why the readings do not show that all is well, even if none is out of range."""
+
+    values, base = series.values, series.baseline or 0.0
+    if bad_up == bad_down:
+        return ""
+    worse = [(value - base) * (1 if bad_up else -1) for value in values]
+    if outcome and whole and (base if bad_up else whole - base) >= UNHEALTHY * whole:
+        return f"{series.name} was already at {base:g} when the readings begin, so they do not show what is normal."
+    ending = worse[-max(1, len(worse) // 3):]
+    if start and len(values) > MIN_LASTING and not hits and -statistics.median(ending) > max(series.margin, 0.5 * abs(base) if bad_up else 0):
+        return f"{series.name} was worse when the readings begin ({base:g}) than later, so its first level was not normal."
+    if len(values) - start >= MIN_LASTING and min(worse[-MIN_LASTING:]) > slight:
+        return f"{series.name} moved from {base:g} to {values[-1]:g} and stayed there. That is less than an incident needs and more than its normal changes."
+    return ""
+
+
+def alerted_lines(signal: Observation, series: list[Series]) -> list[Series]:
+    """The metrics that an alert is about. Equal names count before similar ones, and its own component before others."""
+
+    names = [norm(str(signal.data[key])) for key in ("name", "metric", "metric_name", "alert_name") if signal.data.get(key)]
+    found = [line for line in series if norm(line.name) in names] or [line for line in series if any(norm(line.name) in name for name in names)]
+    if signal.component:
+        found = [line for line in found if norm(line.component) == norm(signal.component)] or found
+    return found
+
+
+def apply_alert_limits(signals: list[Observation], series: list[Series]) -> list[str]:
+    """Judge each metric by the limit that its alert states. Returns why some breach cannot be called over.
+
+    A limit is used only if it is clear which metric it belongs to and in which scale it is written.
+    """
+
+    doubts: list[str] = []
+    for signal in signals:
+        raw = next((signal.data[key] for key in ("threshold", "limit") if signal.data.get(key) not in (None, "")), None)
+        limit, value = number(raw), number(signal.data.get("value"))
+        if limit is None:
+            continue
+        name = str(signal.data.get("metric") or signal.data.get("metric_name") or signal.data.get("name") or "the metric")
+        lines = [line for line in alerted_lines(signal, series) if not line.derived]
+        below = _limit_is_lower(signal, lines[0].name if lines else name, limit, value)
+        breached = value is not None and (value < limit if below else value > limit)
+        if not lines:
+            if breached:
+                doubts.append(f"The alert reports {name} at {value:g}, beyond its limit of {limit:g}, and no reading shows that this is over.")
+            continue
+        if len(lines) > 1 or (signal.component and norm(lines[0].component) != norm(signal.component)):
+            for line in lines:
+                line.doubt = line.doubt or f"The alert's limit of {limit:g} fits more than one metric, or another component's, so it was not applied."
+            continue
+        line = lines[0]
+        unit = "ratio" if isinstance(raw, str) and raw.strip().endswith("%") else stated_unit(signal.data)
+        if unit and line.unit and unit != line.unit:
+            scale = 100.0 if line.unit == "percent" else 0.01
+            limit, value = limit * scale, value * scale if value is not None else None
+        elif not unit and value and line.unit and _other_scale(value, line.values):
+            line.doubt = f"The alert reports {value:g} where {line.name} reads about {line.values[-1]:g}. They may use another scale, so its limit was not applied."
+            continue
+        _analyse(line, limit, below)
+        newest = line.points[-1].ts
+        if breached and not line.sustained and not line.doubt and not (newest and signal.ts and newest >= signal.ts - _spacing(line)):
+            line.doubt = f"The alert reports {line.name} at {value:g}, beyond its limit of {limit:g}, and no later reading shows that this is over."
+    return doubts
+
+
+def _limit_is_lower(signal: Observation, name: str, limit: float, value: float | None) -> bool:
+    """Is it bad to fall below this limit?"""
+
+    said = " ".join(str(signal.data.get(key) or "") for key in ("comparator", "operator", "comparison", "condition")).lower()
+    if re.search(r"<|\b(?:lte?|less|below|under|min\w*)\b", said):
+        return True
+    if re.search(r">|\b(?:gte?|greater|more|above|over|max\w*)\b", said):
+        return False
+    outcome = outcome_of(name)
+    return outcome == "succeeded" or not outcome and bool(DOWN_IS_BAD.search(name)) and not UP_IS_BAD.search(name)
+
+
+def _other_scale(value: float, readings: list[float]) -> bool:
+    """Do the readings match the alert's value only after moving the decimal point by two places?"""
+
+    def close(wanted: float) -> bool:
+        return any(abs(reading - wanted) <= 0.1 * abs(wanted) for reading in readings)
+    return not close(value) and (close(value * 100) or close(value / 100))
+
+
+def _spacing(line: Series) -> timedelta:
+    """One and a half times the usual time between two readings."""
+
+    stamps = [point.ts for point in line.points if point.ts]
+    gaps = [(b - a).total_seconds() for a, b in zip(stamps, stamps[1:])]
+    return timedelta(seconds=1.5 * statistics.median(gaps) if gaps else 0)
 
 
 def schema_difference(observations: list[Observation]) -> dict[str, Any] | None:
