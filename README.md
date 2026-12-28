@@ -9,6 +9,15 @@
 </p>
 
 <p align="center">
+  <a href="https://corroborix.onrender.com"><img src="https://img.shields.io/badge/Live_demo-open_it_now-d9a75b?style=for-the-badge&labelColor=151517" height="40" alt="Open the live demo"></a>
+</p>
+
+<p align="center">
+  <b>Live demo:</b> <a href="https://corroborix.onrender.com">corroborix.onrender.com</a><br>
+  <sub>Six incidents, already investigated. Free hosting sleeps when unused, so the first visit can take a minute.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/veekshanag8-beep/corroborix/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/veekshanag8-beep/corroborix/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=151517" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Python-3.11+-d9a75b?style=for-the-badge&labelColor=151517" alt="Python 3.11 or newer">
   <img src="https://img.shields.io/badge/Access-read--only-5cc98b?style=for-the-badge&labelColor=151517" alt="Read-only access">
@@ -131,6 +140,10 @@ python start.py --demo
 ```
 
 It takes about a minute. It starts everything, changes one harmless and one harmful setting, waits until Corroborix finds the harmful one, prints the reasoning and stops at the approval gate.
+
+### Online demo
+
+[corroborix.onrender.com](https://corroborix.onrender.com) shows the real dashboard with six incidents already investigated. It does not run the live services, and uploading or deciding there needs the team's token. To see live detection, use the one-command demo above. [How it is hosted](deploy/hosted/README.md).
 
 ## Five-minute walkthrough
 
