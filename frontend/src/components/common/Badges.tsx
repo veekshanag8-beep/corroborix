@@ -16,7 +16,7 @@ import { cx, fmtDateTime } from '../../utils/format';
 import { GLOSSARY, Tooltip } from './InfoTip';
 
 /** One badge shape for every badge: compact, mono, readable. */
-export const BADGE = 'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded px-1.5 font-mono text-[11px] font-medium uppercase leading-none tracking-[0.04em]';
+export const BADGE = 'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded px-1.5 text-[11.5px] font-medium leading-none';
 
 const tint = (c: string) => ({ color: c, background: `${c}1A`, boxShadow: `inset 0 0 0 1px ${c}4D` });
 

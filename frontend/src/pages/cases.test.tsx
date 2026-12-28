@@ -56,7 +56,8 @@ it('shows the cause, its tests, the recommendation and that nothing ran', async 
 it('lists safe checks when no change is recommended', async () => {
   const weak = { ...finding, root_cause_status: 'MECHANISM_ONLY', recommendation: { ...finding.recommendation, kind: 'READ_ONLY_CHECKS', action: null, validation: null, rollback: null, reason: 'Not established.', checks: ['Read the full error output.'] } };
   await open(page, { [one]: { body: view({ package: { ...pkg, findings: [weak] } }) } });
-  await screen.findByText('Read the full error output.');
+  // Once in the verdict at the top, once in the recommendation.
+  expect(await screen.findAllByText('Read the full error output.')).toHaveLength(2);
   expect(text()).toContain('No change is recommended. Not established.');
 });
 
@@ -141,6 +142,62 @@ it('says cases need the backend in mock mode', async () => {
 
 const rows = [row, { ...row, case_id: 'quiet', name: 'quiet', component: null, verdict: 'FALSE_ALARM', severity: null, confidence: null, score: null, state: 'REJECTED', summary: 'A planned load test.', created_at: '2020-01-01T00:00:00Z' }];
 const both: Routes = { '/review/cases': { body: { cases: rows, token_required: false } } };
+
+it('walks through the seven steps and opens the next one', async () => {
+  await open(`${page}?tab=investigation&step=cause`);
+  const step = (name: RegExp) => screen.getByRole('button', { name });
+  await waitFor(() => expect(step(/^Root cause identification/).getAttribute('aria-expanded')).toBe('true'));
+  expect(screen.getByRole('list', { name: 'Investigation progress' }).children.length).toBe(8);
+  fireEvent.click(step(/^Next: confidence assessment/));
+  expect(step(/^Confidence assessment/).getAttribute('aria-expanded')).toBe('true');
+  expect(step(/^Root cause identification/).getAttribute('aria-expanded')).toBe('false');
+});
+
+it('shows logs and filters them by their stated level', async () => {
+  await open(`/evidence/${pkg.case_id}`, both);
+  fireEvent.click(await screen.findByRole('tab', { name: /^Logs/ }));
+  const logs = pkg.evidence.filter((e) => e.kind === 'log');
+  await screen.findByText(`${logs.length} of ${logs.length}`);
+  fireEvent.change(screen.getByLabelText('Search logs'), { target: { value: 'nothing like this' } });
+  await screen.findByText('No log line matches');
+  for (const name of [/^Metrics/, /^Events/, /^Traces/, /^Dependencies/, /^Correlated/]) {
+    const tab = document.querySelector('[aria-label="Kinds of evidence"]')!;
+    const button = [...tab.querySelectorAll('button')].find((b) => name.test(b.textContent ?? ''))!;
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-selected')).toBe('true');
+  }
+});
+
+it('finds a case from anywhere with the keyboard', async () => {
+  await open('/settings', both);
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  const box = await screen.findByLabelText('Search incidents and pages');
+  fireEvent.change(box, { target: { value: finding.component } });
+  const dialog = screen.getByRole('dialog', { name: 'Search' });
+  await waitFor(() => expect(dialog.textContent).toContain(pkg.summary));
+  fireEvent.keyDown(box, { key: 'Enter' });
+  await waitFor(() => expect(window.location.pathname).toBe(page));
+  expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
+});
+
+it('filters the incident monitor in place and can clear it', async () => {
+  await open('/overview', both);
+  const box = await screen.findByLabelText('Filter by severity');
+  await screen.findByText('2 of 2 shown');
+  fireEvent.change(box, { target: { value: '1' } });
+  await screen.findByText('No case in this view');
+  fireEvent.click(screen.getByText('Clear filters'));
+  fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'closed' } });
+  await screen.findByText('1 of 1 shown');
+});
+
+it('says who is signed in, and confirms a decision', async () => {
+  await open(page, { [decision]: { body: { next_package: null, next_error: null } } });
+  await screen.findByText('Can decide cases');
+  fill();
+  fireEvent.click(screen.getByText('Approve'));
+  await screen.findByText(`Recorded for ${pkg.package_id}.`);
+});
 
 it('filters cases, keeps the filter in the address, and can clear it', async () => {
   await open('/cases', both);

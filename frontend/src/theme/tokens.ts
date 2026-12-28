@@ -4,11 +4,11 @@
  * which is the source of truth for Tailwind classes.
  */
 export const COLOR = {
-  canvas: '#0B0B0C',
-  sidebar: '#0F0F10',
-  surface: '#151516',
-  raised: '#1F1F20',
-  line: '#2B2A29',
+  canvas: '#0A0A0A',
+  sidebar: '#0D0D0C',
+  surface: '#141413',
+  raised: '#1F1E1C',
+  line: '#292723',
   lineStrong: '#46423B',
 
   fg: '#F6F2EA',

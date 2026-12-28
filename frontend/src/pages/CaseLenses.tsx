@@ -10,7 +10,7 @@ import { Card, CONTROL_CLS, PageHeader, SectionHead } from '../components/common
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { ConfidenceBadge } from '../components/common/Badges';
 import { VerdictBadge } from '../components/cases/bits';
-import { EvidenceExplorer } from '../components/cases/EvidenceExplorer';
+import { SignalWorkbench } from '../components/cases/SignalWorkbench';
 import { BeliefAndDoubt, HypothesisBoard } from '../components/cases/HypothesisBoard';
 import { EventTimeline, Rubric } from '../components/cases/Insight';
 import { EvidenceIntegrity } from '../components/cases/Provenance';
@@ -89,10 +89,10 @@ const NoFinding = ({ pkg }: { pkg: Package }) => (
 export function EvidencePage() {
   return (
     <Lens path="/evidence" title="Evidence Explorer" description="Where every record came from, who recorded it, and whether the witnesses are really separate.">
-      {({ pkg, finding }) => (
+      {({ pkg, finding, open }) => (
         <div className="space-y-5">
+          <SignalWorkbench pkg={pkg} finding={finding} open={open} />
           <Card title="Evidence Integrity" info="Independence is read from the emitter and lineage recorded with each source. Corroborix has no way to verify it yet."><EvidenceIntegrity pkg={pkg} finding={finding} detail /></Card>
-          <EvidenceExplorer pkg={pkg} finding={finding} />
         </div>
       )}
     </Lens>
