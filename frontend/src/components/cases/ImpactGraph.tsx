@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Background, MarkerType, Position, ReactFlow, type Edge, type Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { Finding, Package } from '../../services/api/review';
@@ -29,9 +29,22 @@ export function depths(edges: { from: string; to: string }[]): Map<string, numbe
   return depth;
 }
 
+const [COLUMN, ROW] = [196, 84];
+
 export function ImpactGraph({ pkg, finding }: { pkg: Package; finding: Finding }) {
-  const { nodes, edges } = useMemo(() => {
-    const place = depths(pkg.dependency_graph);
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    const watch = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  const place = useMemo(() => depths(pkg.dependency_graph), [pkg]);
+  const steps = Math.max(0, ...place.values()) + 1;
+  // A long chain runs downwards where it would not fit sideways, so names stay readable.
+  const down = steps * COLUMN > width;
+  const { nodes, edges, most } = useMemo(() => {
     const rows = new Map<number, number>();
     const failing = finding.recommendation.impact.failing_downstream.map((x) => x.component);
     const risk = finding.recommendation.impact.at_risk_downstream.map((x) => x.component);
@@ -41,21 +54,21 @@ export function ImpactGraph({ pkg, finding }: { pkg: Package; finding: Finding }
       const [color, note] = same(name, finding.component) ? [COLOR.danger, 'where it started'] : failing.some((f) => same(f, name)) ? [COLOR.warn, 'failing because of it'] : risk.some((f) => same(f, name)) ? [COLOR.accent, 'at risk'] : [COLOR.lineStrong, 'not affected'];
       return {
         id: name,
-        position: { x: depth * 215, y: row * 84 },
+        position: down ? { x: row * COLUMN, y: depth * ROW } : { x: depth * COLUMN, y: row * ROW },
         data: { label: <><div className="truncate text-[12.5px]">{name}</div><div className="text-[11px]" style={{ color: color === COLOR.lineStrong ? COLOR.faint : color }}>{note}</div></> },
-        sourcePosition: Position.Right,
-        targetPosition: Position.Left,
-        style: { width: 170, background: COLOR.surface, color: COLOR.fg, border: `1px solid ${color}`, borderRadius: 8, padding: 8 },
+        sourcePosition: down ? Position.Bottom : Position.Right,
+        targetPosition: down ? Position.Top : Position.Left,
+        style: { width: 164, background: COLOR.surface, color: COLOR.fg, border: `1px solid ${color}`, borderRadius: 10, padding: 8, boxShadow: color === COLOR.lineStrong ? 'none' : `0 0 0 3px ${color}1f` },
       };
     });
-    const edges: Edge[] = pkg.dependency_graph.map((e) => ({ id: `${e.from}>${e.to}`, source: e.from, target: e.to, style: { stroke: COLOR.lineStrong }, markerEnd: { type: MarkerType.ArrowClosed, color: COLOR.lineStrong } }));
-    return { nodes, edges };
-  }, [pkg, finding]);
+    const edges: Edge[] = pkg.dependency_graph.map((e) => ({ id: `${e.from}>${e.to}`, source: e.from, target: e.to, style: { stroke: COLOR.accentDeep, strokeWidth: 1.5 }, markerEnd: { type: MarkerType.ArrowClosed, color: COLOR.accentDeep } }));
+    return { nodes, edges, most: Math.max(1, ...rows.values()) };
+  }, [pkg, finding, place, down]);
 
   if (!nodes.length) return <p className="text-sm text-muted">The evidence has no dependency map, so the wider impact is unknown.</p>;
   return (
-    <div className="h-[230px]" role="img" aria-label={`Dependency map. ${finding.component} is where the failure started. ${finding.recommendation.impact.blast_radius} downstream components are affected or at risk.`}>
-      <ReactFlow nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.12 }} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} preventScrolling={false} colorMode="dark" proOptions={{ hideAttribution: true }}>
+    <div ref={box} style={{ height: (down ? steps : most) * ROW + 24 }} role="img" aria-label={`Dependency map. ${finding.component} is where the failure started. ${finding.recommendation.impact.blast_radius} downstream components are affected or at risk.`}>
+      <ReactFlow key={`${down}:${Math.round(width / 40)}`} nodes={nodes} edges={edges} fitView fitViewOptions={{ padding: 0.04, maxZoom: 1 }} nodesDraggable={false} nodesConnectable={false} elementsSelectable={false} zoomOnScroll={false} preventScrolling={false} colorMode="dark" proOptions={{ hideAttribution: true }}>
         <Background color={COLOR.line} gap={22} />
       </ReactFlow>
     </div>

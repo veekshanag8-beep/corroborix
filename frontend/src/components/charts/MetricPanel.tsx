@@ -4,10 +4,11 @@ import { Card } from '../common/Card';
 import { BADGE, SourceTag } from '../common/Badges';
 import { MetricChart, latestOf, type ChartMarker } from './MetricChart';
 
-export function MetricPanel({ series, source, height, markers }: { series: MetricSeries; source: DataSource | null; height?: number; markers?: ChartMarker[] }) {
+export function MetricPanel({ series, source, height, markers, syncId }: { series: MetricSeries; source: DataSource | null; height?: number; markers?: ChartMarker[]; syncId?: string }) {
   const latest = latestOf(series);
   return (
     <Card
+      className="h-full"
       title={series.label}
       subtitle={series.component}
       info={`PromQL: ${series.query}`}
@@ -21,7 +22,7 @@ export function MetricPanel({ series, source, height, markers }: { series: Metri
         </span>
         {latest?.over && <span className={cx(BADGE, 'ml-auto text-danger ring-1 ring-inset ring-danger/40')}>▲ Breached</span>}
       </div>
-      <MetricChart series={series} height={height} markers={markers} />
+      <MetricChart series={series} height={height} markers={markers} syncId={syncId} />
     </Card>
   );
 }

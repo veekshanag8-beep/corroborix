@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { DATA_MODE } from './services/api';
 import { RefreshProvider } from './hooks/refresh';
 import { SelectionProvider } from './hooks/selection';
 import { AppLayout } from './components/layout/AppLayout';
@@ -13,6 +12,8 @@ import { AuditPage } from './pages/AuditPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { CasesPage } from './pages/CasesPage';
 import { CasePage } from './pages/CasePage';
+import { ServicesPage } from './pages/ServicesPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -22,11 +23,13 @@ export default function App() {
         <SelectionProvider>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route index element={<Navigate to={DATA_MODE === 'mock' ? '/overview' : '/cases'} replace />} />
+              <Route index element={<Navigate to="/overview" replace />} />
               <Route path="overview" element={<OverviewPage />} />
               <Route path="cases" element={<CasesPage />} />
               <Route path="cases/:caseId" element={<CasePage />} />
               <Route path="monitoring" element={<MonitoringPage />} />
+              <Route path="services" element={<ServicesPage />} />
+              <Route path="reports" element={<ReportsPage />} />
               <Route path="incidents" element={<IncidentsPage />} />
               <Route path="investigation/:incidentId?" element={<InvestigationPage />} />
               <Route path="diagnosis/:incidentId?" element={<DiagnosisPage />} />

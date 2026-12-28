@@ -17,7 +17,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
   const mock = DATA_MODE === 'mock';
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas px-4 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/80 px-4 backdrop-blur-md lg:px-8">
       <button className="rounded p-1.5 text-muted hover:bg-raised lg:hidden" onClick={onMenu} aria-label="Open navigation">
         <Menu className="h-4 w-4" />
       </button>
@@ -48,7 +48,9 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         </Tooltip>
 
         <span className="hidden sm:inline-flex">
-          <EnvBadge>Local demo</EnvBadge>
+          <Tooltip side="bottom" text="Corroborix only reads the systems it investigates. No control on any page changes them.">
+            <EnvBadge>Read-only</EnvBadge>
+          </Tooltip>
         </span>
 
         <button onClick={refresh} className={cx('inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors', BUTTON_CLS.ghost)} aria-label="Refresh data">

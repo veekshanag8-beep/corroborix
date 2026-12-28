@@ -13,6 +13,7 @@ import { MetricPanel } from '../components/charts/MetricPanel';
 import { IncidentTable } from '../components/incidents/IncidentTable';
 import { cx, severityRank } from '../utils/format';
 import { firingRules, highSeverityCount, isActive, operationalState, type OperationalState } from '../utils/incidents';
+import { CaseOverview } from '../components/dashboard/CaseOverview';
 import { DiagnosisSpotlight } from '../components/dashboard/DiagnosisSpotlight';
 import type { TelemetrySnapshot } from '../types/corroborix';
 
@@ -40,10 +41,13 @@ export function OverviewPage() {
     <>
       <PageHeader
         eyebrow="Command centre"
-        title="Incident overview"
-        description="What is failing, where, and how confident Corroborix is about why. Confidence is graded by how many independent origins support a conclusion, not by how many records agree."
-        actions={<SourceTag source={incidents.source} asOf={incidents.asOf} notice={incidents.notice} />}
+        title="Operations overview"
+        description="What is failing, where, why, and how strong the evidence is."
       />
+
+      {!mock && <CaseOverview telemetry={telemetry} />}
+
+      <SectionTitle title="Monitored demo service" note={<SourceTag source={incidents.source} asOf={incidents.asOf} notice={incidents.notice} />} />
 
       {/* 1 · Current operational state */}
       {incidents.data && (mock || tel || telemetry.error) && (
@@ -69,7 +73,7 @@ export function OverviewPage() {
       )}
 
       {/* 5 · Monitoring and threshold breaches */}
-      <SectionTitle title="Monitoring" note={mock ? 'Mock snapshot · 13:30–14:30 UTC' : <SourceTag source={telemetry.source} asOf={telemetry.asOf} notice={telemetry.notice} />} />
+      <SectionTitle title="Metrics" note={mock ? 'Mock snapshot · 13:30–14:30 UTC' : <SourceTag source={telemetry.source} asOf={telemetry.asOf} notice={telemetry.notice} />} />
       {telemetry.notice && <p className="mb-3 text-xs text-warn">{telemetry.notice}</p>}
       <div className="mb-6 grid gap-4 lg:grid-cols-3">
         <Async
@@ -84,7 +88,7 @@ export function OverviewPage() {
           {(t) => (
             <>
               {t.series.map((s) => (
-                <MetricPanel key={`${s.key}:${s.component}`} series={s} source={telemetry.source} height={170} />
+                <MetricPanel key={`${s.key}:${s.component}`} series={s} source={telemetry.source} height={170} syncId="overview" />
               ))}
             </>
           )}
@@ -149,7 +153,7 @@ function StateBar({ active, high, state: { state, headline, hint }, telemetry, t
   const degraded = telemetry?.components.filter((c) => c.status === 'critical' || c.status === 'degraded').length ?? null;
 
   return (
-    <div className="mb-6 flex flex-wrap items-stretch overflow-hidden rounded-lg border border-line bg-surface" role="status" aria-label="Current operational state">
+    <div className="mb-6 flex flex-wrap items-stretch overflow-hidden rounded-xl ui-panel" role="status" aria-label="Current operational state">
       <div className={cx('flex min-w-[220px] flex-1 items-center gap-3 px-5 py-3.5', state === 'critical' && 'shadow-[inset_2px_0_0_var(--color-danger)]', state === 'degraded' && 'shadow-[inset_2px_0_0_var(--color-warn)]')}>
         <HealthDot state={state} />
         <div>

@@ -22,7 +22,7 @@ On Linux and macOS use `.venv/bin/python`. CI runs all of this on every push, th
 | Suite | Size | Checks |
 | --- | --- | --- |
 | Backend | 937 tests (933 pass, 4 skipped) | Both engines, intake, security, approval, live services |
-| Dashboard | 93 tests | Pages, sign-in, decisions |
+| Dashboard | 109 tests | Pages, sign-in, decisions, filters, charts |
 | Labelled incidents | 82 scenarios, 246 cases | Verdict, cause, abstention, citations |
 | Everyday wording | 75 sentences | Failure type, and harmless sentences left alone |
 

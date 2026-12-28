@@ -138,3 +138,57 @@ it('says cases need the backend in mock mode', async () => {
   await open('/cases', {}, 'mock');
   await screen.findByText('Cases need the backend');
 });
+
+const rows = [row, { ...row, case_id: 'quiet', name: 'quiet', component: null, verdict: 'FALSE_ALARM', severity: null, confidence: null, score: null, state: 'REJECTED', summary: 'A planned load test.', created_at: '2020-01-01T00:00:00Z' }];
+const both: Routes = { '/review/cases': { body: { cases: rows, token_required: false } } };
+
+it('filters cases, keeps the filter in the address, and can clear it', async () => {
+  await open('/cases', both);
+  await screen.findByText('quiet');
+  fireEvent.click(screen.getByRole('button', { name: 'False alarm' }));
+  await waitFor(() => expect(screen.queryByText(finding.component)).toBeNull());
+  expect(window.location.search).toBe('?verdict=FALSE_ALARM');
+  fireEvent.change(screen.getByLabelText('Search cases'), { target: { value: 'nothing like this' } });
+  await screen.findByText('No case matches these filters');
+  fireEvent.click(screen.getByText('Clear'));
+  await screen.findByText(finding.component);
+});
+
+it('opens a row to the symptoms and the cause without leaving the list', async () => {
+  await open('/cases', both);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Show the short answer' }))[0]);
+  await screen.findByText(finding.root_cause);
+  await screen.findByText('Detected symptoms');
+  expect(window.location.pathname).toBe('/cases');
+});
+
+it('puts the undecided incident first on the overview', async () => {
+  await open('/', both);
+  await screen.findByText(finding.root_cause);
+  expect(window.location.pathname).toBe('/overview');
+  expect(screen.getByText('Awaiting decision').closest('a')?.textContent).toContain('1');
+});
+
+it('counts a slow service as answering, but says that it is slow', async () => {
+  await open('/overview', { ...both, '/review/live': { body: { configured: true, platform: 'demo', services: ['a', 'b', 'c'], failing: { c: 2 }, silent: [], slow: { b: 'took 2 s, normally 1 s' }, checked_at: pkg.created_at, open_case: null, error: null } } });
+  const tile = (await screen.findByText('Services answering')).closest('a');
+  expect(tile?.textContent).toContain('2/3');
+  expect(tile?.textContent).toContain('1 of them slower');
+});
+
+it('links each report and filters by decision', async () => {
+  await open('/reports', both);
+  expect((await screen.findAllByText('Open report'))[0].closest('a')?.getAttribute('href')).toBe(`${one}/revisions/1/report.md`);
+  fireEvent.click(screen.getByRole('button', { name: /Rejected/ }));
+  expect(screen.queryByText(finding.component)).toBeNull();
+  await screen.findByText('quiet');
+});
+
+it('never sends anything but GET until a person acts', async () => {
+  for (const path of ['/overview', '/services', '/reports', '/cases', page]) {
+    const calls = await open(path, both);
+    await waitFor(() => expect(calls.length).toBeGreaterThan(2));
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+    cleanup();
+  }
+});
