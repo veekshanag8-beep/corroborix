@@ -24,7 +24,7 @@ Tool calls are reads of evidence sources, at most 20 per investigation (25 after
 | --- | --- |
 | Claude (Anthropic), through Claude Code | Level 1: joining the backend and dashboard, the dashboard API, tests, scripts, CI, packaging and documents |
 | Claude (Anthropic) | Level 1: the dashboard theme |
-| Claude Opus 5.6 (Anthropic), through Claude Code | Level 2: most of the code, tests, labelled incidents, demo platform, dashboard case pages, Docker files and documents |
+| Claude Opus 5.6 (Anthropic), through Claude Code | Level 2: tests, labelled incidents, demo platform |
 
 Development token totals are not recorded in this repository. The team should add them from its own account if the rules require them.
 
