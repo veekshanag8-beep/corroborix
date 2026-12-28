@@ -75,7 +75,7 @@ curl http://localhost:8000/health
 
 ## Docker
 
-One Compose file at the repository root starts everything. See the [project README](../README.md#run-it).
+One Compose file at the repository root starts everything. See the [project README](../README.md#quick-start).
 
 ## Dashboard API
 
