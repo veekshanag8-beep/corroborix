@@ -56,6 +56,6 @@ All incidents and telemetry are synthetic: written for this repository or produc
 | Gandlaparthi Veekshana | Team leader | NMIT | 1st year | ECE |
 | Mithal P Shetty | Member | RV | Final year | CSE |
 
-**Confirmed by:** _not yet confirmed for Level 2. The team leader must read this version and sign it here._
+**Confirmed by:** Gandlaparthi Veekshana, team leader, on 28 December 2026 (Level 2).
 
 The Level 1 version was confirmed by Gandlaparthi Veekshana on 24 December 2026.
