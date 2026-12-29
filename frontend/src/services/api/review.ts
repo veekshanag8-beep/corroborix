@@ -63,10 +63,24 @@ export type LedgerStatus = Hypothesis['status'] | 'WITHDRAWN';
 export interface Step {
   step: number; id?: string; tool?: string; source: string; question: string; why: string; hypothesis: string; outcome?: 'READ' | 'EMPTY' | 'UNUSABLE' | 'FAILED' | 'REJECTED'; found: string; evidence?: string[];
   effect: string; before: string; after: string; changed?: boolean; then?: string; records?: number; planner: string;
-  hypothesis_changes?: { id: string; from: LedgerStatus | null; to: LedgerStatus }[]; provenance?: { sha256?: string; via?: string; requests?: number };
+  hypothesis_changes?: { id: string; from: LedgerStatus | null; to: LedgerStatus }[]; provenance?: { sha256?: string; via?: string; requests?: number; origins?: string[] };
 }
 export interface Action { id: string; agent: string; action: string; step: string | null; status: 'DONE' | 'FAILED'; detail: string; refs: string[]; tool_call: boolean; model_call: boolean }
-export interface LedgerEntry { id: string; statement: string; component: string | null; status: LedgerStatus; reason: string; missing: string[]; supporting_evidence: string[]; contradicting_evidence: string[] }
+export interface LedgerEntry { id: string; statement: string; component: string | null; status: LedgerStatus; reason: string; missing: string[]; supporting_evidence: string[]; contradicting_evidence: string[];
+  finding?: string; history?: { step: number; status: LedgerStatus; reason: string }[] }
+export interface Leader { step: number; component: string; mechanism: string | null; cause_status: string; trigger: string | null; grade: Grade }
+export type Relation = 'VERIFIED_INDEPENDENT' | 'DECLARED_INDEPENDENT' | 'DEPENDENT' | 'UNKNOWN' | 'SINGLE_ORIGIN';
+/** What the leading explanation stands on. `independence` lists each relation that occurs between its origins, not which pair has it. */
+export interface Footing { records: number; origins: string[]; independence: Relation[]; circular: boolean; note: string }
+export interface Stop { code: string; reason: string; open_questions: string[]; set_aside?: string[]; not_read?: string[]; unavailable?: string[]; copies_skipped?: string[] }
+export interface TimelineReview {
+  events: { at: string; evidence: string; order: 'FIRST' | 'AFTER' | 'SAME_TIME' | 'UNCERTAIN' }[]; events_left_out: number; undated: number; note: string;
+  gaps: { source: string; component: string | null; from: string; to: string; minutes: number; evidence: string[] }[]; conflicts: { what: string; from: string; to: string; evidence: string[] }[];
+}
+export interface SourceRecord {
+  source_id: string; status: 'unread' | 'read' | 'empty' | 'unreadable' | 'unsupported' | 'missing'; detail: string; sha256: string; records: number;
+  locator?: string; kinds?: string[]; emitter?: string | null; lineage?: string | null; retrieved_at?: string | null; via?: string;
+}
 export interface ChangeHistory { component: string; coverage: 'COMPLETE' | 'PARTIAL' | 'UNKNOWN'; states: Record<string, string>; missing: string[] }
 export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
 export interface Package {
@@ -74,10 +88,10 @@ export interface Package {
   case_id: string; revision: number; created_at: string; input: { name: string; mode: string }; verdict: Verdict; verdict_reasons: string[]; summary: string;
   findings: Finding[]; stability: { tested: boolean; reason: string; removals: { origin: string; records_removed: number; effect: string; detail: string }[]; load_bearing: string[] };
   missing_evidence: string[]; dependency_graph: { from: string; to: string; evidence: string }[]; evidence: EvidenceRecord[];
-  sources: { source_id: string; status: string; detail: string; sha256: string; records: number }[];
+  sources: SourceRecord[]; timeline?: { at: string; kind: string; component: string | null; text: string; evidence: string }[]; verdict_evidence?: string[];
   untrusted_instructions: { evidence: string[]; text: string; handling: string }[]; masking: { by_class: Record<string, number>; note: string };
   investigation: {
-    method?: string; steps: Step[]; stopped_because: string; stop?: { code: string; reason: string; open_questions: string[] }; reads_used: number; reads_in_earlier_rounds?: number; reads_in_total?: number; read_limit_in_total?: number | null; sources_available: number;
+    method?: string; steps: Step[]; stopped_because: string; stop?: Stop; footing?: Footing | null; leading_explanations?: Leader[]; timeline_review?: TimelineReview; copies_skipped?: { source: string; same_as: string }[]; reads_used: number; reads_in_earlier_rounds?: number; reads_in_total?: number; read_limit_in_total?: number | null; sources_available: number;
     tool_calls?: number; requests_sent?: number; evidence_kept?: string[]; actions?: Action[]; hypotheses?: LedgerEntry[]; change_history?: ChangeHistory[]; known_limitations?: string[]; timing?: { step: string; at: string; duration_ms: number }[]; model_usage: { model: string | null; calls: number; input_tokens: number; output_tokens: number };
   };
   reviewer_question: null | { question: string; answer: string; sources_withdrawn: string[] }; package_sha256: string;

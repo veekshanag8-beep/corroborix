@@ -34,3 +34,10 @@ export function Cite({ ids, onOpen }: { ids: string[]; onOpen: (id: string) => v
     </span>
   );
 }
+
+/** Said on every case: nothing here can change a system. */
+export const ReadOnlyNote = ({ mode }: { mode?: string }) => (
+  <p role="note" aria-label="Read-only investigation" className="mb-5 rounded-lg border border-line bg-surface px-4 py-2.5 text-[13px] text-muted">
+    <span className="font-medium text-fg">Read-only investigation.</span> Corroborix reads evidence and writes a recommendation. {mode === 'LIVE' && 'It asked the live services with GET requests only. '}A person has to approve it, and an engineer applies it outside Corroborix, which cannot change any system.
+  </p>
+);

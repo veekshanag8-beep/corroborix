@@ -1,13 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { DATA_MODE } from '../services/api';
-import { review, type CaseView, type Check, type Confidence as Grading, type Finding, type Package, type PlanValidation } from '../services/api/review';
+import { review, type CaseView, type Check, type Confidence as Grading, type Finding, type Package } from '../services/api/review';
 import { usePoll } from '../hooks/usePoll';
 import { Card, CONTROL_CLS } from '../components/common/Card';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { ConfidenceBadge } from '../components/common/Badges';
-import { Cite, ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
-import { DecisionPanel } from '../components/cases/DecisionPanel';
+import { Cite, ModeBadge, ReadOnlyNote, StateBadge, VerdictBadge } from '../components/cases/bits';
+import { DecisionPanel, type Notice } from '../components/cases/DecisionPanel';
+import { EventOrder } from '../components/cases/EventOrder';
+import { EvidenceExplorer, SOURCE_STATUS } from '../components/cases/EvidenceExplorer';
+import { HypothesisEvolution } from '../components/cases/HypothesisEvolution';
+import { PlanBadge, PlanCheck, planState } from '../components/cases/PlanCheck';
+import { Rounds } from '../components/cases/Rounds';
 import { Hypotheses, Known, Signals, TraceTimes, Workflow } from '../components/cases/Reasoning';
 import { InvestigationTrace } from '../components/cases/InvestigationTrace';
 import { ImpactGraph } from '../components/cases/ImpactGraph';
@@ -27,13 +32,14 @@ export function CasePage() {
   const revision = Number(query.get('revision')) || undefined;
   const view = usePoll(() => review.one(caseId, revision), `${caseId}:${revision}`, 0);
   const list = usePoll(review.cases, 'token', 0);
+  const [notice, setNotice] = useState<Notice | null>(null); // kept here, because sending back replaces the package below
   if (DATA_MODE === 'mock') return <EmptyState title="Cases need the backend" description="Mock mode has no case records." />;
   if (view.error) return <ErrorState error={view.error} what="this case" />;
   if (!view.data) return <LoadingState label="Loading the case…" />;
-  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => setQuery({ revision: String(r) })} />;
+  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} notice={notice} setNotice={setNotice} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => { setNotice(null); setQuery({ revision: String(r) }); }} />;
 }
 
-function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequired: boolean; reload: () => void; pick: (r: number) => void }) {
+function Case({ view, tokenRequired, notice, setNotice, reload, pick }: { view: CaseView; tokenRequired: boolean; notice: Notice | null; setNotice: (n: Notice | null) => void; reload: () => void; pick: (r: number) => void }) {
   const pkg = view.package;
   const [index, setIndex] = useState(0);
   const [record, setRecord] = useState<string | null>(null);
@@ -64,6 +70,7 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
         )}
       </header>
 
+      <ReadOnlyNote mode={pkg.input.mode} />
       <Workflow pkg={pkg} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
@@ -74,11 +81,15 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
               {pkg.reviewer_question.sources_withdrawn.length > 0 && <p className="mt-2 text-xs text-faint">Left out: {pkg.reviewer_question.sources_withdrawn.join(', ')}</p>}
             </Card>
           )}
-          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : <><Card title="Verdict"><p className="text-sm leading-relaxed">{pkg.summary}</p></Card><Signals pkg={pkg} open={setRecord} /></>}
+          {confirmed && finding ? <Diagnosis pkg={pkg} finding={finding} open={setRecord} /> : <><NoDiagnosis pkg={pkg} open={setRecord} /><Signals pkg={pkg} open={setRecord} /></>}
+          <Rounds view={view} pick={pick} />
           <InvestigationTrace pkg={pkg} open={setRecord} />
+          <HypothesisEvolution pkg={pkg} open={setRecord} />
+          <EvidenceExplorer pkg={pkg} open={setRecord} />
+          <EventOrder pkg={pkg} open={setRecord} />
         </div>
         <aside className="min-w-0 space-y-5">
-          <DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} />
+          <DecisionPanel view={view} tokenRequired={tokenRequired} message={notice} setMessage={setNotice} onDone={reload} />
           {confirmed && <Score title="Something is wrong" of={pkg.detection_confidence} />}
           {finding && confirmed && <Confidence pkg={pkg} finding={finding} />}
           {pkg.missing_evidence.length > 0 && <Card title="Missing evidence"><List items={pkg.missing_evidence} /></Card>}
@@ -99,13 +110,37 @@ function Case({ view, tokenRequired, reload, pick }: { view: CaseView; tokenRequ
 const List = ({ items }: { items: ReactNode[] }) => <ul className="list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-muted">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
 const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 mt-4 text-[13px] font-medium">{children}</h3>;
 
+/** The backend named no incident. Say so, and why, and never fill the gap. */
+function NoDiagnosis({ pkg, open }: { pkg: Package; open: (id: string) => void }) {
+  const alarm = pkg.verdict === 'FALSE_ALARM';
+  return (
+    <Card title={alarm ? 'No incident, so no diagnosis' : 'No diagnosis was produced'}>
+      <p className="text-sm leading-relaxed">{pkg.summary}</p>
+      {pkg.verdict_reasons.length > 0 && <><Sub>Why</Sub><List items={pkg.verdict_reasons} /></>}
+      {!!pkg.verdict_evidence?.length && <><Sub>What this rests on</Sub><Cite ids={pkg.verdict_evidence} onOpen={open} /></>}
+      <p className="mt-3 text-[13px] text-muted">{alarm ? 'There is nothing to fix.' : 'Corroborix names no cause and recommends no change until the evidence supports one.'}</p>
+    </Card>
+  );
+}
+
 function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; open: (id: string) => void }) {
   const r = finding.recommendation;
+  const lead = finding.hypotheses.find((h) => h.status === 'SELECTED' || h.status === 'LEADING');
+  const support = lead?.supporting_evidence.length ? lead.supporting_evidence : [...new Set(finding.causal_chain.filter((l) => l.role === 'mechanism').flatMap((l) => l.evidence))];
+  const limits = finding === pkg.findings[0] ? pkg.investigation.known_limitations ?? [] : [];
   return (
     <>
       <Card title={TITLE[finding.root_cause_status] ?? 'Finding'}>
         <p className="break-words text-[15px] leading-relaxed">{finding.root_cause}</p>
+        {support.length > 0 && <div className="mt-3 text-xs text-faint">{lead ? 'Evidence for this' : 'Evidence of the failure'}<Cite ids={support} onOpen={open} /></div>}
         {finding.contradicting_evidence.map((c, i) => <div key={i} className="mt-3 text-[13px] text-warn">{c.statement}<Cite ids={c.evidence} onOpen={open} /></div>)}
+        {(finding.root_cause_status !== 'IDENTIFIED' || finding.competing_causes.length > 0 || limits.length > 0) && (
+          <section aria-label="Still uncertain">
+            <Sub>Still uncertain</Sub>
+            {finding.root_cause_status !== 'IDENTIFIED' && <p className="mb-1.5 text-[13px] text-warn">{finding.root_cause_status === 'SUSPECTED' ? 'This cause is a suspicion. The evidence does not prove it.' : 'The evidence does not establish one cause.'}</p>}
+            <List items={[...finding.competing_causes.map((c) => <>{c.change}: {c.reason}<Cite ids={c.evidence} onOpen={open} /></>), ...limits]} />
+          </section>
+        )}
       </Card>
       <Signals pkg={pkg} open={open} />
       <TraceTimes pkg={pkg} open={open} />
@@ -138,7 +173,7 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
         <Sub>Observed</Sub><List items={r.impact.observed.statements.map((s) => <>{s.component}: {s.statement}</>)} />
         <Sub>Estimated</Sub><p className="text-[13px] text-muted">{r.impact.estimated.basis} {r.impact.estimated.components_at_risk.length > 0 && `At risk: ${r.impact.estimated.components_at_risk.join(', ')}. `}{r.impact.estimated.user_facing}</p>
       </Card>
-      <Card title="Recommendation" actions={<span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span>}>
+      <Card title="Recommendation" actions={<><PlanBadge value={planState(finding)} /><span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span></>}>
         {r.action ? (
           <>
             <p className="break-words text-[15px]">{r.action.summary}</p>
@@ -153,7 +188,7 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
         ) : (
           <><p className="text-sm">No change is recommended. {r.reason}</p>{r.checks && <><Sub>Safe checks to run next</Sub><List items={r.checks} /></>}</>
         )}
-        {finding.plan_validation && <PlanCheck plan={finding.plan_validation} />}
+        <PlanCheck finding={finding} open={open} />
         <Sub>If you act</Sub><p className="text-[13px] text-muted">{r.impact.if_applied}</p>
         <Sub>If you do not</Sub><p className="text-[13px] text-muted">{r.impact.if_not_applied}</p>
         {r.validation && (
@@ -179,26 +214,6 @@ function Diagnosis({ pkg, finding, open }: { pkg: Package; finding: Finding; ope
   );
 }
 
-const PLAN = { PASS: ['Passed', 'text-ok'], FAIL: ['Failed. The proposed change was withdrawn, and this package cannot be approved', 'text-danger'], NOT_APPLICABLE: ['No change is proposed, so there is no plan to check', 'text-muted'] } as const;
-
-/** The validation agent's result. The check of the diagnosis is shown with what is known. */
-function PlanCheck({ plan }: { plan: PlanValidation }) {
-  return (
-    <section aria-label="Check of the plan">
-      <Sub>Check of the plan</Sub>
-      <p className={cx('text-[13px]', PLAN[plan.result][1])}>{PLAN[plan.result][0]}.{plan.result === 'PASS' && ` ${plan.checks.length} of ${plan.checks.length} checks by the validation agent.`}</p>
-      {plan.withdrawn && <p className="mt-1 break-words text-[13px] text-muted">Withdrawn: {plan.withdrawn}</p>}
-      {plan.failures.length > 0 && <div className="mt-1"><List items={plan.failures} /></div>}
-      {plan.checks.length > 0 && (
-        <details className="mt-1 text-[13px]">
-          <summary className="cursor-pointer text-muted">What was checked{plan.assumptions.length > 0 && `, and ${plan.assumptions.length} assumption(s)`}</summary>
-          <div className="mt-2"><List items={[...plan.checks.map((c) => <><span className={c.result === 'PASS' ? 'text-ok' : 'text-danger'}>{c.result === 'PASS' ? 'Passed' : 'Failed'}</span> {c.check}. {c.detail}</>), ...plan.assumptions.map((a) => <>Assumed: {a}</>)]} /></div>
-        </details>
-      )}
-    </section>
-  );
-}
-
 function Score({ title, of: { grade, score, rubric, note }, children }: { title: string; of: Grading; children?: ReactNode }) {
   return (
     <Card title={`${title}: ${grade.toLowerCase()} confidence`} actions={<span className="font-mono text-[13px]">{score.toFixed(2)}</span>}>
@@ -215,7 +230,7 @@ function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
   const origins = [...new Set(Object.values(finding.origins).flat())];
   return (
     <Score title="This is the cause" of={finding.confidence}>
-      <p className="mt-3 text-[13px] text-muted">{origins.length === 1 ? `Every key record comes from one origin, ${origins[0]}. Repeats of it do not raise the grade.` : `Supported by ${origins.length} separate origins: ${origins.join(', ')}.`}</p>
+      <p className="mt-3 text-[13px] text-muted">{origins.length === 1 ? `Every key record comes from one origin, ${origins[0]}. Repeats of it do not raise the grade.` : `The key records come from ${origins.length} recorded origins: ${origins.join(', ')}. Different origins are not proof of independence. See Evidence.`}</p>
       {finding === pkg.findings[0] && pkg.stability.load_bearing.length > 0 && <p className="mt-2 text-[13px] text-muted">The diagnosis changes if {pkg.stability.load_bearing.join(' or ')} is wrong.</p>}
     </Score>
   );
@@ -223,6 +238,8 @@ function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
 
 function Evidence({ pkg, id, close }: { pkg: Package; id: string; close: () => void }) {
   const item = pkg.evidence.find((e) => e.id === id);
+  const source = item && pkg.sources.find((s) => s.source_id === item.source);
+  const step = item && pkg.investigation.steps.find((s) => s.source === item.source);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', key);
@@ -235,6 +252,7 @@ function Evidence({ pkg, id, close }: { pkg: Package; id: string; close: () => v
         <>
           <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">{item.text}</p>
           <p className="mt-3 text-xs text-muted">{[item.kind, item.component, item.at && fmtDateTime(item.at), `recorded by ${item.origin}`, `${item.reliability.toLowerCase()} reliability`, item.trace_id && `trace ${item.trace_id}, span ${item.span_id}`].filter(Boolean).join(', ')}</p>
+          <p className="mt-1 break-words text-xs text-muted">{[`Source ${item.source}`, source && (SOURCE_STATUS[source.status]?.[0] ?? source.status).toLowerCase(), step && `in read ${step.step}`, source?.retrieved_at && fmtDateTime(source.retrieved_at), source?.via && source.via !== 'file' && source.via, item.missing_fields.length > 0 && `no ${item.missing_fields.join(' or ')} recorded`].filter(Boolean).join(', ')}</p>
           <p className="mt-1 break-all font-mono text-[11px] text-faint">Source SHA-256 {item.source_sha256}</p>
         </>
       ) : <p className="mt-2 text-sm text-muted">This record is not in the package.</p>}

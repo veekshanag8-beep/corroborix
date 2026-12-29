@@ -175,3 +175,181 @@ it('shows a plan that failed as withdrawn, and does not offer to approve it', as
   expect((await screen.findByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole('button', { name: 'Reject' }) as HTMLButtonElement).disabled).toBe(false);
 });
+
+const live = savedLive as unknown as Package;
+const withLive = (edit: (p: Package) => void = () => undefined, changes: object = {}): Routes => {
+  const copy = structuredClone(live);
+  edit(copy);
+  return { [one]: { body: view({ package: copy, ...changes }) } };
+};
+const region = async (label: string) => (await screen.findByLabelText(label)).textContent ?? '';
+
+it('says how the run ended, what each read gave, and why it went on', async () => {
+  await open(page, withLive());
+  const rounds = (await screen.findByLabelText('Investigation trace')).children;
+  live.investigation.steps.forEach((s, i) => {
+    const shown = rounds[i].textContent ?? '';
+    expect(shown).toContain(s.outcome === 'READ' ? 'retrieved' : s.outcome!.toLowerCase());
+    if (s.then!.startsWith('Continued')) expect(shown).toContain(s.then);
+  });
+  expect(live.investigation.stop!.code).toBe('READ_BUDGET');
+  expect(text()).toContain('Stopped at a limit');
+  expect(text()).toContain(`Not read (${live.investigation.stop!.not_read!.length})`);
+  cleanup();
+  await open(page, withLive((p) => { p.investigation.stop!.code = 'SOURCES_UNAVAILABLE'; p.investigation.steps[1].outcome = 'FAILED'; }));
+  expect((await screen.findByLabelText('Investigation trace')).children[1].textContent).toContain('failed');
+  expect(text()).toContain('Finished without sources that could have answered');
+});
+
+it('never shows shared or unknown origins as independent confirmation', async () => {
+  await open(page, withLive());
+  expect(live.investigation.footing!.independence).toEqual(['UNKNOWN']);
+  const shown = await region('Independence of the evidence');
+  expect(shown).toContain('Unknown');
+  expect(shown).toContain('do not count as independent confirmation');
+  expect(shown).not.toContain('Verified independent');
+  const origins = screen.getByLabelText('Records by origin').children;
+  expect(origins.length).toBe(new Set(live.evidence.map((e) => e.origin)).size);
+  for (const li of origins) expect(li.textContent!.includes('one witness')).toBe(li.querySelectorAll('li').length > 1);
+  expect(text()).not.toContain('separate origins');
+});
+
+it.each([
+  ['VERIFIED_INDEPENDENT', 'Verified independent', 'Only this counts'], ['DECLARED_INDEPENDENT', 'Declared independent', 'does not count as independent confirmation'],
+  ['DEPENDENT', 'Dependent', 'count as one witness'], ['SINGLE_ORIGIN', 'Single origin', 'confirm nothing further'],
+] as const)('tells %s apart from the other relations', async (state, label, meaning) => {
+  await open(page, withLive((p) => { p.investigation.footing!.independence = [state]; }));
+  const shown = await region('Independence of the evidence');
+  expect(shown).toContain(label);
+  expect(shown).toContain(meaning);
+  expect(shown).not.toContain('Unknown');
+});
+
+it('lists every source with its status and provenance, and filters by status', async () => {
+  await open(page, withLive((p) => { Object.assign(p.sources.find((s) => s.source_id === 'feed/logs.json')!, { status: 'missing', detail: 'no answer in 5 s' }); }));
+  const table = await screen.findByLabelText('Evidence sources');
+  expect(table.querySelectorAll('tbody tr').length).toBe(live.sources.length);
+  expect(table.textContent).toContain('GET http://127.0.0.1');
+  expect(table.textContent).toContain(live.sources[0].sha256);
+  fireEvent.click(screen.getByRole('button', { name: 'Did not answer 1' }));
+  const rows = table.querySelectorAll('tbody tr');
+  expect(rows.length).toBe(1);
+  expect(rows[0].textContent).toContain('no answer in 5 s');
+});
+
+it('shows how each explanation changed and separates the leading one from the alternatives', async () => {
+  await open(page, withLive());
+  const run = live.investigation;
+  const grades = (await screen.findByLabelText('Confidence by read')).children;
+  expect([...grades].map((g) => g.querySelector('[aria-label^="Confidence"]')!.getAttribute('aria-label')!.split(/[ ,]/)[1])).toEqual(run.leading_explanations!.map((l) => l.grade));
+  const lead = await region('Leading explanation');
+  const others = await region('Alternative explanations');
+  for (const h of run.hypotheses!) {
+    const mine = h.status === 'SELECTED' ? lead : others;
+    expect(mine).toContain(h.statement);
+    for (const m of h.history!) expect(mine).toContain(m.reason);
+    if (h.status !== 'SELECTED') expect(lead).not.toContain(h.statement);
+  }
+});
+
+it.each(['HIGH', 'MEDIUM', 'LOW', 'NONE'] as const)('shows the grade %s as the backend gave it', async (grade) => {
+  await open(page, withLive((p) => { p.findings[0].confidence.grade = grade; p.investigation.leading_explanations = [{ ...p.investigation.leading_explanations![0], grade }]; }));
+  await screen.findByLabelText('Confidence by read');
+  expect(screen.getAllByLabelText(new RegExp(`^Confidence ${grade},`)).length).toBe(2);
+  expect(text()).toContain(`This is the cause: ${grade.toLowerCase()} confidence`);
+});
+
+it('invents no diagnosis when the backend made none', async () => {
+  await open(page, withLive((p) => {
+    Object.assign(p, { verdict: 'INSUFFICIENT_EVIDENCE', verdict_reasons: ['Nothing shows a failure.'], summary: 'Not enough evidence to decide.', findings: [], anomalies: [] });
+    Object.assign(p.investigation, { footing: null, hypotheses: [], leading_explanations: [] });
+  }));
+  await screen.findByText('No diagnosis was produced');
+  expect(text()).toContain('Nothing shows a failure.');
+  expect(text()).toContain('No explanation ever led, so there is no grade.');
+  expect(text()).toContain('Not assessed. No incident is confirmed');
+  expect(screen.queryByRole('heading', { name: /cause/i })).toBeNull();
+  for (const absent of ['Causal chain', 'Plan validated', 'Evidence for this']) expect(text()).not.toContain(absent);
+  expect(screen.queryByLabelText(/^Confidence (HIGH|MEDIUM|LOW)/)).toBeNull();
+});
+
+it('says what is still uncertain about a suspicion', async () => {
+  await open(page, withLive((p) => { Object.assign(p.findings[0], { root_cause_status: 'SUSPECTED', competing_causes: [{ change: 'CHG-9', component: 'store', at: null, evidence: [], reason: 'Explains the failure equally well.' }] }); }));
+  const shown = await region('Still uncertain');
+  expect(shown).toContain('does not prove it');
+  expect(shown).toContain('CHG-9: Explains the failure equally well.');
+});
+
+it('shows every validation check with its result', async () => {
+  await open(page, withLive());
+  const plan = live.findings[0].plan_validation!;
+  const rows = (await screen.findByLabelText('Validation checks')).children;
+  expect([...rows].map((r) => r.firstElementChild!.textContent)).toEqual(plan.checks.map((c) => c.result));
+  plan.checks.forEach((c, i) => expect(rows[i].textContent).toContain(c.detail));
+});
+
+it('never calls a plan validated without a recorded pass', async () => {
+  const badges = () => [...document.querySelectorAll('[data-plan]')].map((b) => b.getAttribute('data-plan'));
+  await open(page); // an earlier version, without the validation agent
+  expect(await region('Check of the plan')).toContain('Not validated.');
+  expect(new Set(badges())).toEqual(new Set(['NOT_RECORDED']));
+  expect(text()).not.toContain('Plan validated');
+  await screen.findByText(/Nothing in this package shows that its plan was validated/);
+  cleanup();
+  await open(page, withLive((p) => { Object.assign(p.findings[0].plan_validation!, { result: 'NOT_APPLICABLE', checks: [], assumptions: [] }); }));
+  expect(await region('Check of the plan')).toContain('This is not a pass.');
+  expect(new Set(badges())).toEqual(new Set(['NOT_APPLICABLE']));
+  expect(text()).not.toContain('Plan validated');
+});
+
+it('shows every round of a case that was sent back, and says when they cannot be loaded', async () => {
+  const second = structuredClone(live);
+  Object.assign(second, { revision: 2, package_sha256: 'b'.repeat(64), reviewer_question: { question: 'Is it true without board?', answer: 'Yes.', sources_withdrawn: ['board/logs.json'] } });
+  const sent = { revision: 1, decision: 'SENT_BACK', reviewer: 'Reviewer One', reason: 'Is it true without board?', decided_at: live.created_at, package_sha256: live.package_sha256 };
+  const latest = { body: view({ package: second, latest_revision: 2, decisions: [sent] }) };
+  await open(page, { [one]: latest, [`/review/cases/${live.case_id}/revisions/1`]: { body: view({ package: live, latest_revision: 2 }) } });
+  const rounds = (await screen.findByRole('list', { name: 'Investigation rounds' })).children;
+  expect(rounds.length).toBe(2);
+  expect(rounds[0].textContent).toContain('The first investigation.');
+  expect(rounds[0].textContent).toContain('Sent back');
+  expect(rounds[1].textContent).toContain('Asked: Is it true without board?');
+  expect(rounds[1].textContent).toContain('Left out: board/logs.json');
+  cleanup();
+  await open(page, { [one]: latest, [`/review/cases/${live.case_id}/revisions/1`]: 'offline' });
+  await screen.findByText('Backend disconnected');
+});
+
+it('keeps the result of sending back on screen when the new package replaces the old one', async () => {
+  const routes = { ...withLive(), [`/review/cases/${live.case_id}/revisions/1/decision`]: { body: { next_package: { ...live, revision: 2 }, next_error: null } } };
+  await open(page, routes);
+  await screen.findByText('Send back');
+  fill('Is it true without board?');
+  routes[one] = { body: view({ package: { ...live, revision: 2, package_sha256: 'c'.repeat(64) }, latest_revision: 2 }) };
+  stubBackend({ ...realRoutes(), ...routes, '/review/cases': { body: { cases: [row], token_required: false } }, '/review/session': { body: { account: null } } });
+  fireEvent.click(screen.getByText('Send back'));
+  await screen.findByText('Revision 2 is ready. It answers your question.');
+  await waitFor(() => expect(screen.getByLabelText('Revision')).toBeTruthy());
+  expect(text()).toContain('Revision 2 is ready.');
+});
+
+it('asks for a sign-in again when the session has ended, and says when it cannot check', async () => {
+  const calls = await open(page, { [decision]: { status: 401, body: { detail: 'Sign in to decide.' } } });
+  await screen.findByText('Approve');
+  fill();
+  fireEvent.click(screen.getByText('Approve'));
+  await screen.findByText('Sign in to decide.');
+  await waitFor(() => expect(calls.filter((c) => c.url === '/review/session').length).toBe(2));
+  cleanup();
+  await open(page, { '/review/session': 'offline' });
+  await screen.findByText(/Could not check who is signed in/);
+  expect(screen.queryByText('Approve')).toBeNull();
+});
+
+it('says that it only reads, and offers no way to carry anything out', async () => {
+  await open(page, withLive());
+  expect(await region('Read-only investigation')).toContain('cannot change any system');
+  expect(await region('Approval status')).toContain('ChangeNot executed');
+  await screen.findByText('Approve');
+  const names = screen.getAllByRole('button').map((b) => b.textContent ?? '');
+  for (const name of names) expect(name).not.toMatch(/execut|apply|remediat|deploy|run |roll ?back|fix/i);
+});

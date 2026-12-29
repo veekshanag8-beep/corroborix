@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ApiError } from '../../services/api/client';
 import { review, type CaseView, type Decision } from '../../services/api/review';
 import { usePoll } from '../../hooks/usePoll';
 import { fmtDateTime } from '../../utils/format';
 import { BUTTON_CLS, Card, CONTROL_CLS } from '../common/Card';
 import { StateBadge } from './bits';
+import { PlanBadge, planState } from './PlanCheck';
 
+export interface Notice { bad: boolean; text: string }
 const FILL = 'inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium disabled:opacity-40';
 
 /** The human gate. It records a decision about one exact package and can start nothing else. */
-export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView; tokenRequired: boolean; onDone: () => void }) {
+export function DecisionPanel({ view, tokenRequired, message, setMessage, onDone }: { view: CaseView; tokenRequired: boolean; message: Notice | null; setMessage: (n: Notice | null) => void; onDone: () => void }) {
   const { package: pkg, decisions, state, latest_revision } = view;
   const navigate = useNavigate();
   const session = usePoll(review.session, 'session', 0);
@@ -17,17 +20,19 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
   const [reason, setReason] = useState('');
   const [token, setToken] = useState('');
   const [withdraw, setWithdraw] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState<Decision | null>(null);
   const open = state === 'PENDING' && pkg.revision === latest_revision;
-  const failed = pkg.findings.some((f) => f.plan_validation?.result === 'FAIL');
+  const failed = pkg.findings.filter((f) => planState(f) === 'FAIL').map((f) => f.component);
+  const unchecked = pkg.findings.some((f) => planState(f) === 'NOT_RECORDED');
+  const run = pkg.investigation;
+  const spent = run.read_limit_in_total != null && run.reads_in_total !== undefined && run.reads_in_total >= run.read_limit_in_total;
   const read = pkg.sources.filter((s) => s.status === 'read');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const decision = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value as Decision | undefined;
     if (!decision) return;
-    setBusy(true);
+    setBusy(decision);
     setMessage(null);
     try {
       const result = await review.decide(pkg, { decision, reason, withdraw: decision === 'SENT_BACK' ? withdraw : [] }, token);
@@ -38,8 +43,11 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
       onDone();
     } catch (err) {
       setMessage({ bad: true, text: (err as Error).message });
+      const status = err instanceof ApiError ? err.status : undefined;
+      if (status === 401) void session.reload(); // the session ended, so ask for a sign-in again
+      if (status === 409) onDone(); // decided or replaced meanwhile, so show what holds now
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -50,7 +58,17 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
 
   return (
     <Card title="Your decision" actions={<StateBadge value={state} />}>
-      {open && !account ? (
+      <dl className="mb-4 space-y-1.5 border-b border-line pb-3 text-[13px]" aria-label="Approval status">
+        {pkg.findings.length === 0 && <div className="flex justify-between gap-3"><dt className="text-muted">Recommendation</dt><dd>None</dd></div>}
+        {pkg.findings.map((f, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><dt className="min-w-0 break-words text-muted">{pkg.findings.length > 1 ? `Plan for ${f.component}` : 'Plan'}</dt><dd><PlanBadge value={planState(f)} /></dd></div>)}
+        <div className="flex items-center justify-between gap-3"><dt className="text-muted">Human approval</dt><dd><StateBadge value={state} /></dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-muted">Change</dt><dd>Not executed</dd></div>
+      </dl>
+      {open && !session.data && !session.error ? (
+        <p className="text-[13px] text-muted">Checking who is signed in…</p>
+      ) : open && session.error ? (
+        <p role="alert" className="text-[13px] text-danger">Could not check who is signed in: {session.error.message}. <button type="button" onClick={() => void session.reload()} className="text-accent hover:underline">Try again</button></p>
+      ) : open && !account ? (
         <SignIn token={token} setToken={setToken} tokenRequired={tokenRequired} onDone={() => { setMessage(null); void session.reload(); }} />
       ) : open && account?.role !== 'approver' ? (
         <p className="text-[13px] text-muted">{account?.name} may read cases but not decide them. <button type="button" onClick={() => void leave()} className="text-accent hover:underline">Sign out</button></p>
@@ -79,11 +97,13 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
             </div>
           </details>
           <div className="flex flex-wrap gap-2">
-            <button value="APPROVED" disabled={busy || failed} className={`${FILL} ${BUTTON_CLS.primary}`}>Approve</button>
-            <button value="SENT_BACK" disabled={busy} className={`${FILL} ${BUTTON_CLS.secondary}`}>Send back</button>
-            <button value="REJECTED" disabled={busy} className={`${FILL} ${BUTTON_CLS.danger}`}>Reject</button>
+            <button value="APPROVED" disabled={!!busy || failed.length > 0} className={`${FILL} ${BUTTON_CLS.primary}`}>Approve</button>
+            <button value="SENT_BACK" disabled={!!busy} className={`${FILL} ${BUTTON_CLS.secondary}`}>{busy === 'SENT_BACK' ? 'Investigating again…' : 'Send back'}</button>
+            <button value="REJECTED" disabled={!!busy} className={`${FILL} ${BUTTON_CLS.danger}`}>Reject</button>
           </div>
-          {failed && <p className="text-danger">The validation plan failed, so this package cannot be approved. Reject it or send it back.</p>}
+          {failed.length > 0 && <p className="text-danger">The plan for {failed.join(', ')} failed validation, so this package cannot be approved. Reject it or send it back.</p>}
+          {unchecked && <p className="text-warn">Nothing in this package shows that its plan was validated. Check it yourself before you approve.</p>}
+          {spent && <p className="text-warn">All {run.read_limit_in_total} reads of this case are used. You can still send it back, but no new round can start.</p>}
           <p className="text-xs leading-relaxed text-faint">Approval is a record. An engineer applies the change; Corroborix cannot.</p>
         </form>
       ) : (
