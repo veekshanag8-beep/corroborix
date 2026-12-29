@@ -79,7 +79,12 @@ def _serve_dashboard(application: FastAPI, root: Path) -> None:
         if path.split("/")[0] in ("api", "review", "health"):
             raise HTTPException(404, "Not found.")
         target = (root / path).resolve()
-        return FileResponse(target if target.is_relative_to(root) and target.is_file() else root / "index.html")
+        if not (target.is_relative_to(root) and target.is_file()):
+            target = root / "index.html"
+        # Built assets get a new name when they change. Browsers must check anything else again,
+        # or a returning visitor keeps the old page after an update.
+        headers = None if target.is_relative_to(root / "assets") else {"Cache-Control": "no-cache"}
+        return FileResponse(target, headers=headers)
 
 
 app = create_app()
