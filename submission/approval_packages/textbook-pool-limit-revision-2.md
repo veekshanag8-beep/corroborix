@@ -1,6 +1,6 @@
-# Approval package: mvp-incident-ece58a3200, revision 2
+# Approval package: mvp-incident-64800bc915, revision 2
 
-**Package:** PKG-4F426AAAE948  
+**Package:** PKG-BFDBAE952F8B  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** MEDIUM (0.75)  
 **Confidence in the cause:** MEDIUM (0.85)  
@@ -213,5 +213,5 @@ Every readable source was read.
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `211dc2310f9dec5870375c40b7650eeefefcfe1418cf27be80a6720cd11717fa`
+- Package SHA-256: `c57ff726132adeb28dd0dd4c0e88b9f6fe36f04c63449c7bef346f1949838a02`
 - Nothing was executed. Corroborix has no means of changing the investigated system.
