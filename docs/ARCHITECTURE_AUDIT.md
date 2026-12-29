@@ -1,6 +1,6 @@
 # Architecture audit
 
-Audited: commit `678de8b`, 27 December 2026, before any of the changes listed here. Each weakness was
+Audited: commit `719ba0b`, 27 December 2026, before any of the changes listed here. Each weakness was
 found in the code and then reproduced by running it. Scores and what was fixed are in
 [EVALUATION.md](EVALUATION.md).
 
@@ -36,7 +36,7 @@ the Level 2 engine, which serves both levels in the demonstration.
 | A decision is tied to one package hash, once | `approval/store.py` | `test_review_api.py` |
 
 **A correction to our own brief.** It said that detection relies on failed executions. That was true of
-earlier versions. Since `678de8b` the monitor also opens a case when a metric stays out of its normal range.
+earlier versions. Since `719ba0b` the monitor also opens a case when a metric stays out of its normal range.
 The remaining detection faults are W1 to W4.
 
 ## Weaknesses
