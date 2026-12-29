@@ -147,6 +147,9 @@ Near-black and gold enterprise theme. All colours live in one place:
 | Critical / warning / success | `#EF5350` / `#F59E42` / `#5CC98B` |
 | Text primary / secondary / muted | `#F6F2EA` / `#B0A99C` / `#8C8578` |
 
+The front page is `src/pages/FrontPage.tsx`. Its 3D core is drawn live in `src/components/front/EvidenceCore.tsx`, pauses off screen, and is a still picture with reduced motion.
+
 Gold is never used for severity. Severity, status and health always pair colour with text or shape.
 `ui-panel` is the standard card, `ui-panel-gold` marks the one conclusion on a page, and `ui-lift` is for cards that open something.
+`src/components/common/Motion.tsx` holds the scroll reveals, count-up and pointer light (`ui-spot`). Live numbers slide in and never count up, so no false value is shown. All motion stops with the reduced-motion setting.
 Fonts: the system sans and mono fonts, so nothing is downloaded.

@@ -11,6 +11,7 @@ import { LivePlatform, liveService } from '../cases/LivePlatform';
 import { CaseFrequency, Distribution } from '../charts/CaseCharts';
 import { Sparkline } from '../charts/Sparkline';
 import { Card, SectionHead } from '../common/Card';
+import { Reveal } from '../common/Motion';
 import { StatTile } from './StatTile';
 
 const SEVERITY_COLOR = [COLOR.danger, COLOR.warn, '#A8672B', COLOR.faint];
@@ -38,7 +39,7 @@ export function PlatformOverview({ telemetry }: { telemetry: ApiState<TelemetryS
   return (
     <>
       <SectionHead title="Platform health" note="What answers now." action={<Link to="/services" className="text-[13px] text-accent hover:underline">Service health</Link>} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="ui-stagger mb-4 grid gap-3 sm:grid-cols-3">
         <StatTile label="Alerts firing" value={alerts ?? '—'} tone={alerts ? 'danger' : 'default'} to="/monitoring" icon={<BellRing className="h-4 w-4" />} loading={waitingForTelemetry} hint={waitingForTelemetry ? 'checking' : !tel ? 'telemetry unavailable' : !evaluated ? 'rules not evaluated' : `of ${tel.ruleCount ?? tel.series.length} rules, ${when}`} />
         <StatTile label="Availability" value={success ? `${success[success.length - 1].toFixed(1)}%` : '—'} to="/monitoring" icon={<HeartPulse className="h-4 w-4" />} loading={waitingForTelemetry} hint={success ? `requests without a 5xx, ${when}` : waitingForTelemetry ? 'checking' : 'telemetry unavailable'} trend={success && <Sparkline values={success} label="Share of requests without a 5xx error over the window" />} />
         {services ? (
@@ -51,7 +52,7 @@ export function PlatformOverview({ telemetry }: { telemetry: ApiState<TelemetryS
       <LivePlatform live={live.data} className="mb-4" />
 
       {rows.length > 0 && (
-        <>
+        <Reveal>
         <div className="mt-8"><SectionHead title="Across all incidents" action={<Link to="/reports" className="text-[13px] text-accent hover:underline">Investigations</Link>} /></div>
         <div className="mb-10 grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           <Card title="Incident frequency" info="Investigations opened in each period, by verdict."><CaseFrequency rows={rows} height={268} /></Card>
@@ -61,7 +62,7 @@ export function PlatformOverview({ telemetry }: { telemetry: ApiState<TelemetryS
             <Distribution unit="confirmed incidents" items={(['HIGH', 'MEDIUM', 'LOW', 'NONE'] as const).map((g) => ({ label: g[0] + g.slice(1).toLowerCase(), count: confirmed.filter((r) => (r.confidence ?? 'NONE') === g).length, color: COLOR.accent, to: '/cases?sort=confidence', note: 'Graded by fixed rules. Not a probability.' }))} />
           </Card>
         </div>
-        </>
+        </Reveal>
       )}
     </>
   );

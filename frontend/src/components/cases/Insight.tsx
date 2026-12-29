@@ -24,7 +24,7 @@ export function ScoreRing({ of: { grade, score, rubric }, size = 76 }: { of: Pic
   return (
     <svg width={size} height={size} viewBox="0 0 80 80" className="shrink-0" role="img" aria-label={`${grade.toLowerCase()} confidence, score ${score.toFixed(2)} of ${possible.toFixed(2)}`}>
       <circle cx="40" cy="40" r={r} fill="none" stroke={COLOR.raised} strokeWidth="6" />
-      <circle cx="40" cy="40" r={r} fill="none" stroke={GRADE_COLOR[grade]} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(turn * score) / possible} ${turn}`} transform="rotate(-90 40 40)" />
+      <circle className="ui-ring" cx="40" cy="40" r={r} fill="none" stroke={GRADE_COLOR[grade]} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${(turn * score) / possible} ${turn}`} transform="rotate(-90 40 40)" />
       <text x="40" y="41" textAnchor="middle" fill={COLOR.fg} fontSize="18" fontWeight="600">{score.toFixed(2)}</text>
       <text x="40" y="54" textAnchor="middle" fill={COLOR.faint} fontSize="9">of {possible.toFixed(2)}</text>
     </svg>
@@ -38,7 +38,7 @@ export function Rubric({ rows }: { rows: Confidence['rubric'] }) {
       {rows.map((p) => (
         <li key={p.criterion} title={p.reason}>
           <div className="flex justify-between gap-3"><span className={p.earned ? '' : 'text-faint'}>{p.criterion}</span><span className={cx('shrink-0 font-mono text-xs', p.earned < p.possible ? 'text-warn' : 'text-muted')}>{p.earned} / {p.possible}</span></div>
-          <div className="mt-1 h-1 rounded-full bg-raised" aria-hidden><div className={cx('h-full rounded-full', p.earned < p.possible ? 'bg-warn' : 'bg-accent')} style={{ width: `${(100 * p.earned) / (p.possible || 1)}%` }} /></div>
+          <div className="mt-1 h-1 rounded-full bg-raised" aria-hidden><div className={cx('ui-grow h-full rounded-full', p.earned < p.possible ? 'bg-warn' : 'bg-accent')} style={{ width: `${(100 * p.earned) / (p.possible || 1)}%` }} /></div>
         </li>
       ))}
     </ul>

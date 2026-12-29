@@ -41,7 +41,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
-        {eyebrow && <p className="mb-1.5 ui-label text-accent">{eyebrow}</p>}
+        {eyebrow && <p className="mb-2 ui-eyebrow">{eyebrow}</p>}
         <h1 className="ui-page-title">{title}</h1>
         {description && <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>}
       </div>
