@@ -64,11 +64,11 @@ We changed two settings on the running demo platform: one harmful, one a decoy. 
 
 **The time is traced to its source**
 
-![Where the time goes: rates-db rose from 251 ms to 491.1 ms](docs/images/time.png)
+![Where the time goes: rates-db rose from 251.5 ms to 494.9 ms](docs/images/time.png)
 
 **The decoy change is rejected**
 
-![Explanations compared: the index change is selected, the log retention change is rejected, and extra work stays open](docs/images/explanations.png)
+![Explanations compared: the index change leads, the log retention change is ruled out, and extra work stays unresolved](docs/images/explanations.png)
 
 **One specific fix is proposed**
 
