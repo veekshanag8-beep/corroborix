@@ -36,6 +36,121 @@ Accepted: OpenTelemetry JSON and flat span records.
 - A server that refuses a request (4xx) has not failed. The caller has. This is the OpenTelemetry convention.
 - Calls between services become the dependency map.
 
+## Investigation
+
+**Live services are asked one address at a time.** Before the first step, only the alert and the list of allowed addresses are known: whose each
+one is, and what kind of evidence it serves. A read sends one GET (a second one if the first got no answer), masks the answer, freezes it in the case
+folder and diagnoses again. What to ask next is decided after that. An address that was never asked stays `unread`, without a hash. Every request for the diagnosis is a step in
+the trace, and a test compares the two using the server's own record. The polling that raises the alert is separate, and is not counted.
+
+**A bundle is complete before the first step.** There the loop selects from frozen evidence and fetches nothing. The method line of each package says which of the two it was.
+
+**A live case that is sent back goes on from what it knows.** The frozen answers of earlier rounds are loaded again, without a request and without using the
+budget, except what the reviewer withdrew. The reads that are left go to the reviewer's question first, and to the component that it names.
+
+| Part | Code | Does |
+| --- | --- | --- |
+| Orchestrator | `agent/loop.py` | Runs the steps and keeps the state |
+| Evidence collection | `agent/collector.py` | Reads one source once. A failure becomes a result. Copies are skipped |
+| Timeline | `agent/timeline.py` | Orders events, and says where clocks, gaps or conflicting times leave the order open |
+| Hypothesis evaluation | `agent/ledger.py` | Asks `reasoning/hypotheses.py` after every read and keeps the history of each explanation |
+| Quality control | `agent/quality.py` | Sets questions aside, decides when to stop, and describes what the answer stands on |
+| Report | `approval/package.py`, `render.py` | Writes the trace into the package |
+
+These are deterministic parts of one program. None of them grades evidence or names a cause: `reasoning/` does.
+
+**Which question comes first.** Verdict, cause, support for the cause, rival changes in what failed or feeds it, who else is affected, whatever else could
+contradict the answer, and last components with no known connection.
+
+**What is known before a read.** Of a live address: its service and its kind of evidence. Of a bundle: when the sources are listed, each is scanned once for the names of components that some record declares, and for the kind of record it
+holds. This index says where to look: a source that belongs to the component, one that mentions it, one of somebody else, or not known. It may order the reads and hold a
+conclusion back. It keeps no text, value or time and cannot support a claim, and only what a counted read returns reaches the reasoning. A store without an index falls
+back to file names.
+
+**Which source answers it.** One that may belong to the incident before one of an unrelated component. Then: a new origin if the question is about agreement, the
+best-fitting kind, a name that matches the component, the number of other open questions it could answer, a declared origin, the smaller file, the name.
+This is a fixed order. It is not a measure of information, and no score is calculated.
+
+**When it gives up on a question.** After 3 reads in a row that changed nothing. The search for contradictions is never given up this way. Without an
+answer, questions that were set aside are asked again while the budget lasts.
+
+| Stop | Meaning |
+| --- | --- |
+| `SUFFICIENT` | The answer is settled and no question about it is open |
+| `NO_NEW_INFORMATION` | The questions that remain were set aside |
+| `NO_USEFUL_ACTION` | No unread source fits an open question |
+| `SOURCES_UNAVAILABLE` | Sources that could answer an open question could not be used |
+| `ALL_READ` | Nothing is left to read |
+| `READ_BUDGET` | The 20 reads of a round, or the 25 of a case, were used |
+| `TIME_BUDGET` | Off by default, because the result would depend on the speed of the machine |
+
+A stop never changes a grade, with one exception: while a source that may hold a relevant change or dependency was not read, is empty or cannot be read, a cause is
+reported as a suspicion. The package lists the open questions and everything that was not read.
+
+**Reads.** All rounds of a case share 25 reads, and one round takes at most 20. Sending a case back does not start the count again. When none is left, the decision is recorded and
+no new round starts. Evidence that was already investigated is not read again.
+
+**Changes that name what failed come first.** The index is asked whether an unread change names what the failure names, such as the missing column. This orders the reads and supports nothing.
+
+**A change that was taken back** at least 5 minutes before the failure is not blamed, unless a later record puts it in force again. If the rollback was partial, elsewhere, undated or
+just before the failure, the change stays undecided. A rollback that was only planned, or that failed, changes nothing.
+
+**Known limits**
+
+- The index knows a component only by a declared name. A source that names none is ranked as "not known", and one longer than 2,000,000 characters is scanned only that far.
+- **Similar names are not one service.** `orders-prod` counts as `orders` only if a record declares it: an environment, a copy it names, or an alias. Otherwise the relation is
+  unknown, a change to one is not accepted as the cause for the other, and the package asks for a record that settles it. A declaration counts wherever it stands, in a
+  file of any name, but only in a field for it, such as `aliases`. Fields like `tags` or `related` declare nothing.
+- **A name in a sentence can be part of a longer one.** "sena zono archive" may be another service than "sena zono". If the word beside a spaced name could belong to it and
+  nothing on record settles that, the relation is unknown and the change stays undecided. A clear sentence with an unusual word order can therefore be held back too.
+- **"No change explains it" needs a complete history.** Each package states the coverage for the failing component and everything that is known to feed it:
+
+  | Coverage | Meaning |
+  | --- | --- |
+  | `COMPLETE` | Each of them is covered by a change log that was read, a dependency record names the component, and no relevant source is unread or unreadable |
+  | `PARTIAL` | At least one is covered, but something of the above is missing |
+  | `UNKNOWN` | Nothing that was read shows that any of them is covered |
+
+  A log covers a component if it holds a change to it, states it in its scope (`services`, `coverage`), belongs to it (its record, folder or emitter), or is part of the record
+  of its incident. That a log is the only one, or that it lists other services, shows nothing. A stated period has to reach from the last success to the failure.
+  Only `COMPLETE` lets the package name the data itself as the cause. A log with one change to a service is still taken to hold the others too, unless it states a
+  period or scope: nothing in a capture can prove that a log left nothing out.
+- With many large sources, 20 reads are not enough to read everything about the components involved.
+- **Independence is not verified, so this engine gives no HIGH grade for a cause.** HIGH needs two `VERIFIED_INDEPENDENT` origins, as in Level 1. A relation that is
+  `UNKNOWN`, declared or dependent does not count, and nothing in the project can verify one yet. A finding that meets every other rule is held at MEDIUM, and the
+  package says so.
+
+**What a verifier would have to verify.** Names, labels, file hashes and an operator's word cannot do it: a hash shows that a file did not change, and not who observed
+what it says. Two origins could be called verified if all of this is shown by something the evidence's producer cannot write itself:
+
+| To show | Possible proof | Today |
+| --- | --- | --- |
+| Who recorded it | A signature by a key bound to that recorder, checked against a trusted list | Not recorded. An emitter is a label |
+| That it was captured as recorded | A signed capture receipt with source, time and SHA-256 | A SHA-256, and for live sources the address and time, unsigned |
+| That neither was derived from the other | Signed lineage from the recorder, with no common step | Not recorded |
+| That both observed the event themselves | Different observation points, such as the caller's client and the database server, attested by the deployment | Not recorded |
+
+If one is missing the relation stays `UNKNOWN`. Until producers sign what they record, a verifier would only turn assertions into `VERIFIED_INDEPENDENT`, so none is built.
+
+
+## The check of the plan
+
+There are two checks, and they are kept apart. `reasoning/verify.py` checks the diagnosis before there is a plan. The validation agent (`agent/validator.py`) runs after the
+recommendation was written and before the package is sealed. It goes back to the retrieved records and to what detection measured, and shares no code with the planner.
+
+| It asks | It fails if |
+| --- | --- |
+| Do the cited records exist? | One was never retrieved, is flagged, or is only context |
+| Do the values come from the evidence? | The proposed value is not the one that the change record gives as the earlier one, or the words say something else |
+| Can each criterion be tested? | It is not one of a few known forms, or pass and fail are not opposites |
+| Is it about this incident? | Nothing of that name was measured, the incident would pass it, normal operation would not, or detection would still call the value abnormal |
+| Is policy declared? | A number that is not in the evidence is not named as an assumption |
+| Does the rollback fit? | It restores another state, or its conditions are not the missed criteria |
+
+Whatever is missing or cannot be understood fails. Then the proposed change is withdrawn, only checks that read are left, the package says what was withdrawn and why, and it cannot
+be approved, only rejected or sent back. The agent has no access to any system and applies nothing. It judges whether a plan can be checked, not whether it is wise: explanations in plain
+words, such as notes and the limits of a rollback, are not judged.
+
 ## Cause
 
 Failures are matched to mechanisms in nine YAML files, one per failure class. Each change from the last 72 hours then takes four tests:
@@ -67,6 +182,40 @@ Failures are matched to mechanisms in nine YAML files, one per failure class. Ea
 - **Which credential?** A service has several. A replaced one is a cause only if the error names it, its old version or the whole of what it is
   for, or a record shows it in use for the refused resource. If the error names only a service, a record has to show that this service is
   reached through what the credential is for, such as a gateway. Credential names in configuration files are masked, so those cannot show it.
+- **Did it take place?** Each statement about a change is `COMPLETED`, `NOT_COMPLETED` or `UNCERTAIN` (`reasoning/occurrence.py`). Only `COMPLETED` is evidence of a change.
+
+  | Label | Needs | Examples |
+  | --- | --- | --- |
+  | `COMPLETED` | A construction that ties the doing to the named thing, and no remark, place or time around it that is not understood | "Dropped x", "x was dropped", "The removal of x is done", "Drop x" as the title of a change |
+  | `NOT_COMPLETED` | A denial, refusal, plan or condition | "x was not dropped", "Drop x once approved", "Skip the removal of x" |
+  | `UNCERTAIN` | Anything else | "Drop x: vetoed by the data team", "Dropped x in staging", "Dropped x in my branch", "Drop x tonight", "The review of the removal of x is done" |
+
+  The status of a record (`cancelled`, `planned`, `rolled_back`) counts too, also against recorded values. A change that was made and taken back is no evidence, because
+  nothing shows that it was in effect at the failure. Whether a completed change can cause the failure is judged apart: tidying a script, or skipping a check that would not
+  have kept out the fault, does not. The rules know a limited set of verbs and forms. An unusual
+  opening or remark ends as `UNCERTAIN`, so a real change can stay a suspicion. The whole
+  statement is read: a place counts if it is a known part of a running system, and a title that names a day or an hour announces a change. Unknown places are left open, so
+  "dropped x in Snowflake" stays a suspicion. The rules that ask what kind of change it was get one plain form of it: "the removal of the index on x went live" reads as
+  "remove the index on x". Giving access is never a reason for a refusal.
+- **What shows it?** A description is one sentence by one author. Before a change can be named as the cause, `reasoning/backing.py` asks what else on record shows that it was in effect.
+
+  | On record | The description | Accepted |
+  | --- | --- | --- |
+  | Nothing else | `COMPLETED`, every word of it is understood, and no phrase says where, for whom or by what means | yes |
+  | Nothing else | `COMPLETED` with such a phrase, as in "dropped x from the feed" or "on host 7" | no, a suspicion |
+  | Nothing else | Anything else, such as "dropped x during the offsite" | no, a suspicion |
+  | A deployment status or a diff that touches the thing | `COMPLETED`, with words that are not understood | yes, unless it says where or for whom, or limits it |
+  | The environment of the failure | `COMPLETED`, also with such a phrase | yes, unless words limit it, as in "for one customer" |
+  | What was changed **and** that it was deployed | Unclear | yes, unless it places the change elsewhere, as in "in the simulator" |
+  | The old and the new value | Not in doubt | yes |
+  | Another environment, a feature branch, a dry run, a partial rollout, or a deployment after the failure | Any | no |
+
+  Numbers that only the sentence states are not recorded values. A diff counts only if it carries the identity of the change. The environment of the change has to be that of the
+  failure. These facts show that a change was in effect, not that it caused the failure: time, place, kind and effect are judged as before. A suspicion lists what would settle it.
+  A phrase does not count if it only names the thing ("the index on x"), gives a value ("from integer to text"), a new name or a date. The form decides, not a list of places.
+  Limits: the known words are a list, so real changes in unusual words stay suspicions, and a status or a diff is believed as recorded. A false record is not detected.
+- **Which type?** A type error counts as an effect of a change only if the change states the same field and both types of the error, in the direction that causes it. If one
+  of these is missing, denied or reverted, the change stays a suspicion.
 - **Same thing?** Whole names are compared. `raw-images` and `raw-invoices` are two buckets, although they share a word.
 - **Whose index?** An index belongs to one table. If the slow lookup names its table, the change or a record has to show that the index was on it.
   The name of a setting does not show that.
@@ -100,7 +249,7 @@ Two separate questions, each a sum of fixed points shown in the package. **Neith
 | | | No rival or conflicting evidence | 0.05 |
 | HIGH 0.80, MEDIUM 0.55 | | HIGH 0.85, MEDIUM 0.60 | |
 
-HIGH for the cause also needs a passing counterfactual, two origins and no conflict.
+HIGH for the cause also needs a passing counterfactual, two `VERIFIED_INDEPENDENT` origins and no conflict.
 
 **Challenge.** Each origin is removed in turn and the diagnosis is repeated. If the answer changes, the package names the origin.
 

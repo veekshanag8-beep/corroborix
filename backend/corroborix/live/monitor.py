@@ -10,7 +10,8 @@ from typing import Any
 
 from corroborix.casework import CaseService
 from corroborix.intake.model import norm
-from corroborix.intake.live import LiveSources, capture, failing_services, service_metrics
+from corroborix.intake.live import LiveSources, failing_services, service_metrics
+from corroborix.intake.live import prepare as capture  # the investigation itself asks for the evidence
 from corroborix.reasoning.facts import FLAKY_WINDOW, SLOW, Series
 
 # Fewer readings than this do not show what is normal.
@@ -84,6 +85,7 @@ def reach(package: dict[str, Any], started: set[str]) -> set[str]:
 class LiveMonitor:
     def __init__(self, sources: LiveSources, cases: CaseService) -> None:
         self.sources, self.cases = sources, cases
+        cases.live = sources
         self.state: dict[str, Any] = {"platform": sources.name, "services": list(sources.services), "failing": {}, "silent": [], "slow": {}, "flaky": {},
                                       "checked_at": None, "open_case": None, "open_cases": [], "error": None}
         self._open: list[OpenCase] = []

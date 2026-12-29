@@ -90,6 +90,16 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
                 add(f"- {_clean(item['statement'])}{_cite(item['evidence'])}")
             add("")
         _recommendation(add, finding["recommendation"])
+        if plan := finding.get("plan_validation"):
+            add("## Check of the plan\n")
+            add(f"Result: **{plan['result'].lower().replace('_', ' ')}**. {plan['rule']}\n")
+            if plan["withdrawn"]:
+                add(f"Withdrawn: {_clean(plan['withdrawn'])}\n")
+            for row in plan["checks"]:
+                add(f"- {row['result']}: {_clean(row['check'])}. {_clean(row['detail'])}{_cite(row['evidence'], 2)}")
+            for text in plan["assumptions"]:
+                add(f"- Assumed: {_clean(text)}")
+            add("")
         add("## How the confidence was scored\n")
         add("| Criterion | Points | Reason |\n|---|---|---|")
         for row in finding["confidence"]["rubric"]:
@@ -134,9 +144,16 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
         lines.extend(f"- {_clean(item['text'])}{_cite(item['evidence'])}" for item in package["precedents"])
         add("")
     add("## Investigation steps\n")
+    add(f"{package['investigation']['method']}\n")
     for step in package["investigation"]["steps"]:
-        add(f"{step['step']}. Read `{_clean(step['source'])}`. {_clean(step['question'])} {_clean(step['found'])} {_clean(step['effect'])}")
-    add(f"\n{package['investigation']['stopped_because']}\n")
+        sent = f" ({_clean(step['provenance']['via'])})" if step["provenance"].get("requests") else ""
+        add(f"{step['step']}. Read `{_clean(step['source'])}`{sent}. {_clean(step['question'])} {_clean(step['found'])} {_clean(step['effect'])}")
+    used = package["investigation"]
+    limit = f" of at most {used['read_limit_in_total']}" if used["read_limit_in_total"] else ""
+    add(f"\n{used['stopped_because']} Reads: {used['reads_used']} in this round, {used['reads_in_total']}{limit} for the whole case."
+        + (f" Requests sent to live services: {used['requests_sent']}." if used.get("requests_sent") else "")
+        + (f" {len(used['evidence_kept'])} source(s) of earlier rounds were kept and not asked for again." if used.get("evidence_kept") else "") + "\n")
+    _progress(add, package["investigation"])
     add("## Record\n")
     masked = ", ".join(f"{count} {name}" for name, count in sorted(package["masking"]["by_class"].items())) or "none found"
     add(f"- Masked values: {masked}")
@@ -146,6 +163,44 @@ def render_markdown(package: dict[str, Any], decision: dict[str, Any] | None = N
     add(f"- Package SHA-256: `{package['package_sha256']}`")
     add("- Nothing was executed. Corroborix has no means of changing the investigated system.")
     return "\n".join(lines) + "\n"
+
+
+def _progress(add: Any, trace: dict[str, Any]) -> None:
+    """How the hypotheses changed, what stays open, and what the order of events does not show."""
+
+    if trace["hypotheses"]:
+        add("### How the explanations changed\n")
+        several = len({entry["finding"] for entry in trace["hypotheses"]}) > 1
+        for entry in trace["hypotheses"][:12]:
+            path = ", then ".join(f"{item['status'].lower().replace('_', ' ')} (step {item['step']})" for item in entry["history"])
+            about = f"For {_clean(entry['finding'])}: " if several else ""
+            add(f"- {about}{_clean(entry['statement'])} {path[:1].upper()}{path[1:]}.")
+        add("")
+    stop = trace["stop"]
+    if stop["open_questions"]:
+        add("### Still open\n")
+        for text in stop["open_questions"]:
+            add(f"- {_clean(text)}")
+        add("")
+    if stop["not_read"]:
+        shown = ", ".join(f"`{_clean(name)}`" for name in stop["not_read"][:20])
+        add(f"Not read ({len(stop['not_read'])}): {shown}{', ...' if len(stop['not_read']) > 20 else ''}\n")
+    order = trace["timeline_review"]
+    doubts = [f"{row['source']} recorded nothing for {row['minutes']:g} min from {row['from']}." for row in order["gaps"]] + [
+        f"{row['what']} is stamped {row['from']} by one source and {row['to']} by another." for row in order["conflicts"]]
+    unsure = sum(1 for row in order["events"] if row["order"] == "UNCERTAIN")
+    if unsure:
+        doubts.append(f"{unsure} event(s) follow another so closely, by another clock, that their order is not known.")
+    if doubts:
+        add("### Doubts about the times\n")
+        for text in doubts:
+            add(f"- {_clean(text)}")
+        add("")
+    if trace["known_limitations"]:
+        add("### Known limitations\n")
+        for text in trace["known_limitations"]:
+            add(f"- {_clean(text)}")
+        add("")
 
 
 def _signals(add: Any, package: dict[str, Any]) -> None:

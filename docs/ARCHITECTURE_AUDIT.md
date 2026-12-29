@@ -8,7 +8,7 @@ found in the code and then reproduced by running it. Scores and what was fixed a
 
 ```mermaid
 flowchart LR
-  M["live/monitor.py<br/>polls with GET"] --> C["intake/live.py<br/>freezes a capture"]
+  M["live/monitor.py<br/>polls with GET"] --> C["intake/live.py<br/>asks one address at a time,<br/>freezes each answer"]
   F["Folder, ZIP, JSON"] --> I
   C --> I["intake/<br/>parse, mask, flag"]
   I --> L["agent/loop.py<br/>asks the weakest question,<br/>reads one source"]

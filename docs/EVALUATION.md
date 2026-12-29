@@ -28,6 +28,23 @@ All test incidents are simulated.
 | Documentation | 2 | 1.5 | 1.8 | This folder, slides and a demo guide | `docs/` | |
 | **Total** | **100** | **73.5** | **86** | | | |
 
+## Evidence added to four labelled incidents
+
+On 29 December 2026 the evidence of four visible incidents was completed. Their labels said what had happened, but their evidence did not show it, and the approved evidence rules do not
+let the engine name a cause that is only likely. Labels, expected results, thresholds and the gate are unchanged.
+
+| Incident | Set | Added |
+| --- | --- | --- |
+| `pubsub_backlog` | First look | Messages received and processed per minute, from the same monitoring as the queue |
+| `currency_feed_values` | First look | Which service and period the empty change log covers, and the lineage of the service |
+| `java_heap_after_config` | Second look | Heap in use, as the runtime reports it |
+| `role_removed_from_reader` | Second look | The name of the bucket, in the refusal and in the access change |
+
+**This makes the sets easier,** and the additions were chosen knowing what the engine asks for. Under the gate's count, the same engine went from 39 to 45 of 48 on first look and from 51 to 57 of 60 on second look.
+That shows that labels and rules now agree. It does not show that the engine got better, and scores from before and after cannot be compared. Neither set is unseen.
+
+**Still missed:** `firewall_rule`. A firewall change shortly before a connection timeout stays a suspicion, even if a record names the blocked address or the rule. The incident was left as it was.
+
 ## Why it is not 90
 
 The missing points need things that code alone cannot supply: real incidents, an outside security review, operators' feedback, and

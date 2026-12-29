@@ -35,6 +35,12 @@ def typed(summary: str, kind: str = "deployment", **more: Any) -> dict[str, Any]
     return {**deploy("SET", 18, summary), "change_type": kind, **more}
 
 
+def _where(summary: str) -> dict[str, str]:
+    """These phrases may say where a change was made, so the record has to say it."""
+
+    return {"environment": "production"} if summary.endswith((" for the dashboard", " from the feed", " in production")) else {}
+
+
 # -- 1: a shared name --------------------------------------------------------------------------
 @pytest.mark.parametrize("summary", ["docs: describe order_id in the readme", "Add a chart of order_id to the dashboard", "Add unit tests for order_id",
                                      "Add unit tests for the unique order_id check", "Fix typo in comment about order_id", "Release 3.2: log order_id on success",
@@ -56,7 +62,7 @@ def test_documenting_or_testing_a_function_does_not_break_it(case: Any, summary:
 
 @pytest.mark.parametrize("summary", ["Refactor build_label", "Support two currencies in build_label", "Fix rounding in build_label and add tests", "Fix build_label for the dashboard"])
 def test_a_release_that_changed_the_crashing_function_is_still_the_cause(case: Any, summary: str) -> None:  # noqa: F811
-    convicts(case(**crash(TYPE_ERROR, typed(summary))))
+    convicts(case(**crash(TYPE_ERROR, typed(summary, **_where(summary)))))
 
 
 # -- 2: a filler word is not a name ------------------------------------------------------------
@@ -71,7 +77,7 @@ def test_a_filler_word_is_not_the_name_of_a_column(case: Any, message: str, summ
 @pytest.mark.parametrize(("message", "summary"), [("column region not found in input", "Drop column region"), ("column `is_open` not found", "Rename column is_open to open_flag"),
                                                   ("column 'use' not found in input", "Drop column 'use' from the feed")])
 def test_a_column_that_the_change_dropped_is_still_the_cause(case: Any, message: str, summary: str) -> None:  # noqa: F811
-    convicts(case(**crash(message, typed(summary, "schema"))))
+    convicts(case(**crash(message, typed(summary, "schema", **_where(summary)))))
 
 
 # -- 3: gone, but somewhere else ---------------------------------------------------------------
@@ -120,7 +126,7 @@ def test_a_credential_for_something_similar_is_not_the_cause(case: Any, message:
     ("401 Unauthorized while loading rates", "Rotated API key for rates"), ("401 Unauthorized from payments", "Routine rotation of the payments API key"),
     ("401 Unauthorized from payments", "Rotated secret for payments in production"), ("401 Unauthorized from the rates dashboard", "Rotated API key for rates dashboard")])
 def test_the_credential_that_the_error_is_about_is_still_the_cause(case: Any, message: str, summary: str) -> None:  # noqa: F811
-    convicts(case(**crash(message, typed(summary, "secret"))))
+    convicts(case(**crash(message, typed(summary, "secret", **_where(summary)))))
 
 
 # -- 5: an order that rests on two clocks ------------------------------------------------------
@@ -141,7 +147,8 @@ def test_a_close_order_between_two_clocks_is_not_highly_certain(case: Any, minut
 def test_a_clear_order_between_two_clocks_keeps_its_certainty(case: Any, minute: float) -> None:  # noqa: F811
     package = case(**memory_cut(minute))
     convicts(package)
-    assert judge(package)[1] == "HIGH"
+    assert judge(package)[1] == "MEDIUM"
+    assert any("Held at MEDIUM" in text for text in package["investigation"]["known_limitations"])  # only for want of verified origins
 
 
 # -- 6: a metric that repeats the setting ------------------------------------------------------

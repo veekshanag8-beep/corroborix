@@ -1,5 +1,8 @@
 # Every incident, with its package and trace
 
+> [!NOTE]
+> **The published packages come from an earlier engine version and have not been regenerated.** Their HIGH grades for a cause are historical. The current engine gives HIGH for a cause only with `VERIFIED_INDEPENDENT` evidence, which nothing provides yet, so a cause is MEDIUM at most.
+
 Written by `python submission/build.py`. Nothing here is edited by hand. All incidents are synthetic.
 
 | Total | Value |

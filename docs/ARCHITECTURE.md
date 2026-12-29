@@ -14,10 +14,10 @@ flowchart TB
   F["Folder, ZIP or JSON"]
   S -- "GET only" --> GW["Read-only gateway<br/>closed list of addresses"]
   PR -- "GET only" --> GW
-  GW --> MON["Monitor<br/>detects, then freezes a capture"]
+  GW --> MON["Monitor<br/>detects, then raises an alert"]
   MON --> IN["Intake<br/>hash, mask, flag, parse"]
   F --> IN
-  IN --> LOOP["Investigation loop<br/>at most 20 reads"]
+  IN --> LOOP["Investigation loop<br/>chooses one source, reads it,<br/>diagnoses again, at most 20 reads"]
   LOOP <--> RE["Reasoning<br/>baselines, spans, causal tests, stability"]
   RE --> VE["Verification<br/>11 checks"]
   VE --> REM["Recommendation<br/>risk, impact, validation, rollback"]
@@ -36,8 +36,8 @@ They are stages of one program, not six AI models. Each stage has its own input,
 
 | Responsibility | Code | Produces |
 | --- | --- | --- |
-| 1. Signal monitoring | `live/monitor.py`, `intake/live.py`, `reasoning/facts.py` | A frozen capture, and one record per abnormal signal |
-| 2. Observability investigation | `agent/loop.py`, `agent/planner.py`, `reasoning/traces.py` | Which source was read, why, and what it changed |
+| 1. Signal monitoring | `live/monitor.py`, `intake/live.py`, `reasoning/facts.py` | An alert, the addresses that may be asked, and one record per abnormal signal |
+| 2. Observability investigation | `agent/`, `reasoning/traces.py` | Which source was read, why, what it changed, and why reading ended |
 | 3. Root cause analysis | `reasoning/assess.py`, `causal.py`, `hypotheses.py` | Explanations compared, with evidence for and against |
 | 4. Evidence verification | `reasoning/verify.py`, `stability.py`, `independence.py` | 11 checks, and what happens if one origin is removed |
 | 5. Remediation planning | `remediation/build.py` | One specific action, or read-only checks |
@@ -59,9 +59,9 @@ sequenceDiagram
   end
   Note over M: a signal stays abnormal
   M->>S: GET every source once
-  M->>E: frozen capture
+  M->>E: alert and allowed addresses
   loop until nothing unread matters, or 20 reads
-    E->>E: ask the weakest open question, read one source, diagnose again
+    E->>E: ask the weakest open question, read one source (live: one GET), diagnose again
   end
   E->>E: verify, plan, seal
   E->>D: store package

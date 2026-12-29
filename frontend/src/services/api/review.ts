@@ -47,13 +47,27 @@ export interface Recommendation {
   validation: null | { before: string[]; after: { measure: string; now: string; expect: string; pass_if: string; fail_if: string; source: string }[]; watch_for: string; watch_source: string };
   rollback: null | { when: string[]; steps: string[]; restore_to?: unknown; limitations: string[]; known_good: { available: boolean; note: string; setting?: string; value?: unknown } };
 }
+/** The validation agent's check of the plan. `verification` is the check of the diagnosis. */
+export interface PlanValidation {
+  result: 'PASS' | 'FAIL' | 'NOT_APPLICABLE'; checks: { check: string; result: 'PASS' | 'FAIL'; detail: string; evidence: string[] }[];
+  failures: string[]; assumptions: string[]; rule: string; withdrawn: string | null;
+}
 export interface Finding {
   component: string; failure_domain: string; failure_domain_title: string; mechanism: string | null; root_cause_status: string; root_cause: string;
   confidence: Confidence; hypotheses: Hypothesis[]; knowledge: Knowledge; verification: Verification;
   severity: string; severity_reasons: string[]; causal_chain: ChainLink[]; cause_checks: Check[]; origins: Record<string, string[]>;
-  competing_causes: OtherCause[]; ruled_out: OtherCause[]; contradicting_evidence: { statement: string; evidence: string[] }[]; recommendation: Recommendation;
+  competing_causes: OtherCause[]; ruled_out: OtherCause[]; contradicting_evidence: { statement: string; evidence: string[] }[]; recommendation: Recommendation; plan_validation?: PlanValidation;
 }
-export interface Step { step: number; source: string; question: string; why: string; hypothesis: string; found: string; effect: string; after: string; planner: string }
+export type LedgerStatus = Hypothesis['status'] | 'WITHDRAWN';
+/** One real read. Fields that may be absent are absent from packages made by earlier versions. */
+export interface Step {
+  step: number; id?: string; tool?: string; source: string; question: string; why: string; hypothesis: string; outcome?: 'READ' | 'EMPTY' | 'UNUSABLE' | 'FAILED' | 'REJECTED'; found: string; evidence?: string[];
+  effect: string; before: string; after: string; changed?: boolean; then?: string; records?: number; planner: string;
+  hypothesis_changes?: { id: string; from: LedgerStatus | null; to: LedgerStatus }[]; provenance?: { sha256?: string; via?: string; requests?: number };
+}
+export interface Action { id: string; agent: string; action: string; step: string | null; status: 'DONE' | 'FAILED'; detail: string; refs: string[]; tool_call: boolean; model_call: boolean }
+export interface LedgerEntry { id: string; statement: string; component: string | null; status: LedgerStatus; reason: string; missing: string[]; supporting_evidence: string[]; contradicting_evidence: string[] }
+export interface ChangeHistory { component: string; coverage: 'COMPLETE' | 'PARTIAL' | 'UNKNOWN'; states: Record<string, string>; missing: string[] }
 export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
 export interface Package {
   package_id: string; anomalies: Anomaly[]; detection_confidence: Confidence; traces: Traces; workflow: { stage: string; module: string; did: string; uses_model: boolean }[];
@@ -62,7 +76,10 @@ export interface Package {
   missing_evidence: string[]; dependency_graph: { from: string; to: string; evidence: string }[]; evidence: EvidenceRecord[];
   sources: { source_id: string; status: string; detail: string; sha256: string; records: number }[];
   untrusted_instructions: { evidence: string[]; text: string; handling: string }[]; masking: { by_class: Record<string, number>; note: string };
-  investigation: { steps: Step[]; stopped_because: string; reads_used: number; sources_available: number; model_usage: { model: string | null; calls: number; input_tokens: number; output_tokens: number } };
+  investigation: {
+    method?: string; steps: Step[]; stopped_because: string; stop?: { code: string; reason: string; open_questions: string[] }; reads_used: number; reads_in_earlier_rounds?: number; reads_in_total?: number; read_limit_in_total?: number | null; sources_available: number;
+    tool_calls?: number; requests_sent?: number; evidence_kept?: string[]; actions?: Action[]; hypotheses?: LedgerEntry[]; change_history?: ChangeHistory[]; known_limitations?: string[]; timing?: { step: string; at: string; duration_ms: number }[]; model_usage: { model: string | null; calls: number; input_tokens: number; output_tokens: number };
+  };
   reviewer_question: null | { question: string; answer: string; sources_withdrawn: string[] }; package_sha256: string;
 }
 export interface DecisionRecord { revision: number; decision: Decision; reviewer: string; reason: string; decided_at: string; package_sha256: string }

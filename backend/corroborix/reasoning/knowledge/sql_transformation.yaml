@@ -4,7 +4,7 @@ mechanisms:
   - id: cast_failure
     title: failed to convert a value in a SQL transformation
     evidence:
-      - '\bCAST\b.{0,80}(?:error|fail|invalid)|(?:error|fail\w*|invalid|bad) .{0,40}\bCAST\b|(?:bad|invalid) (?:int64|numeric|float64?|double|date|timestamp|decimal|input syntax) ?(?:value|for)|could not (?:convert|parse) .{0,60}(?:to|as)|conversion failed|invalid input syntax for|cannot convert'
+      - '\bCAST\b.{0,80}(?:error|fail|invalid)|(?:error|fail\w*|invalid|bad) .{0,40}\bCAST\b|(?:bad|invalid) (?:int64|numeric|float64?|double|date|timestamp|decimal|input syntax) ?(?:value|for)|could not (?:convert|parse) .{0,60}(?:to|as)|conversion failed|invalid input syntax for|cannot (?:be )?(?:cast|convert)'
     specificity: 3
     plain_weight: 3
     plain:

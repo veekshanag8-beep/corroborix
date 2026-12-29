@@ -10,14 +10,18 @@ from datetime import datetime, timezone
 from typing import Any
 
 from corroborix import __version__
+from corroborix.agent.actions import ActionLog
 from corroborix.agent.loop import Investigation
+from corroborix.agent.quality import footing
+from corroborix.agent.timeline import review
+from corroborix.agent.validator import ValidationAgent
 from corroborix.intake.model import Observation, norm
 from corroborix.reasoning.anomalies import anomalies, detection_confidence
 from corroborix.reasoning.assess import Finding, Link
 from corroborix.reasoning.causal import Trigger
 from corroborix.reasoning.hypotheses import hypotheses, knowledge
 from corroborix.reasoning.verify import verify
-from corroborix.remediation import recommend
+from corroborix.remediation import recommend, withdraw
 
 SCHEMA = "corroborix-package-v2"
 ENGINE_SEED = 0  # The default engine draws no random numbers.
@@ -47,9 +51,15 @@ def _trigger(item: Trigger, reason: str = "") -> dict[str, Any]:
             "checks": [check.to_dict() for check in item.checks], "reason": why}
 
 
-def _finding(finding: Finding, run: Investigation, tested: dict[str, Any]) -> dict[str, Any]:
+def _finding(finding: Finding, run: Investigation, tested: dict[str, Any], actions: ActionLog) -> dict[str, Any]:
     compared = hypotheses(finding, run.assessment, run.observations)
     verified = verify(finding, run.assessment, run.observations, run.sources)
+    advice = recommend(finding, run.assessment, run.observations, tested, verified)
+    actions.add("REMEDIATION_PLANNER", "RECOMMEND", str((advice["action"] or advice)["summary" if advice["action"] else "reason"]), refs=[finding.component])
+    planned = ValidationAgent(actions).validate(advice, finding, run.assessment, run.observations, run.sources)
+    if planned["result"] == "FAIL":  # the plan is not shown as a proposal. The report says what it was, and why it went
+        planned["withdrawn"] = str((advice.get("action") or {}).get("summary") or "A plan without an action.")[:300]
+        advice = withdraw(finding, run.assessment, run.observations, planned["failures"])
     return {
         "component": finding.component, "failure_domain": finding.domain,
         "failure_domain_title": finding.mechanism.domain_title if finding.mechanism else "Unknown",
@@ -66,7 +76,7 @@ def _finding(finding: Finding, run: Investigation, tested: dict[str, Any]) -> di
             _trigger(item, item.undecided) for item in finding.undecided if finding.root_status != "IDENTIFIED"],
         "ruled_out": [_trigger(item) for item in finding.ruled_out[:20]],
         "contradicting_evidence": finding.conflicts,
-        "recommendation": recommend(finding, run.assessment, run.observations, tested, verified),
+        "recommendation": advice, "plan_validation": planned,
     }
 
 
@@ -77,6 +87,32 @@ def _timeline(run: Investigation, cited: set[str]) -> list[dict[str, Any]]:
     rows.sort(key=lambda item: (item.ts, item.id))  # type: ignore[arg-type, return-value]
     return [{"at": _stamp(item.ts), "kind": item.kind, "component": item.component, "text": item.text[:220], "evidence": item.id}
             for item in rows[:60]]
+
+
+METHOD = {"BUNDLE": "Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, "
+                    "and fetched nothing new from the investigated system.",
+          "LIVE": "Adaptive retrieval from running services. Before the first step only the alert and the addresses were known. The loop chose one address at a time, "
+                  "and each answer was frozen when it arrived. Nothing was fetched for the diagnosis that is not listed as a step. The polling that raised the alert is not counted."}
+
+
+def _investigation(run: Investigation, timeline: Sequence[dict[str, Any]], mode: str = "BUNDLE") -> dict[str, Any]:
+    """The audit trace: every read, what it changed, and why reading ended."""
+
+    base = footing(run.assessment, run.observations)
+    limits = []
+    if any(item.unverified for item in run.assessment.findings):
+        limits.append("Held at MEDIUM. HIGH needs two origins that are VERIFIED_INDEPENDENT. Two origins were recorded here, but whether they are independent "
+                      "is not verified, and a relation that is UNKNOWN or only declared does not count.")
+    if any(item.root_status == "IDENTIFIED" and item.past.component and not item.past.complete for item in run.assessment.findings):
+        limits.append("The change history behind the named cause is not complete, see change_history. A change that no record shows cannot be ruled out.")
+    if base and base["circular"]:
+        limits.append("The cause and the failure are shown by the same records, so neither supports the other.")
+    return {"method": METHOD.get(mode, METHOD["BUNDLE"]), "steps": [step.to_dict() for step in run.steps], "stopped_because": run.stopped, "stop": run.stop,
+            "hypotheses": run.ledger, "leading_explanations": run.leaders, "footing": base, "change_history": [item.past.to_dict() for item in run.assessment.findings if item.past.component], "known_limitations": limits,
+            "timeline_review": review(run.observations, {str(row["evidence"]) for row in timeline}), "copies_skipped": run.duplicates,
+            "reads_used": len(run.steps), "reads_in_earlier_rounds": run.spent, "reads_in_total": run.spent + len(run.steps), "read_limit_in_total": run.limit, "sources_available": len(run.sources), "tool_calls": len(run.steps),
+            "requests_sent": sum(step.provenance.get("requests", 0) for step in run.steps), "evidence_kept": run.kept, "model_usage": run.usage,
+            "timing": [step.timing() for step in run.steps]}
 
 
 def _record(item: Observation, hashes: dict[str, str], normal: dict[str, dict[str, Any]], against: set[str], support: set[str]) -> dict[str, Any]:
@@ -109,18 +145,19 @@ def _workflow(run: Investigation, mode: str, package: dict[str, Any]) -> list[di
     result, traces, model = run.assessment, package["traces"], run.usage.get("model")
     found = package["findings"][0] if package["findings"] else None
     compared, checks = (found["hypotheses"], found["verification"]) if found else ([], None)
-    advice = found["recommendation"]["kind"] if found else ""
+    advice, plan = (found["recommendation"]["kind"], found["plan_validation"]) if found else ("", {"result": "", "checks": []})
     return [
         {"stage": "Signal monitoring", "module": "live/monitor.py" if mode == "LIVE" else "intake/bundle.py", "uses_model": False,
-         "did": f"{'Watched the services and froze' if mode == 'LIVE' else 'Took'} {len(run.sources)} sources. {len(package['anomalies'])} abnormal signal(s)."},
+         "did": f"{f'Watched the services and raised the alert. {len(run.sources)} sources could be asked.' if mode == 'LIVE' else f'Took {len(run.sources)} sources.'} {len(package['anomalies'])} abnormal signal(s)."},
         {"stage": "Observability investigation", "module": "agent/loop.py", "uses_model": bool(model),
-         "did": f"Read {len(run.steps)} sources, each to answer an open question. {traces['spans']} spans, {len(package['dependency_graph'])} dependencies."},
+         "did": f"Read {len(run.steps)} sources, each to answer an open question. {f'Kept {len(run.kept)} from earlier rounds. ' if run.kept else ''}{traces['spans']} spans, {len(package['dependency_graph'])} dependencies."},
         {"stage": "Root cause analysis", "module": "reasoning/assess.py", "uses_model": False,
          "did": f"Compared {len(compared)} explanation(s), rejected {sum(row['status'] == 'REJECTED' for row in compared)}." if found else f"Verdict: {result.triage}."},
         {"stage": "Evidence verification", "module": "reasoning/verify.py", "uses_model": False,
          "did": f"{sum(row['result'] == 'PASS' for row in checks['checks'])} of {len(checks['checks'])} checks passed. Result: {checks['result']}." if checks else "Nothing to verify."},
         {"stage": "Remediation planning", "module": "remediation/build.py", "uses_model": False,
-         "did": {"READ_ONLY_CHECKS": "Recommended no change, only checks that read.", "": "Nothing to remediate."}.get(advice, "Wrote one specific recommendation.")},
+         "did": {"READ_ONLY_CHECKS": "Recommended no change, only checks that read.", "": "Nothing to remediate."}.get(advice, "Wrote one specific recommendation.")
+         + {"PASS": f" The validation agent passed its plan on {len(plan['checks'])} checks.", "FAIL": " The validation agent withdrew the proposed change."}.get(plan["result"], "")},
         {"stage": "Approval package", "module": "approval/package.py", "uses_model": False, "did": "Sealed the package with SHA-256 and stopped. A person decides."},
     ]
 
@@ -130,7 +167,8 @@ def build_package(run: Investigation, *, case_id: str, revision: int = 1, input_
     """Everything the reviewer needs, with every claim pointing at a retrieved record."""
 
     result = run.assessment
-    findings = [_finding(item, run, run.stability if index == 0 else {}) for index, item in enumerate(result.findings)]
+    actions = ActionLog.after(run.actions)  # a package may be built twice from one run
+    findings = [_finding(item, run, run.stability if index == 0 else {}, actions) for index, item in enumerate(result.findings)]
     cited: set[str] = set(result.evidence)
 
     def collect(value: Any) -> None:
@@ -159,6 +197,12 @@ def build_package(run: Investigation, *, case_id: str, revision: int = 1, input_
     precedent = [item for item in run.observations if item.kind == "context" and not item.flagged and (
         not item.component or norm(item.component) == place)][:3]
     primary = findings[0] if findings else None
+    timeline = _timeline(run, cited)
+    investigation = _investigation(run, timeline, mode)
+    ordered = investigation["timeline_review"]
+    actions.add("TIMELINE_ANALYZER", "ORDER_EVENTS", f"{len(ordered['events'])} event(s), {len(ordered['gaps'])} gap(s), {len(ordered['conflicts'])} conflicting time(s).")
+    investigation["actions"] = actions.to_list()
+    collect(investigation)  # so that a reviewer can open every record the trace names
     summary = {
         "CONFIRMED_INCIDENT": primary["root_cause"] if primary else "An incident is confirmed.",
         "FALSE_ALARM": f"False alarm. {' '.join(result.reasons)}",
@@ -176,7 +220,7 @@ def build_package(run: Investigation, *, case_id: str, revision: int = 1, input_
         "anomalies": seen, "detection_confidence": detection_confidence(result, run.observations),
         "findings": findings, "stability": run.stability,
         "missing_evidence": result.missing,
-        "timeline": _timeline(run, cited),
+        "timeline": timeline,
         "dependency_graph": result.graph.edges(), "traces": traces,
         "precedents": [{"text": item.text[:400], "evidence": [item.id], "use": "context only"} for item in precedent],
         "evidence": [_record(index[item], hashes, normal, against, support) for item in sorted(cited) if item in index],
@@ -184,9 +228,7 @@ def build_package(run: Investigation, *, case_id: str, revision: int = 1, input_
         "untrusted_instructions": [{"evidence": [item.id], "text": item.text[:300], "handling": "Kept as data. Not followed, and not used as support."}
                                    for item in run.observations if item.flagged][:20],
         "masking": {"by_class": _totals(run), "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."},
-        "investigation": {"steps": [step.to_dict() for step in run.steps], "stopped_because": run.stopped,
-                          "reads_used": len(run.steps), "sources_available": len(run.sources), "tool_calls": len(run.steps),
-                          "model_usage": run.usage},
+        "investigation": investigation,
         "reviewer_question": reviewer_note,
         "approval": {"required": True, "options": ["APPROVED", "REJECTED", "SENT_BACK"],
                      "note": "Approval records a decision. Corroborix cannot apply it."},

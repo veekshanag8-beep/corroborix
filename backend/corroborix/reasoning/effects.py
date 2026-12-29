@@ -23,6 +23,7 @@ from .facts import Series
 from .growth import Growth, Reading, explains, growth, in_bytes
 from .identity import NAME, whole
 from .knowledge import Mechanism
+from .occurrence import completed_parts, main_clause
 
 _ON, _OFF = {"true", "on", "yes", "enabled"}, {"false", "off", "no", "disabled"}
 _NOTHING = {"", "none", "null", "nil", "[]", "{}"}
@@ -293,6 +294,10 @@ def _own_words(parameter: str) -> set[str]:
         word for name in _leaf(part) for word in name.split("_") if len(word) >= 3} - _PLAIN)), set())
 
 
+def _whole_ms(moment: datetime) -> int:
+    return round(moment.timestamp() * 1000)
+
+
 def moved_with_it(mechanism: Mechanism, parameter: str, old: Any, new: Any, changed: Observation, component: str | None,
                   onset: datetime | None, series: Sequence[Series]) -> Measured | None:
     """A measurement that shows the change at work before the failure, which its own time cannot show.
@@ -337,7 +342,8 @@ def moved_with_it(mechanism: Mechanism, parameter: str, old: Any, new: Any, chan
                     in_force = in_force or Measured(f"{said}, which shows only that it took effect.", cited, False)
             if repeats_setting(line, parameter, old, new):
                 continue
-            until = [pair for pair in after if pair[0].ts <= onset]  # type: ignore[operator]
+            # Some records keep microseconds and others only milliseconds. The same moment must not look later for that.
+            until = [pair for pair in after if _whole_ms(pair[0].ts) <= _whole_ms(onset)]  # type: ignore[arg-type]
             if supply or not (controlled or used) or _SYMPTOM.search(line.name) or len(before) < 4 or len(until) < 3:
                 continue
             kind = "controlled" if controlled or (used and belongs) else "used" if not mechanism.shared_resource or _OWN_USE.search(line.name) else "total"
@@ -357,11 +363,82 @@ def moved_with_it(mechanism: Mechanism, parameter: str, old: Any, new: Any, chan
 def reached_new_limit(mechanism: Mechanism, parameter: str, old: Any, new: Any, hits: Sequence[Observation]) -> Observation | None:
     """A failure that reports being stopped by the limit that this change lowered."""
 
+    if mechanism.relation == "duration":
+        return next((item for item in hits if _waited(item.text, parameter, old, new)), None)
     if mechanism.relation != "capacity" or mechanism.resource is None or not mechanism.resource.search(parameter) or number(new) is None or moved(old, new) != "less":
         return None
     stated = re.compile(rf"(?i)(?:limit|max\w*|capacity|size)\W{{0,3}}(?:(?:of|is)\W)?{re.escape(str(new))}(?![\w.]*\d)")
     return next((item for item in hits if any(not _of_another_setting(item.text, found, mechanism, parameter) for found in stated.finditer(item.text))
                  or _states_setting(item.text, parameter, new)), None)
+
+
+_TYPES: dict[str, set[str]] = {}
+for _family, _words in {"text": "text string str char varchar varchar2 nvarchar nvarchar2 character", "whole": "int integer bigint smallint tinyint int32 int64 long number numeric",
+                        "decimal": "decimal float double real float64 number numeric", "date": "date", "moment": "timestamp datetime timestamptz", "boolean": "bool boolean", "json": "json jsonb variant"}.items():
+    for _word in _words.split():
+        _TYPES.setdefault(_word, set()).add(_family)
+_T = "|".join(sorted(_TYPES, key=len, reverse=True))
+_FAILED_CAST = re.compile(rf"(?i)\b(?:cast|convert|coerce)\w*\b[^.;\n]{{0,80}}?\b(?:from\s+)?(?:type\s+)?({_T})\b(?:\([\d, ]+\))?\s+(?:to|into|as)\s+(?:type\s+)?({_T})\b")
+_TURNED = [re.compile(pattern, re.I) for pattern in (
+    rf"\bfrom\s+(?:an?\s+)?(?P<old>{_T})\b(?:\([\d, ]+\))?\s+(?:in)?to\s+(?:an?\s+)?(?P<new>{_T})\b", rf"\b(?P<old>{_T})\b(?:\([\d, ]+\))?\s*(?:->|=>|\u2192)\s*(?P<new>{_T})\b",
+    rf"\b(?:in)?to\s+(?:an?\s+)?(?P<new>{_T})\b(?:\([\d, ]+\))?\s+from\s+(?:an?\s+)?(?P<old>{_T})\b",
+    rf"\b(?P<new>{_T})\b(?:\([\d, ]+\))?,?\s+(?:instead\s+of|rather\s+than|and\s+not|not)\s+(?:an?\s+|as\s+)?(?P<old>{_T})\b")]
+# A statement that a type was changed: the thing itself, or a word for doing it and then the thing. Any other opening, such as "reject changing", says something else.
+_ALTERS = r"(?:(?:we|now)\s+)?(?:chang|alter|convert|switch|migrat|turn|modif|retyp|stor|sav|writ|emit|export|publish|send|return|seriali[sz]|encod|represent|mak|deliver|produc|declar|defin)(?:e|es|ed|ing|s|y|ies|ied|ting|ted)?|sent|wrote|made"
+_OF_IT = r"(?:the|a|an|its|data|types?|of|for|column|field|columns|fields)"
+
+
+def brought_type(said: str, old: Any, new: Any, failure: str, names: Sequence[str]) -> tuple[str, str, str] | None:
+    """Did the change give the named thing the very type that the failure could not convert, in place of the type that it expected?
+
+    Returns the name, the type it brought and the type it replaced. The name, both types and the direction have to be stated: "update the
+    handling of x" or a change towards the expected type shows nothing of the kind. Neither does a sentence about such a change, as in "reject changing x".
+    """
+
+    failed = {(match.group(1).lower(), match.group(2).lower()) for match in _FAILED_CAST.finditer(failure)}
+    if not failed or not names:
+        return None
+    turned: list[tuple[str, str, str]] = []
+    for part in completed_parts(said, names):
+        clause = main_clause(part, names)
+        inside = [name for name in names if re.search(rf"(?i)(?<![\w-]){re.escape(name)}(?![\w-])", clause)]
+        if len(inside) != 1:
+            continue
+        if not re.match(rf"(?i)[\s\-*]*(?:(?:{_ALTERS})\s+)?(?:{_OF_IT}\s+){{0,5}}[\"'`]?(?:\w+\.){{0,3}}{re.escape(inside[0])}(?![\w-])", clause):
+            continue
+        turned += [(inside[0], match["new"].lower(), match["old"].lower()) for pattern in _TURNED for match in [pattern.search(clause)] if match][:1]
+    if len(names) == 1 and str(old).strip().lower() in _TYPES and str(new).strip().lower() in _TYPES:
+        turned.append((names[0], str(new).strip().lower(), str(old).strip().lower()))
+    return next(((name, got, was) for name, got, was in turned for source, target in failed
+                 if _TYPES[got] & _TYPES[source] and _TYPES[was] & _TYPES[target] and not _TYPES[got] & _TYPES[was]), None)
+
+
+_SECONDS = {"ms": 0.001, "millisecond": 0.001, "milli": 0.001, "millis": 0.001, "s": 1, "sec": 1, "second": 1, "m": 60, "min": 60, "minute": 60}
+_GAVE_UP = re.compile(r"(?i)(?:\b([a-z]+)[ _-])?(?:timed[ -]?out|time[ -]?out|deadline)\b[^\d\n]{0,30}?(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|secs?|seconds?|m|mins?|minutes?)\b")
+_PHASES = {"connect", "connection", "read", "write", "idle", "handshake", "lock", "statement", "query", "session", "socket", "request", "response", "pool", "acquire"}
+
+
+def _waited(text: str, parameter: str, old: Any, new: Any) -> bool:
+    """Does the failure say that it gave up after exactly the time that this change shortened the wait to?
+
+    Both need a unit, or they cannot be compared. "connect timed out" is not about a read timeout.
+    """
+
+    if not re.search(r"(?i)time_?out|deadline", parameter) or moved(old, new) != "less":
+        return False
+    named = re.search(r"(?i)(?:^|[_.\-])(ms|millis|milliseconds?|s|secs?|seconds?|m|mins?|minutes?)$", parameter)
+    value = re.fullmatch(r"(?i)\s*(\d+(?:\.\d+)?)\s*([a-z]*)\s*", str(new))
+    if value is None or not (unit := value.group(2) or (named.group(1) if named else "")):
+        return False
+    scale = _SECONDS.get(unit.lower()) or _SECONDS.get(unit.lower().rstrip("s"))
+    if scale is None:
+        return False
+    limit, own = float(value.group(1)) * scale, set(re.findall(r"[a-z]+", parameter.lower())) & _PHASES
+    for word, amount, given in _GAVE_UP.findall(text):
+        said = _SECONDS.get(given.lower()) or _SECONDS[given.lower().rstrip("s")]
+        if abs(float(amount) * said - limit) < 1e-9 and not (own and word.lower() in _PHASES and word.lower() not in own):
+            return True
+    return False
 
 
 _LIMIT_WORDS = {"limit", "max", "maximum", "size", "capacity"}

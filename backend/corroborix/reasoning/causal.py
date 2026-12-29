@@ -12,21 +12,24 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
-from corroborix.topology import DependencyGraph, same_component
+from corroborix.topology import DependencyGraph, naming, relation, same_component
 
 from .access import SERVICE_HOST, role_covered, uses_credential
-from .acts import what_was_done
-from .effects import describe, gone_elsewhere, harmful, repeats_setting, moved, moved_with_it, names_the_difference, reached_new_limit, suffices
+from .acts import gives_access, leaves_alone, what_was_done
+from .backing import Backing, backing, place
+from .effects import brought_type, describe, gone_elsewhere, harmful, repeats_setting, moved, moved_with_it, names_the_difference, reached_new_limit, suffices
 from .flow import queue_balance
 from .facts import Series, error_text, failed_at, is_failure, is_health
 from .identity import INERT, Moment, index_owner, whole
 from .knowledge import Mechanism
+from .occurrence import completed_parts
+from .undone import undone
 
 Verdict = Literal["PASS", "SUPPORTED", "UNKNOWN", "FAIL"]
 RANK = {"PASS": 3, "SUPPORTED": 2, "UNKNOWN": 1, "FAIL": 0}
@@ -73,6 +76,8 @@ class Trigger:
     two_clocks: bool = False  # it came first only by the clocks of two sources, which may differ by more than the gap
     plausible: bool = False  # its value moved the harmful way, whether or not anything shows that it was enough
     undecided: str = ""  # why the order cannot be known, for a change that fits in every other way
+    doubtful: bool = False  # nothing shows that it was carried out, and nothing denies it
+    grounds: Backing | None = None  # what shows that it was in effect
 
     def check(self, name: str) -> Check:
         return next(item for item in self.checks if item.name == name)
@@ -98,7 +103,7 @@ def change_values(change: Observation) -> tuple[str, Any, Any]:
         old = old if old is not None else data["diff"].get("before", data["diff"].get("old"))
         new = new if new is not None else data["diff"].get("after", data["diff"].get("new"))
     if old is None and new is None:
-        text = change_text(change)
+        text = "; ".join(completed_parts(change_text(change, between="\n")))
         match = re.search(r"([\w.\-]+)[\"']?\s*(?:was |is |changed |reduced |lowered |increased |raised |set |updated )*"
                           r"(?:from|:)\s*([\d.]+\s?\w{0,3})\s*(?:to|->|=>)\s*([\d.]+\s?\w{0,3})", text, re.I)
         if match:
@@ -124,7 +129,7 @@ def describe_change(change: Observation) -> str:
     return f"{change_label(change)}{where}: {summary[:160]}"
 
 
-def change_text(change: Observation, related: Sequence[Observation] = ()) -> str:
+def change_text(change: Observation, related: Sequence[Observation] = (), between: str = " ") -> str:
     parts: list[str] = []
 
     def walk(value: Any, key: str = "") -> None:
@@ -138,7 +143,7 @@ def change_text(change: Observation, related: Sequence[Observation] = ()) -> str
             parts.append(str(value))
     walk(change.data)
     parts.extend(error_text(item) + " " + str(item.data.get("snippet") or item.data.get("diff") or "") for item in related)
-    return " ".join(parts)
+    return between.join(parts)
 
 
 def related_code(change: Observation, observations: Sequence[Observation]) -> list[Observation]:
@@ -360,6 +365,13 @@ def _switched_off(parameter: str, old: Any, new: Any) -> bool:
     return bool(re.search(r"(?i)enabled|active|available|running|online", parameter)) and before is True and after is False
 
 
+def _as_done(change: Observation, names: Sequence[str]) -> Observation:
+    """The change with only those parts of its description that record something as done. Everything else on record stays."""
+
+    texts = {key: "; ".join(completed_parts(change.data[key], names)) for key in ("summary", "title", "message", "description") if isinstance(change.data.get(key), str)}
+    return replace(change, text="; ".join(completed_parts(change.text, names)), data={**change.data, **texts})
+
+
 def _described_act(change: Observation, mechanism: Mechanism, shared: Sequence[str], code: Sequence[Observation]) -> str:
     """What a change without values, files or code says it did to the name it shares with the error. Empty if the record shows it itself."""
 
@@ -530,6 +542,25 @@ def _changed_files(change: Observation, code: Sequence[Observation], failure_tex
                   and re.search(rf"(?i)(?<![\w\-]){re.escape(name)}(?![\w\-])", failure_text))
 
 
+_FRAME = re.compile(r"(?<![\w\-./\\])(?:[\w\-.]+[/\\])*([A-Za-z_]\w{3,})\.(?:py|js|ts|jsx|tsx|java|kt|scala|go|rb|php|cs|rs)(?::|\"?, line |\()\d+")
+# Files that every program has. Their names say nothing about which part of it was changed.
+_ANY_FILE = {"main", "index", "util", "utils", "common", "helper", "helpers", "base", "core", "server", "client", "handler", "handlers", "model", "models", "views", "test", "tests", "config", "settings", "init", "__init__", "__main__", "service", "worker", "runner"}
+
+
+def _named_module(change: Observation, failure_text: str, components: Sequence[str | None]) -> list[str]:
+    """The module of a stack frame that a code change says it reworked, as in "rates.py:88" and "refactor rates lookup".
+
+    Only a release or a code change can break a module, and a name that is also a component's says nothing about the module.
+    """
+
+    if not re.search(r"(?i)deploy|release|code|commit|merge|hotfix", " ".join(str(change.data.get(key) or "") for key in ("change_type", "type", "category"))):
+        return []
+    known = {part for name in components if name for part in re.split(r"[\W_]+", str(name).lower())}
+    said = " ".join(str(change.data[key]) for key in ("summary", "title", "description", "message") if change.data.get(key))
+    modules = {name.lower() for name in _FRAME.findall(failure_text)} - _ANY_FILE - _COMMON - known
+    return sorted(name for name in modules if whole(name, said))
+
+
 def _names_version(old: Any, new: Any, failure_text: str) -> bool:
     """Does the error itself say that it happened in the new version?"""
 
@@ -567,7 +598,7 @@ _SIMULTANEOUS = re.compile(r"(?i)parallel|concurren|connection|pool|thread|worke
 
 def examine_change(change: Observation, mechanism: Mechanism, component: str | None, hits: Sequence[Observation],
                    onset: datetime | None, observations: Sequence[Observation], series: Sequence[Series],
-                   graph: DependencyGraph) -> Trigger:
+                   graph: DependencyGraph, undoings: Sequence[Observation] = ()) -> Trigger:
     code = related_code(change, observations)
     text = change_text(change, code)
     parameter, old, new = change_values(change)
@@ -577,7 +608,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     if not shared:  # a quoted plain word in the error, such as a column called "region"
         quoted = {word.lower() for word in re.findall(r"[`'\"]([A-Za-z]\w{2,60})[`'\"]", failure_text)} - _COMMON
         shared = sorted(word for word in quoted if whole(word, text))
-    shared = shared or _changed_files(change, code, failure_text)
+    shared = shared or _changed_files(change, code, failure_text) or _named_module(change, failure_text, [*graph.names, component, change.component])
     if mechanism.access:
         shared = [name for name in shared if not SERVICE_HOST.search(name)]
     checks: list[Check] = []
@@ -638,14 +669,28 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
                                 + (" This relies on the clocks of two sources." if two_clocks else ""),
                                 [change.id, *[item.id for item in hits[:1]]]))
 
-    same = same_component(change.component, component)
+    if checks[0].result == "PASS" and (back := undone(change, onset, undoings, shared, change_values)):
+        if back.state == "UNDONE":
+            checks[0] = Check("order", "FAIL", f"It was no longer in force: {back.why}.", [change.id, back.evidence])
+        else:
+            undecided = f"{back.why[0].upper()}{back.why[1:]}. Whether it was in force when the failure began is not known."
+            checks[0] = Check("order", "UNKNOWN", undecided, [change.id, back.evidence])
+    same, unsure = same_component(change.component, component), False
+    about = None if mechanism.any_trigger else mechanism.triggers
     if same:
         checks.append(Check("place", "PASS", f"The change was made to {component} itself.", [change.id]))
     elif path := graph.path(change.component, component):
         checks.append(Check("place", "PASS", f"{change.component} feeds {component}.", [change.id, *path]))
-    elif component and (component.lower() in text.lower() or (change.component and change.component.lower() in failure_text.lower())):
+    elif "NAMED" in (told := {naming(change_text(change, code, "\n"), component, change.component, about, graph.names), naming("\n".join(error_text(item) for item in hits), change.component, component, about, graph.names)}):
         checks.append(Check("place", "PASS", f"The change and the failure name each other's component ({change.component}, {component}).",
                             [change.id, *[item.id for item in hits[:1]]]))
+    elif relation(change.component, component, graph.names) == "UNKNOWN":
+        checks.append(Check("place", "UNKNOWN", f"{change.component} and {component} have similar names. Nothing retrieved declares them the same service or connects them.",
+                            [change.id]))
+    elif "UNKNOWN" in told:
+        checks.append(Check("place", "UNKNOWN", f"A text holds the name of {' or '.join(filter(None, (component, change.component)))}, but the words beside it may make it a longer name. Nothing retrieved settles "
+                            "which service is meant.", [change.id]))
+        unsure = True
     elif change.component is None and shared:
         checks.append(Check("place", "PASS", "The change names no component but touches what the error names.", [change.id]))
     elif shared and not graph.knows(change.component):
@@ -661,18 +706,27 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         described = re.sub(re.escape(name), " ", described, flags=re.I)
     term = None if mechanism.any_trigger else mechanism.triggers.search(described)
     # A fitting name makes a candidate, and the harmful direction a plausible one. Whether it was enough has to be shown.
-    fitting = harmful(mechanism, parameter, old, new, change.text, upstream=bool(hops))
+    known = {word.lower() for item in hits for word in re.findall(r"[A-Za-z]\w+", error_text(item))} | {part for name in graph.names for part in re.split(r"[\W_]+", str(name).lower())}
+    # Whole names only: the components, and what the failure calls a table, a role or the like.
+    anchors = {str(name) for name in (*graph.names, component, change.component) if name} | {
+        word for item in hits for word in re.findall(r"(?i)\b(?:table|column|role|bucket|topic|queue|schema|view|index|database|dataset|on(?!\s+(?:the\s+)?(?:table|column|role|bucket|topic|queue|schema|view|index|database|dataset)\b))\s+[\"'`]?([A-Za-z][\w\-]{2,})", error_text(item)) if word.lower() not in _COMMON}
+    places = {where for item in [*hits, *(item for item in observations if item.kind in ("signal", "run", "log", "metric") and same_component(item.component, component))] if (where := place(item))}
+    grounds = backing(change, code, [*shared, *filter(None, (component, change.component))], shared, known, onset, places, anchors)
+    nothing, denied, open_ = not grounds.shown, grounds.level == "DENIED", grounds.why
+    acted = _as_done(change, shared)
+    fitting = harmful(mechanism, parameter, old, new, acted.text, upstream=bool(hops))
     shown, seen, measured = "", [], None
+    stopped: Observation | None = None
     elsewhere = ""
     moment = Moment(onset, recorder, CLOCK_SKEW)
-    act = _described_act(change, mechanism, shared, code)
-    mention = act in ("describes", "mentions")
-    used = uses_credential(change, parameter, old, new, component, failure_text, observations, graph, moment) if mechanism.credentials else None
+    act = "mentions" if denied or not code and (leaves_alone(acted.text) or mechanism.access and old is None and new is None and gives_access(acted.text)) else _described_act(change, mechanism, shared, code)
+    mention = nothing or act in ("describes", "mentions")
+    used = uses_credential(acted, parameter, old, new, component, failure_text, observations, graph, moment) if mechanism.credentials else None
     unsettled, used = (used, None) if used and not used[2] else (None, used)
     # Access that a service lost is judged by the resource, not by the service.
-    taken = role_covered(change, old, new, component, hits, observations) if mechanism.access and fitting and not used and moved(old, new) != "replaced" else None
+    taken = role_covered(acted, old, new, component, hits, observations) if mechanism.access and fitting and not used and moved(old, new) != "replaced" else None
     # An index belongs to one table. If the slow lookup names its table, a record has to connect the two.
-    owner = index_owner(change, parameter, hits, observations, moment) if mechanism.owned and fitting else None
+    owner = index_owner(acted, parameter, hits, observations, moment) if mechanism.owned and fitting else None
     if used:
         shown, seen = used[0], used[1]
     elif taken:
@@ -681,7 +735,9 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     elif owner:
         shown, seen = owner[0] if owner[2] else "", owner[1]
         shared, elsewhere = shared if owner[2] else [], "" if owner[2] else owner[0]
-    elif name := names_the_difference(old, new, failure_text, "" if parameter or mention else change.text):
+    elif brought := None if nothing else brought_type(change_text(change, between="\n"), old, new, failure_text, shared):
+        shown = f" It turned {brought[0]} from {brought[2]} into {brought[1]}, and {brought[1]} is what the failure could not turn into {brought[2]}."
+    elif name := names_the_difference(old, new, failure_text, "" if parameter or mention else acted.text):
         shown = f" The error blames {name}, which it changed."
     elif suffices(mechanism, parameter, old, new) and not (elsewhere := gone_elsewhere(mechanism, change, old, hits, component)):
         shown = " It took away what the failure reports as missing."
@@ -692,6 +748,8 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     counter = capacity_counterfactual(component, mechanism, change, observations, series) \
         if mechanism.relation in ("capacity", "duration") else None
     proved = counter is not None and counter.result == "PASS"
+    if proved and stopped and mechanism.relation == "duration":
+        shown, seen = "", []  # arithmetic says more than a quoted limit
     done = describe(old, new)
     if shown:
         weighed = shown
@@ -705,6 +763,7 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
     named = shared
     if mention and not shown:
         shared, weighed = [], (" The change is about its documentation, tests, logging or display." if act == "describes" else
+                                f" {open_}" if nothing else
                                 " The change does not say what it did to it that could lead to this failure.")
     if not shown and (_names_version(old, new, failure_text) or _only_new_version_fails(change, component, hits, observations)):
         # This connects the two, see ``linked`` below, so the text must not go on doubting it.
@@ -769,11 +828,18 @@ def examine_change(change: Observation, mechanism: Mechanism, component: str | N
         checks[0] = Check("order", "PASS", f"The change came {_length(gap)} before the first failure. {len(between)} run(s) in between still succeeded, "
                           "which a limit on simultaneous work allows.", [change.id, between[0].id, hits[0].id])
 
+    if denied:  # whatever fits, a change that was not made cannot have caused it
+        checks = [Check("compatibility", "UNKNOWN", open_, [change.id]) if check.name == "compatibility" and check.result == "PASS" else check for check in checks]
+        shared, linked, fitting = [], False, False
     results = {check.name: check.result for check in checks}
     accepted = results["order"] == "PASS" and results["place"] == "PASS" and results["compatibility"] == "PASS" \
         and results["counterfactual"] != "FAIL" and not restored
     fits = results["place"] == "PASS" and results["compatibility"] == "PASS" and results["counterfactual"] != "FAIL" and not restored
-    return Trigger(change, checks, shared, accepted, same, gap, linked or bool(counter.calculation), two_clocks, fitting, undecided if fits else "")
+    alike = results["place"] == "UNKNOWN" and results["order"] == "PASS" and results["compatibility"] == "PASS" and results["counterfactual"] != "FAIL" and not restored \
+        and (unsure or relation(change.component, component, graph.names) == "UNKNOWN")
+    if alike:
+        undecided = next(check.explanation for check in checks if check.name == "place")
+    return Trigger(change, checks, shared, accepted, same, gap, (linked or bool(counter.calculation)) and not nothing, two_clocks, fitting, undecided if fits or alike else "", grounds.level == "OPEN", grounds)
 
 
 __all__ = ["CLOCK_SKEW", "Check", "RANK", "Trigger", "change_label", "change_values", "contrast", "describe_change", "examine_change",

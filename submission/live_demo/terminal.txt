@@ -1,0 +1,88 @@
+[21:18:35] Learning what normal looks like (about 30 seconds)...
+[21:19:05] Changed by us: CHG-b5c49f59, logs are kept longer. This is harmless, and there to mislead.
+[21:19:05] Changed by us: CHG-d0ec45b0, new rates are no longer indexed. Each lookup now gets a little slower (the delay is simulated). Corroborix is not told.
+[21:19:21] Corroborix opened a case 16 s after the change. No run has failed: it is slow, not broken.
+
+  1. Signal monitoring            Watched the services and raised the alert. 44 sources could be asked. 2 abnormal signal(s).
+  2. Observability investigation  Read 20 sources, each to answer an open question. 454 spans, 6 dependencies.
+  3. Root cause analysis          Compared 3 explanation(s), rejected 1.
+  4. Evidence verification        11 of 11 checks passed. Result: PASS.
+  5. Remediation planning         Wrote one specific recommendation. The validation agent passed its plan on 9 checks.
+  6. Approval package             Sealed the package with SHA-256 and stopped. A person decides.
+
+  The investigation, one read at a time (20 tool calls, 19 GET requests, no other access)
+    S01 What was reported as abnormal?
+        read_alert  alert.json: No change to the verdict.
+        now: INSUFFICIENT_EVIDENCE
+    S02 Did charge-pricing actually fail?
+        read_metrics  charge-pricing/metrics.json: Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.
+        now: charge-pricing: unexplained failure [LOW 0.20]
+    S03 Is charge-pricing slow itself, or waiting for something it calls?
+        read_traces  charge-pricing/traces.json: The leading explanation changed.
+        now: rates-db: slow_database_lookup [LOW 0.40]
+    S04 What set off the failure in rates-db?
+        read_changes  charge-pricing/changes.json: Found what set off the failure.
+        now: rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]
+    S05 Would it have failed without this change?
+        read_runs  charge-pricing/runs.json: Consistent with the explanation; no change to its grade.
+    S06 Would it have failed without this change?
+        read_config  charge-pricing/config.json: Consistent with the explanation; no change to its grade.
+        now: rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]
+    S07 Would it have failed without this change?
+        read_logs  charge-pricing/logs.json: Consistent with the explanation; no change to its grade.
+        now: rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]
+    S08 What depends on the failing component?
+        read_dependencies  charge-pricing/dependencies.json: Consistent with the explanation; no change to its grade.
+    S09 Could an unread source hold a rival cause or contradict this?
+        read_changes  shipment-transform/changes.json: Consistent with the explanation; no change to its grade.
+    S10 What else depends on it, directly or further down?
+        read_dependencies  carrier-feed/dependencies.json: Consistent with the explanation; no change to its grade.
+    S11 What else depends on it, directly or further down?
+        read_dependencies  ops-dashboard/dependencies.json: Consistent with the explanation; no change to its grade.
+    S12 What else depends on it, directly or further down?
+        read_dependencies  revenue-warehouse/dependencies.json: Consistent with the explanation; no change to its grade.
+        now: rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]
+    S13 What else depends on it, directly or further down?
+        read_dependencies  shipment-ingest/dependencies.json: Consistent with the explanation; no change to its grade.
+    S14 What else depends on it, directly or further down?
+        read_dependencies  shipment-transform/dependencies.json: Consistent with the explanation; no change to its grade.
+    S15 Could an unread source hold a rival cause or contradict this?
+        read_changes  carrier-feed/changes.json: Consistent with the explanation; no change to its grade.
+    S16 Could an unread source hold a rival cause or contradict this?
+        read_changes  shipment-ingest/changes.json: Consistent with the explanation; no change to its grade.
+    S17 Some calls name a caller that was not retrieved. Who made them?
+        read_traces  ops-dashboard/traces.json: Consistent with the explanation; no change to its grade.
+    S18 Some calls name a caller that was not retrieved. Who made them?
+        read_traces  revenue-warehouse/traces.json: Consistent with the explanation; no change to its grade.
+    S19 Does anything else about the components involved contradict this?
+        read_logs  carrier-feed/logs.json: Consistent with the explanation; no change to its grade.
+    S20 Does anything else about the components involved contradict this?
+        read_logs  shipment-ingest/logs.json: Consistent with the explanation; no change to its grade.
+    Stopped: The read budget of 20 was used up.
+
+  Abnormal   charge-pricing: run_duration_seconds is 0.4954, normally 0.2561, limit 0.3841
+  Abnormal   rates-db: own duration of SELECT rate_history in ms is 490.8, normally 250.3, limit 375.45
+  Trace      charge-pricing (495.3 ms) > rates-db (490.2 ms)
+
+  Explanations compared
+    H1 SELECTED    CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False, and this caused it.
+       rates-db was in its normal range before the change and left it afterwards.
+    H2 REJECTED    CHG-b5c49f59 changed log.retention_days on charge-pricing from 14 to 30, and this caused it.
+       charge-pricing has no known link to rates-db. This kind of change does not lead to this failure.
+    H3 UNRESOLVED  rates-db received more work than usual.
+       No measure of incoming work was retrieved.
+
+  Sure that something is wrong: MEDIUM (0.65). Sure of the cause: MEDIUM (0.65).
+  Evidence   PASS, 34 cited records
+  Plan check PASS, 9 of 9 checks by the validation agent
+  Advice     Set rates-db.index_new_rows on rates-db back from False to True.
+  Risk       MEDIUM
+  Check      run_duration_seconds on charge-pricing: now 0.4954, passes if at most 0.384
+  Roll back  Set rates-db.index_new_rows on rates-db back to False.
+
+  PKG-06B5D06431DF  SHA-256 42d61150da66c9d046b38da00614cfedfbaa149bb886c3da459168dbfa22db20
+
+  STOPPED AT THE APPROVAL GATE. Nothing was changed. Decide here:
+  http://127.0.0.1:8000/cases/shipment-platform-2026-12-29-154919-a4c3df26da
+  The fault is still active. End it on the platform control page: http://127.0.0.1:8200
+

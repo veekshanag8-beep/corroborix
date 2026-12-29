@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from corroborix.intake.model import Observation
@@ -16,7 +16,7 @@ def _matching(result: Assessment, finding: Finding) -> Finding | None:
     return next((item for item in result.findings if item.key == finding.key), None)
 
 
-def stability(observations: Sequence[Observation], result: Assessment, *, independent: bool = True) -> dict[str, Any]:
+def stability(observations: Sequence[Observation], result: Assessment, *, independent: bool = True, incomplete: Collection[str] = ()) -> dict[str, Any]:
     """Replay the diagnosis without each cited origin. Sets ``finding.stable``."""
 
     primary = result.primary
@@ -31,7 +31,7 @@ def stability(observations: Sequence[Observation], result: Assessment, *, indepe
     removals: list[dict[str, Any]] = []
     for origin in origins:
         kept = [item for item in observations if (item.origin or item.source_id) != origin or item.kind == "signal"]
-        replay = assess(kept, independent=independent)
+        replay = assess(kept, independent=independent, incomplete=incomplete)
         match = _matching(replay, primary)
         if match:
             effect = "UNCHANGED" if match.grade == primary.grade else "WEAKER"

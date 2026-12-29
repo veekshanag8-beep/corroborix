@@ -128,6 +128,10 @@ def role_covered(change: Observation, old: Any, new: Any, component: str | None,
     return f" Nothing retrieved shows that it covered {', '.join(sorted(refused)[:2])}.", [], False
 
 
+_DATABASE = {"database", "db", "postgres", "postgresql", "mysql", "sql", "oracle", "mssql"}
+_DATABASE_LOGIN = re.compile(r"(?i)password authentication failed for user|access denied for user \S+@\S+ \(using password|\bORA-01017\b")
+
+
 def uses_credential(change: Observation, parameter: str, old: Any, new: Any, component: str | None, failure_text: str,
                     observations: Sequence[Observation], graph: DependencyGraph | None, moment: Moment) -> tuple[str, list[str], bool] | None:
     """What shows that the refused access used the credential that was replaced?
@@ -155,6 +159,9 @@ def uses_credential(change: Observation, parameter: str, old: Any, new: Any, com
     for words in told:  # all of it: the key for the "rates dashboard" is not the key for the rates
         if set(words) - ignored and names_purpose(words, failure_text):
             return f" The credential is for {' '.join(words)}, which the error names.", [], True
+    # The message of a database that rejects a login names no database, but only a database writes it.
+    if _DATABASE_LOGIN.search(failure_text) and any(set(words) - ignored and set(words) - ignored <= _DATABASE for words in told) and all(set(words) - ignored <= _DATABASE for words in told):
+        return " The credential is for the database, and the error is that of a database rejecting a login.", [], True
     doubt: tuple[str, list[str], bool] | None = None
     for words in [] if for_something_else(described, _CREDENTIAL, _ANY | _RENEWED, failure_text) else told:
         way = reached_through(words, failure_text, component, observations, graph, moment)

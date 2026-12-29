@@ -20,6 +20,7 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
   const open = state === 'PENDING' && pkg.revision === latest_revision;
+  const failed = pkg.findings.some((f) => f.plan_validation?.result === 'FAIL');
   const read = pkg.sources.filter((s) => s.status === 'read');
 
   async function submit(e: FormEvent) {
@@ -78,10 +79,11 @@ export function DecisionPanel({ view, tokenRequired, onDone }: { view: CaseView;
             </div>
           </details>
           <div className="flex flex-wrap gap-2">
-            <button value="APPROVED" disabled={busy} className={`${FILL} ${BUTTON_CLS.primary}`}>Approve</button>
+            <button value="APPROVED" disabled={busy || failed} className={`${FILL} ${BUTTON_CLS.primary}`}>Approve</button>
             <button value="SENT_BACK" disabled={busy} className={`${FILL} ${BUTTON_CLS.secondary}`}>Send back</button>
             <button value="REJECTED" disabled={busy} className={`${FILL} ${BUTTON_CLS.danger}`}>Reject</button>
           </div>
+          {failed && <p className="text-danger">The validation plan failed, so this package cannot be approved. Reject it or send it back.</p>}
           <p className="text-xs leading-relaxed text-faint">Approval is a record. An engineer applies the change; Corroborix cannot.</p>
         </form>
       ) : (

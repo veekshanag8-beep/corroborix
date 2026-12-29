@@ -5,6 +5,7 @@ Written before the rules they test. All evidence is SIMULATED and none of it is 
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -24,7 +25,8 @@ CAST = "Bad int64 value: 'none' while evaluating CAST(dock_no AS INT64)"
 def test_an_act_on_what_failed_is_still_the_cause(case: Any, message: str, summary: str) -> None:  # noqa: F811
     """The change says that it altered how the failing thing is written, read or defined."""
 
-    convicts(case(**crash(message, typed(summary))))
+    record = {"environment": "production"} if re.search(r"(?i)\b(?:from the|in the)\b", summary) else {}  # a phrase that may say where needs a record of where
+    convicts(case(**crash(message, {**typed(summary), **record})))
 
 
 @pytest.mark.parametrize(("message", "summary"), [

@@ -16,9 +16,9 @@ By default Corroborix uses no AI model. Every package states the model used, cal
 
 External services contacted at run time: none by default. The optional planner contacts the Anthropic API. The online demo at https://corroborix.onrender.com is hosted on Render (free plan). It uses no AI model.
 
-Tool calls are reads of evidence sources, at most 20 per investigation (25 after a send-back). Each package lists every read.
+Tool calls are reads of evidence sources, at most 20 per investigation and 25 for all rounds of a case together. Each package lists every read, and for live services the requests sent.
 
-**Run-time totals** for the 89 packages in this folder: 318 tool calls, 0 model calls, 0 tokens. The breakdown is in [INDEX.md](INDEX.md).
+**Run-time totals** for the 89 packages of the earlier version in this folder: 318 tool calls, 0 model calls, 0 tokens. The breakdown is in [INDEX.md](INDEX.md). The [live case](live_demo/README.md) adds 25 tool calls in two rounds, 0 model calls and 0 tokens.
 
 ## AI used to build it
 
@@ -36,7 +36,7 @@ Tool calls are reads of evidence sources, at most 20 per investigation (25 after
 | `claude-opus-5-6` | 646 | 1,198 | 1,426 | 5,973,179 | 147,677,972 | 1,384,041 |
 | **Total** | **784** | **1,417** | **1,732** | **6,680,602** | **176,300,501** | **1,593,895** |
 
-Input tokens exclude cached text, which is counted in the cache columns. The totals were taken on 28 December, before the last edits. They do not include work on other computers or on claude.ai.
+Input tokens exclude cached text, which is counted in the cache columns. The totals were taken on 28 December. **Work on 28 and 29 December after that (stricter evidence rules, on-demand live retrieval, the investigation trace and these documents), done with Claude Opus 5.6, is not in them.** They do not include work on other computers or on claude.ai.
 
 No AI tools other than Claude were used.
 
@@ -66,6 +66,6 @@ All incidents and telemetry are synthetic: written for this repository or produc
 | Gandlaparthi Veekshana | Team leader | NMIT | 1st year | ECE |
 | Mithal P Shetty | Member | RV | Final year | CSE |
 
-**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected, the totals were added, and the online demo was listed.
+**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected, the totals were added, and the online demo was listed. On 29 December the live retrieval, the live case and the note on the totals were added.
 
 The Level 1 version was confirmed by Gandlaparthi Veekshana on 24 December 2026.

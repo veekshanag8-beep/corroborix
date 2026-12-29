@@ -1,0 +1,5389 @@
+{
+ "schema_version": "corroborix-package-v2",
+ "case_id": "capture-29416e07cf",
+ "revision": 1,
+ "created_at": "2026-12-29T15:37:57Z",
+ "engine": {
+  "name": "corroborix",
+  "version": "2.0.0",
+  "seed": 0,
+  "read_budget": 20
+ },
+ "input": {
+  "name": "capture",
+  "mode": "LIVE"
+ },
+ "verdict": "CONFIRMED_INCIDENT",
+ "verdict_reasons": [
+  "Failure is recorded directly: 15 log record(s), 15 run record(s)."
+ ],
+ "verdict_evidence": [
+  "board/logs.json#11",
+  "board/logs.json#12",
+  "board/logs.json#13",
+  "board/logs.json#14",
+  "board/logs.json#15"
+ ],
+ "summary": "CHG-7 changed schema.tariff on pricing from present to dropped. As a result, pricing received data without a column it expects. pricing worked before the change. The failure names tariff, which this change altered.",
+ "signal": [
+  {
+   "component": "board",
+   "text": "board: 5 consecutive failed runs",
+   "at": "2026-11-02T08:39:00Z",
+   "evidence": [
+    "alert.json#1"
+   ]
+  }
+ ],
+ "anomalies": [
+  {
+   "component": "board",
+   "signal": "failed runs",
+   "class": "failed work",
+   "observed": "5 of the last 10",
+   "baseline": "none",
+   "threshold": "any",
+   "threshold_source": "review policy",
+   "direction": "up",
+   "first_deviation": "2026-11-02T08:30:05Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "5 of the last 10 recorded run(s) failed.",
+   "evidence": [
+    "board/runs.json#11",
+    "board/runs.json#12",
+    "board/runs.json#13",
+    "board/runs.json#14"
+   ],
+   "incident": 1,
+   "earliest": true
+  },
+  {
+   "component": "pricing",
+   "signal": "failed runs",
+   "class": "failed work",
+   "observed": "5 of the last 10",
+   "baseline": "none",
+   "threshold": "any",
+   "threshold_source": "review policy",
+   "direction": "up",
+   "first_deviation": "2026-11-02T08:30:05Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "5 of the last 10 recorded run(s) failed.",
+   "evidence": [
+    "pricing/runs.json#11",
+    "pricing/runs.json#12",
+    "pricing/runs.json#13",
+    "pricing/runs.json#14"
+   ],
+   "incident": 1,
+   "earliest": false
+  },
+  {
+   "component": "store",
+   "signal": "failed runs",
+   "class": "failed work",
+   "observed": "5 of the last 10",
+   "baseline": "none",
+   "threshold": "any",
+   "threshold_source": "review policy",
+   "direction": "up",
+   "first_deviation": "2026-11-02T08:30:05Z",
+   "persistence": "PERSISTENT",
+   "harmful": true,
+   "why": "5 of the last 10 recorded run(s) failed.",
+   "evidence": [
+    "store/runs.json#11",
+    "store/runs.json#12",
+    "store/runs.json#13",
+    "store/runs.json#14"
+   ],
+   "incident": 1,
+   "earliest": false
+  }
+ ],
+ "detection_confidence": {
+  "question": "Is something wrong?",
+  "grade": "HIGH",
+  "score": 1.0,
+  "rubric": [
+   {
+    "criterion": "a fault was observed",
+    "earned": 0.35,
+    "possible": 0.35,
+    "reason": "30 failure record(s), 0 metric(s) out of range"
+   },
+   {
+    "criterion": "it lasts",
+    "earned": 0.2,
+    "possible": 0.2,
+    "reason": "30 failure(s), at most 0 abnormal reading(s) in a row"
+   },
+   {
+    "criterion": "more than one origin saw it",
+    "earned": 0.25,
+    "possible": 0.25,
+    "reason": "3 distinct recorded origin(s)"
+   },
+   {
+    "criterion": "it is far outside normal",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "failures are never normal"
+   },
+   {
+    "criterion": "the evidence is fresh",
+    "earned": 0.1,
+    "possible": 0.1,
+    "reason": "the newest record is 1 min older than the alert"
+   }
+  ],
+  "newest_record": "2026-11-02T08:38:07Z",
+  "note": "The score adds up fixed criteria. It is not a probability."
+ },
+ "findings": [
+  {
+   "component": "pricing",
+   "failure_domain": "schema_contract",
+   "failure_domain_title": "Schema or data-contract change",
+   "mechanism": "column_missing_or_renamed",
+   "root_cause_status": "IDENTIFIED",
+   "root_cause": "CHG-7 changed schema.tariff on pricing from present to dropped. As a result, pricing received data without a column it expects. pricing worked before the change. The failure names tariff, which this change altered.",
+   "hypotheses": [
+    {
+     "statement": "CHG-7 changed schema.tariff on pricing from present to dropped, and this caused it.",
+     "component": "pricing",
+     "status": "SELECTED",
+     "reason": "pricing worked before the change. The failure names tariff, which this change altered.",
+     "supporting_evidence": [
+      "pricing/changes.json#1",
+      "pricing/runs.json#11",
+      "pricing/runs.json#10"
+     ],
+     "contradicting_evidence": [],
+     "missing": [],
+     "id": "H1"
+    },
+    {
+     "statement": "feed failed first and passed the problem on to pricing.",
+     "component": "feed",
+     "status": "REJECTED",
+     "reason": "feed kept working normally after it began.",
+     "supporting_evidence": [],
+     "contradicting_evidence": [
+      "feed/runs.json#14",
+      "feed/runs.json#15"
+     ],
+     "missing": [],
+     "id": "H2"
+    }
+   ],
+   "knowledge": {
+    "observed_facts": [
+     {
+      "statement": "CHG-7 changed schema.tariff on pricing from present to dropped.",
+      "evidence": [
+       "pricing/changes.json#1"
+      ]
+     },
+     {
+      "statement": "pricing received data without a column it expects: column \"tariff\" does not exist",
+      "evidence": [
+       "pricing/runs.json#11",
+       "pricing/runs.json#12",
+       "pricing/runs.json#13",
+       "pricing/runs.json#14",
+       "pricing/runs.json#15",
+       "pricing/logs.json#11"
+      ]
+     },
+     {
+      "statement": "board was affected downstream: upstream store did not deliver",
+      "evidence": [
+       "board/logs.json#11",
+       "board/logs.json#12",
+       "board/logs.json#13",
+       "store/dependencies.json#1",
+       "board/dependencies.json#1"
+      ]
+     },
+     {
+      "statement": "store was affected downstream: upstream pricing did not deliver",
+      "evidence": [
+       "store/runs.json#11",
+       "store/runs.json#12",
+       "store/runs.json#13",
+       "store/dependencies.json#1"
+      ]
+     }
+    ],
+    "inferences": [
+     {
+      "statement": "CHG-7 changed schema.tariff on pricing from present to dropped. As a result, pricing received data without a column it expects. pricing worked before the change. The failure names tariff, which this change altered.",
+      "evidence": [
+       "pricing/changes.json#1",
+       "pricing/runs.json#11",
+       "pricing/runs.json#12",
+       "pricing/runs.json#13",
+       "pricing/runs.json#14",
+       "pricing/runs.json#15"
+      ]
+     },
+     {
+      "statement": "The error and the change both name tariff.",
+      "evidence": [
+       "pricing/changes.json#1",
+       "pricing/runs.json#11"
+      ]
+     },
+     {
+      "statement": "pricing worked before the change. The failure names tariff, which this change altered.",
+      "evidence": [
+       "pricing/changes.json#1",
+       "pricing/runs.json#10",
+       "pricing/runs.json#11"
+      ]
+     }
+    ],
+    "assumptions": [
+     {
+      "statement": "Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.",
+      "evidence": []
+     },
+     {
+      "statement": "The retrieved dependencies are complete.",
+      "evidence": []
+     }
+    ],
+    "unknowns": [
+     {
+      "statement": "a second origin that confirms the failure",
+      "evidence": []
+     }
+    ]
+   },
+   "verification": {
+    "result": "PASS",
+    "checks": [
+     {
+      "check": "every citation exists",
+      "result": "PASS",
+      "detail": "16 cited record(s) were retrieved.",
+      "evidence": []
+     },
+     {
+      "check": "no claim rests on instructions or old notes",
+      "result": "PASS",
+      "detail": "None is cited.",
+      "evidence": []
+     },
+     {
+      "check": "cited sources are fingerprinted",
+      "result": "PASS",
+      "detail": "Each cited source has a SHA-256 from when it was read.",
+      "evidence": []
+     },
+     {
+      "check": "the cause came first",
+      "result": "PASS",
+      "detail": "Change at 08:29:00, first sign at 08:30:05.",
+      "evidence": [
+       "pricing/changes.json#1"
+      ]
+     },
+     {
+      "check": "the cause is connected to the failure",
+      "result": "PASS",
+      "detail": "pricing is pricing itself.",
+      "evidence": [
+       "pricing/changes.json#1"
+      ]
+     },
+     {
+      "check": "each effect is downstream",
+      "result": "PASS",
+      "detail": "2 effect(s), each reachable from pricing.",
+      "evidence": []
+     },
+     {
+      "check": "records have a time",
+      "result": "PASS",
+      "detail": "Every cited event does.",
+      "evidence": []
+     },
+     {
+      "check": "no record is from the future",
+      "result": "PASS",
+      "detail": "None is.",
+      "evidence": []
+     },
+     {
+      "check": "nothing contradicts it",
+      "result": "PASS",
+      "detail": "No contradiction was found.",
+      "evidence": []
+     },
+     {
+      "check": "a broken trace is not relied on",
+      "result": "PASS",
+      "detail": "No trace was read.",
+      "evidence": []
+     },
+     {
+      "check": "the confidence adds up",
+      "result": "PASS",
+      "detail": "The criteria sum to 0.75.",
+      "evidence": []
+     }
+    ],
+    "rule": "If any check fails, no change is recommended."
+   },
+   "confidence": {
+    "question": "Is this the cause?",
+    "grade": "MEDIUM",
+    "score": 0.75,
+    "rubric": [
+     {
+      "criterion": "failure observed",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "10 failure record(s) and 0 abnormal metric(s)"
+     },
+     {
+      "criterion": "mechanism identified",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "received data without a column it expects"
+     },
+     {
+      "criterion": "mechanism seen by a second origin",
+      "earned": 0,
+      "possible": 0.15,
+      "reason": "1 distinct recorded origin(s) for 15 record(s)"
+     },
+     {
+      "criterion": "trigger fits in time, place and kind",
+      "earned": 0.15,
+      "possible": 0.15,
+      "reason": "CHG-7 changed schema.tariff on pricing from present to dropped"
+     },
+     {
+      "criterion": "failure would not have happened otherwise",
+      "earned": 0.2,
+      "possible": 0.2,
+      "reason": "pricing worked before the change. The failure names tariff, which this change altered."
+     },
+     {
+      "criterion": "trigger seen by a second origin",
+      "earned": 0,
+      "possible": 0.1,
+      "reason": "1 distinct recorded origin(s)"
+     },
+     {
+      "criterion": "no rival or conflicting evidence",
+      "earned": 0.05,
+      "possible": 0.05,
+      "reason": "none found"
+     }
+    ],
+    "note": "The score adds up fixed criteria. It is not a probability."
+   },
+   "severity": "SEV1",
+   "severity_reasons": [
+    "the alert is marked high",
+    "2 downstream component(s) already failing",
+    "reported data may be wrong or missing",
+    "runs are failing outright"
+   ],
+   "causal_chain": [
+    {
+     "role": "trigger",
+     "component": "pricing",
+     "at": "2026-11-02T08:29:00Z",
+     "statement": "CHG-7 changed schema.tariff on pricing from present to dropped.",
+     "evidence": [
+      "pricing/changes.json#1"
+     ]
+    },
+    {
+     "role": "mechanism",
+     "component": "pricing",
+     "at": "2026-11-02T08:30:05Z",
+     "statement": "pricing received data without a column it expects: column \"tariff\" does not exist",
+     "evidence": [
+      "pricing/runs.json#11",
+      "pricing/runs.json#12",
+      "pricing/runs.json#13",
+      "pricing/runs.json#14",
+      "pricing/runs.json#15",
+      "pricing/logs.json#11"
+     ]
+    },
+    {
+     "role": "impact",
+     "component": "board",
+     "at": "2026-11-02T08:30:05Z",
+     "statement": "board was affected downstream: upstream store did not deliver",
+     "evidence": [
+      "board/logs.json#11",
+      "board/logs.json#12",
+      "board/logs.json#13",
+      "store/dependencies.json#1",
+      "board/dependencies.json#1"
+     ]
+    },
+    {
+     "role": "impact",
+     "component": "store",
+     "at": "2026-11-02T08:30:05Z",
+     "statement": "store was affected downstream: upstream pricing did not deliver",
+     "evidence": [
+      "store/runs.json#11",
+      "store/runs.json#12",
+      "store/runs.json#13",
+      "store/dependencies.json#1"
+     ]
+    }
+   ],
+   "cause_checks": [
+    {
+     "name": "order",
+     "result": "PASS",
+     "explanation": "The change came 65 s before the first failure.",
+     "evidence": [
+      "pricing/changes.json#1",
+      "pricing/runs.json#11"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "place",
+     "result": "PASS",
+     "explanation": "The change was made to pricing itself.",
+     "evidence": [
+      "pricing/changes.json#1"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "compatibility",
+     "result": "PASS",
+     "explanation": "The error and the change both name tariff.",
+     "evidence": [
+      "pricing/changes.json#1",
+      "pricing/runs.json#11"
+     ],
+     "calculation": null
+    },
+    {
+     "name": "counterfactual",
+     "result": "PASS",
+     "explanation": "pricing worked before the change. The failure names tariff, which this change altered.",
+     "evidence": [
+      "pricing/changes.json#1",
+      "pricing/runs.json#10",
+      "pricing/runs.json#11"
+     ],
+     "calculation": null
+    }
+   ],
+   "origins": {
+    "mechanism": [
+     "pricing"
+    ],
+    "trigger": [
+     "pricing"
+    ]
+   },
+   "competing_causes": [],
+   "ruled_out": [],
+   "contradicting_evidence": [],
+   "recommendation": {
+    "kind": "PROPOSED_CHANGE",
+    "executed": false,
+    "action": {
+     "component": "pricing",
+     "parameter": "schema.tariff",
+     "current_value": "dropped",
+     "proposed_value": "present",
+     "changes_system": true,
+     "evidence": [
+      "pricing/changes.json#1",
+      "pricing/runs.json#10",
+      "pricing/runs.json#11"
+     ],
+     "open_decisions": [],
+     "summary": "Restore the data contract that CHG-7 changed on pricing, or have pricing accept both versions.",
+     "value_source": "Recorded in the change.",
+     "steps": [
+      "Review what CHG-7 changed: Drop column tariff",
+      "Restore the data contract that CHG-7 changed on pricing, or have pricing accept both versions.",
+      "Rerun pricing on the failed input only after the change is live."
+     ]
+    },
+    "risk": {
+     "level": "MEDIUM",
+     "rule": "The overall level is the highest single factor or area. An area counts as the lower of its likelihood and severity.",
+     "factors": [
+      {
+       "factor": "diagnosis confidence",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.75).",
+       "evidence": []
+      },
+      {
+       "factor": "diagnosis stability",
+       "level": "MEDIUM",
+       "reason": "The cause cannot be established without pricing. Check that source first.",
+       "evidence": []
+      },
+      {
+       "factor": "reversibility",
+       "level": "LOW",
+       "reason": "One recorded value changes, and dropped can be put back.",
+       "evidence": [
+        "pricing/changes.json#1"
+       ]
+      },
+      {
+       "factor": "blast radius",
+       "level": "MEDIUM",
+       "reason": "2 component(s) depend on pricing.",
+       "evidence": [
+        "store/dependencies.json#1"
+       ]
+      }
+     ],
+     "areas": [
+      {
+       "area": "service disruption",
+       "likelihood": "UNKNOWN",
+       "severity": "MEDIUM",
+       "level": "UNKNOWN",
+       "reason": "A restart may be needed. The evidence does not say.",
+       "evidence": [],
+       "basis": "not in the evidence"
+      },
+      {
+       "area": "data loss",
+       "likelihood": "MEDIUM",
+       "severity": "HIGH",
+       "level": "MEDIUM",
+       "reason": "The step moves, reshapes or expires data. Keep the original until the result is checked.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "performance",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "The value was in use before CHG-7.",
+       "evidence": [
+        "pricing/changes.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "security",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No access, credential or network rule changes.",
+       "evidence": [],
+       "basis": "kind of change"
+      },
+      {
+       "area": "dependency failures",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "2 component(s) depend on pricing.",
+       "evidence": [
+        "pricing/dependencies.json#1"
+       ],
+       "basis": "evidence"
+      },
+      {
+       "area": "unintended side effects",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "No later change to it was retrieved.",
+       "evidence": [],
+       "basis": "evidence"
+      },
+      {
+       "area": "irreversibility",
+       "likelihood": "LOW",
+       "severity": "MEDIUM",
+       "level": "LOW",
+       "reason": "dropped can be put back.",
+       "evidence": [],
+       "basis": "kind of change"
+      }
+     ],
+     "disruption": "A restart or reload may be needed for the new value to take effect. The evidence does not say."
+    },
+    "impact": {
+     "observed": {
+      "basis": "Measured: each statement cites its records.",
+      "statements": [
+       {
+        "component": "pricing",
+        "statement": "5 of 15 recorded run(s) failed.",
+        "evidence": [
+         "pricing/runs.json#11",
+         "pricing/runs.json#12",
+         "pricing/runs.json#13"
+        ]
+       },
+       {
+        "component": "board",
+        "statement": "5 of 15 recorded run(s) failed.",
+        "evidence": [
+         "board/runs.json#11",
+         "board/runs.json#12",
+         "board/runs.json#13"
+        ]
+       },
+       {
+        "component": "store",
+        "statement": "5 of 15 recorded run(s) failed.",
+        "evidence": [
+         "store/runs.json#11",
+         "store/runs.json#12",
+         "store/runs.json#13"
+        ]
+       }
+      ]
+     },
+     "estimated": {
+      "basis": "Estimated from the dependency map. Not measured.",
+      "components_at_risk": [],
+      "user_facing": "Whoever uses board may see old, slow or missing results.",
+      "expected_benefit": "pricing should work as it did before CHG-7."
+     },
+     "affected_component": "pricing",
+     "failing_downstream": [
+      {
+       "component": "board",
+       "evidence": [
+        "board/logs.json#11",
+        "board/logs.json#12",
+        "board/logs.json#13"
+       ]
+      },
+      {
+       "component": "store",
+       "evidence": [
+        "store/runs.json#11",
+        "store/runs.json#12",
+        "store/runs.json#13"
+       ]
+      }
+     ],
+     "at_risk_downstream": [],
+     "blast_radius": 2,
+     "dependency_map": "available",
+     "business_context": [],
+     "if_applied": "pricing should work as it did before CHG-7.",
+     "if_not_applied": "New batches keep failing, or load with missing values."
+    },
+    "validation": {
+     "before": [
+      "Confirm schema.tariff is dropped now.",
+      "Confirm the failure is still happening: schema validation failures.",
+      "Compare the expected contract with a masked sample of the received schema.",
+      "Ask the producer which version changed the field."
+     ],
+     "after": [
+      {
+       "measure": "runs of pricing",
+       "now": "5 of 15 recorded runs failed",
+       "expect": "success",
+       "pass_if": "the next 2 runs succeed",
+       "fail_if": "a run fails",
+       "assumption": "2 runs is a review policy, not taken from the evidence.",
+       "source": "Run history was used in the diagnosis.",
+       "evidence": [
+        "pricing/runs.json#15"
+       ]
+      },
+      {
+       "measure": "the original error",
+       "now": "10 record(s)",
+       "expect": "none",
+       "pass_if": "0 occurrences",
+       "fail_if": "it appears again",
+       "source": "The error cited in the diagnosis.",
+       "evidence": [
+        "pricing/runs.json#11"
+       ]
+      }
+     ],
+     "watch_for": "15 minutes under normal load, or 2 scheduled runs, whichever is longer",
+     "watch_source": "Review policy default, not taken from the evidence.",
+     "signals": [
+      "runs of pricing",
+      "the original error",
+      "failures of board",
+      "failures of store"
+     ],
+     "pass_rule": "Every measure passes for the whole period.",
+     "fail_rule": "Any measure fails, or a new error appears."
+    },
+    "rollback": {
+     "known_good": {
+      "available": true,
+      "setting": "schema.tariff",
+      "component": "pricing",
+      "value": "present",
+      "note": "In force until CHG-7.",
+      "evidence": [
+       "pricing/changes.json#1"
+      ]
+     },
+     "limitations": [
+      "It brings the present fault back: New batches keep failing, or load with missing values.",
+      "It does not repair anything written while the change was live."
+     ],
+     "when": [
+      "runs of pricing: not met (the next 2 runs succeed)",
+      "the original error: not met (0 occurrences)",
+      "A downstream component starts to fail."
+     ],
+     "restore_to": "dropped",
+     "steps": [
+      "Set schema.tariff on pricing back to dropped.",
+      "Confirm the running value is dropped.",
+      "Reopen this case with the new evidence."
+     ],
+     "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
+    }
+   },
+   "plan_validation": {
+    "agent": "VALIDATION_AGENT",
+    "question": "Can this plan be checked, and does the evidence support it?",
+    "result": "PASS",
+    "checks": [
+     {
+      "check": "the plan is complete",
+      "result": "PASS",
+      "detail": "It has an action, validation criteria and a rollback, and nothing was executed.",
+      "evidence": []
+     },
+     {
+      "check": "every cited record was retrieved",
+      "result": "PASS",
+      "detail": "17 cited record(s) exist.",
+      "evidence": []
+     },
+     {
+      "check": "the proposed values come from the evidence",
+      "result": "PASS",
+      "detail": "present is recorded as the value before the change.",
+      "evidence": [
+       "pricing/changes.json#1"
+      ]
+     },
+     {
+      "check": "criterion 'runs of pricing'",
+      "result": "PASS",
+      "detail": "Passes if the next 2 runs succeed. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "pricing/runs.json#15"
+      ]
+     },
+     {
+      "check": "criterion 'the original error'",
+      "result": "PASS",
+      "detail": "Passes if 0 occurrences. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "pricing/runs.json#11"
+      ]
+     },
+     {
+      "check": "the criteria can tell success from failure",
+      "result": "PASS",
+      "detail": "At least one was violated during the incident.",
+      "evidence": []
+     },
+     {
+      "check": "the procedure is complete",
+      "result": "PASS",
+      "detail": "It says what to confirm first, for how long to watch, and that every measure must pass.",
+      "evidence": []
+     },
+     {
+      "check": "the rollback restores the right state",
+      "result": "PASS",
+      "detail": "It goes back to dropped.",
+      "evidence": [
+       "pricing/changes.json#1"
+      ]
+     },
+     {
+      "check": "the rollback conditions agree with the criteria",
+      "result": "PASS",
+      "detail": "Each is a criterion that was not met, or a new failure downstream.",
+      "evidence": []
+     }
+    ],
+    "failures": [],
+    "assumptions": [
+     "runs of pricing: 2 runs is a review policy, not taken from the evidence.",
+     "Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence."
+    ],
+    "rule": "If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.",
+    "withdrawn": null
+   }
+  }
+ ],
+ "stability": {
+  "tested": true,
+  "reason": "",
+  "removals": [
+   {
+    "origin": "board",
+    "records_removed": 32,
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
+   },
+   {
+    "origin": "pricing",
+    "records_removed": 35,
+    "effect": "ABSTAINS",
+    "detail": "The cause could no longer be established."
+   },
+   {
+    "origin": "store",
+    "records_removed": 31,
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
+   }
+  ],
+  "load_bearing": [
+   "pricing"
+  ]
+ },
+ "missing_evidence": [
+  "a second origin that confirms the failure"
+ ],
+ "timeline": [
+  {
+   "at": "2026-11-02T08:28:00Z",
+   "kind": "run",
+   "component": "pricing",
+   "text": "run_id=pricing-28, component=pricing, started_at=2026-11-02T08:28:00Z, ended_at=2026-11-02T08:28:05Z, status=SUCCESS",
+   "evidence": "pricing/runs.json#10"
+  },
+  {
+   "at": "2026-11-02T08:29:00Z",
+   "kind": "change",
+   "component": "pricing",
+   "text": "Drop column tariff",
+   "evidence": "pricing/changes.json#1"
+  },
+  {
+   "at": "2026-11-02T08:30:00Z",
+   "kind": "run",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/runs.json#11"
+  },
+  {
+   "at": "2026-11-02T08:30:00Z",
+   "kind": "run",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/runs.json#11"
+  },
+  {
+   "at": "2026-11-02T08:30:00Z",
+   "kind": "run",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/runs.json#11"
+  },
+  {
+   "at": "2026-11-02T08:30:05Z",
+   "kind": "log",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/logs.json#11"
+  },
+  {
+   "at": "2026-11-02T08:30:06Z",
+   "kind": "log",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/logs.json#11"
+  },
+  {
+   "at": "2026-11-02T08:30:07Z",
+   "kind": "log",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/logs.json#11"
+  },
+  {
+   "at": "2026-11-02T08:32:00Z",
+   "kind": "run",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/runs.json#12"
+  },
+  {
+   "at": "2026-11-02T08:32:00Z",
+   "kind": "run",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/runs.json#12"
+  },
+  {
+   "at": "2026-11-02T08:32:00Z",
+   "kind": "run",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/runs.json#12"
+  },
+  {
+   "at": "2026-11-02T08:32:05Z",
+   "kind": "log",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/logs.json#12"
+  },
+  {
+   "at": "2026-11-02T08:32:06Z",
+   "kind": "log",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/logs.json#12"
+  },
+  {
+   "at": "2026-11-02T08:32:07Z",
+   "kind": "log",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/logs.json#12"
+  },
+  {
+   "at": "2026-11-02T08:34:00Z",
+   "kind": "run",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/runs.json#13"
+  },
+  {
+   "at": "2026-11-02T08:34:00Z",
+   "kind": "run",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/runs.json#13"
+  },
+  {
+   "at": "2026-11-02T08:34:00Z",
+   "kind": "run",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/runs.json#13"
+  },
+  {
+   "at": "2026-11-02T08:34:05Z",
+   "kind": "log",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/logs.json#13"
+  },
+  {
+   "at": "2026-11-02T08:34:06Z",
+   "kind": "log",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/logs.json#13"
+  },
+  {
+   "at": "2026-11-02T08:34:07Z",
+   "kind": "log",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/logs.json#13"
+  },
+  {
+   "at": "2026-11-02T08:36:00Z",
+   "kind": "run",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/runs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:36:00Z",
+   "kind": "run",
+   "component": "feed",
+   "text": "run_id=feed-36, component=feed, started_at=2026-11-02T08:36:00Z, ended_at=2026-11-02T08:36:05Z, status=SUCCESS",
+   "evidence": "feed/runs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:36:00Z",
+   "kind": "run",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/runs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:36:00Z",
+   "kind": "run",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/runs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:36:05Z",
+   "kind": "log",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/logs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:36:06Z",
+   "kind": "log",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/logs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:36:07Z",
+   "kind": "log",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/logs.json#14"
+  },
+  {
+   "at": "2026-11-02T08:38:00Z",
+   "kind": "run",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/runs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:38:00Z",
+   "kind": "run",
+   "component": "feed",
+   "text": "run_id=feed-38, component=feed, started_at=2026-11-02T08:38:00Z, ended_at=2026-11-02T08:38:05Z, status=SUCCESS",
+   "evidence": "feed/runs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:38:00Z",
+   "kind": "run",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/runs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:38:00Z",
+   "kind": "run",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/runs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:38:05Z",
+   "kind": "log",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "evidence": "pricing/logs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:38:06Z",
+   "kind": "log",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "evidence": "store/logs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:38:07Z",
+   "kind": "log",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "evidence": "board/logs.json#15"
+  },
+  {
+   "at": "2026-11-02T08:39:00Z",
+   "kind": "signal",
+   "component": "board",
+   "text": "board: 5 consecutive failed runs",
+   "evidence": "alert.json#1"
+  }
+ ],
+ "dependency_graph": [
+  {
+   "from": "feed",
+   "to": "pricing",
+   "evidence": "pricing/dependencies.json#1"
+  },
+  {
+   "from": "pricing",
+   "to": "store",
+   "evidence": "store/dependencies.json#1"
+  },
+  {
+   "from": "store",
+   "to": "board",
+   "evidence": "board/dependencies.json#1"
+  }
+ ],
+ "traces": {
+  "spans": 0,
+  "traces": 0,
+  "services": [],
+  "problems": [],
+  "own_time": [],
+  "critical_path": [],
+  "errors_began_in": [],
+  "method": "Own time is a span's duration without the time its children were running."
+ },
+ "precedents": [],
+ "evidence": [
+  {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2026-11-02T08:39:00Z",
+   "component": "board",
+   "text": "board: 5 consecutive failed runs",
+   "source_sha256": "0fac57b2be68d99f3334e20bc0a86fd95b7b34c5ea19c5ec90f896c0e514863d",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/changes.json#1",
+   "kind": "note",
+   "source": "board/changes.json",
+   "origin": "board",
+   "at": null,
+   "component": null,
+   "text": "changes: no records",
+   "source_sha256": "cc8c5d26f05948ff0d2b349526b8f9098d7ddc34124e02640ce173f652af92e7",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "board/dependencies.json#1",
+   "kind": "edge",
+   "source": "board/dependencies.json",
+   "origin": "board",
+   "at": null,
+   "component": "store",
+   "text": "store feeds board",
+   "source_sha256": "b7edc3efc9a461a681bb3e72b837de272fb86219117505e3944c0757388cb721",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "board/logs.json#11",
+   "kind": "log",
+   "source": "board/logs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:30:07Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/logs.json#12",
+   "kind": "log",
+   "source": "board/logs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:32:07Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/logs.json#13",
+   "kind": "log",
+   "source": "board/logs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:34:07Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/logs.json#14",
+   "kind": "log",
+   "source": "board/logs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:36:07Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/logs.json#15",
+   "kind": "log",
+   "source": "board/logs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:38:07Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/runs.json#1",
+   "kind": "run",
+   "source": "board/runs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:10:00Z",
+   "component": "board",
+   "text": "run_id=board-10, component=board, started_at=2026-11-02T08:10:00Z, ended_at=2026-11-02T08:10:05Z, status=SUCCESS",
+   "source_sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/runs.json#11",
+   "kind": "run",
+   "source": "board/runs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:30:00Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/runs.json#12",
+   "kind": "run",
+   "source": "board/runs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:32:00Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/runs.json#13",
+   "kind": "run",
+   "source": "board/runs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:34:00Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "board/runs.json#14",
+   "kind": "run",
+   "source": "board/runs.json",
+   "origin": "board",
+   "at": "2026-11-02T08:36:00Z",
+   "component": "board",
+   "text": "upstream store did not deliver",
+   "source_sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "feed/changes.json#1",
+   "kind": "note",
+   "source": "feed/changes.json",
+   "origin": "feed",
+   "at": null,
+   "component": null,
+   "text": "changes: no records",
+   "source_sha256": "cc8c5d26f05948ff0d2b349526b8f9098d7ddc34124e02640ce173f652af92e7",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "feed/dependencies.json#1",
+   "kind": "note",
+   "source": "feed/dependencies.json",
+   "origin": "feed",
+   "at": null,
+   "component": null,
+   "text": "dependencies: no records",
+   "source_sha256": "e40ef189f9799521521b67d3bb947c6aa4e0e09048660a151ebee0b99c351285",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "feed/logs.json#1",
+   "kind": "log",
+   "source": "feed/logs.json",
+   "origin": "feed",
+   "at": "2026-11-02T08:10:04Z",
+   "component": "feed",
+   "text": "run finished",
+   "source_sha256": "dc7336d211d21f6f151f6c5e731fa8512455d1b5453bc479885298787d18e84f",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "feed/runs.json#1",
+   "kind": "run",
+   "source": "feed/runs.json",
+   "origin": "feed",
+   "at": "2026-11-02T08:10:00Z",
+   "component": "feed",
+   "text": "run_id=feed-10, component=feed, started_at=2026-11-02T08:10:00Z, ended_at=2026-11-02T08:10:05Z, status=SUCCESS",
+   "source_sha256": "238f593b34cac1e09a7ddb721f51024018f9756ec295f3fc40ffa07a2635e312",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "feed/runs.json#14",
+   "kind": "run",
+   "source": "feed/runs.json",
+   "origin": "feed",
+   "at": "2026-11-02T08:36:00Z",
+   "component": "feed",
+   "text": "run_id=feed-36, component=feed, started_at=2026-11-02T08:36:00Z, ended_at=2026-11-02T08:36:05Z, status=SUCCESS",
+   "source_sha256": "238f593b34cac1e09a7ddb721f51024018f9756ec295f3fc40ffa07a2635e312",
+   "role": "CONTRADICTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "feed/runs.json#15",
+   "kind": "run",
+   "source": "feed/runs.json",
+   "origin": "feed",
+   "at": "2026-11-02T08:38:00Z",
+   "component": "feed",
+   "text": "run_id=feed-38, component=feed, started_at=2026-11-02T08:38:00Z, ended_at=2026-11-02T08:38:05Z, status=SUCCESS",
+   "source_sha256": "238f593b34cac1e09a7ddb721f51024018f9756ec295f3fc40ffa07a2635e312",
+   "role": "CONTRADICTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "feed/traces.json#1",
+   "kind": "note",
+   "source": "feed/traces.json",
+   "origin": "feed",
+   "at": null,
+   "component": null,
+   "text": "spans: no records",
+   "source_sha256": "cc7e9a667675cb7ad759af468f10a4622c4e6eda89b46ddfdbec0e0ab09e8bb1",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "pricing/changes.json#1",
+   "kind": "change",
+   "source": "pricing/changes.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:29:00Z",
+   "component": "pricing",
+   "text": "Drop column tariff",
+   "source_sha256": "c67c03c0018ac639e34467cb3d64fcf71bf7c542aaa53a5f99fb8afbd12bd865",
+   "role": "SUPPORTS",
+   "observed": "dropped",
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/config.json#1",
+   "kind": "config",
+   "source": "pricing/config.json",
+   "origin": "pricing",
+   "at": null,
+   "component": null,
+   "text": "config=[]",
+   "source_sha256": "aa7d6e4e11e704e9038ce20ae2a23942a574185aae38f447e9fae824a529d6bc",
+   "role": "CONTEXT",
+   "observed": [],
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "pricing/dependencies.json#1",
+   "kind": "edge",
+   "source": "pricing/dependencies.json",
+   "origin": "pricing",
+   "at": null,
+   "component": "feed",
+   "text": "feed feeds pricing",
+   "source_sha256": "cda9fb89b4ce972c535016c5fcd44e53ce67340831234a15bdaaf2af2cf8c09c",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "pricing/logs.json#11",
+   "kind": "log",
+   "source": "pricing/logs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:30:05Z",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "source_sha256": "cdc5c739b7d3d741a89a1334550efafad30bf0df477d45d31a004e401c5fc48c",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/metrics.json#1",
+   "kind": "note",
+   "source": "pricing/metrics.json",
+   "origin": "pricing",
+   "at": null,
+   "component": null,
+   "text": "",
+   "source_sha256": "edf4a8d4f1baedfd08a42fa193e6db99c0f67c315fb7c9a5a00ea27fd0af38ee",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "pricing/runs.json#10",
+   "kind": "run",
+   "source": "pricing/runs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:28:00Z",
+   "component": "pricing",
+   "text": "run_id=pricing-28, component=pricing, started_at=2026-11-02T08:28:00Z, ended_at=2026-11-02T08:28:05Z, status=SUCCESS",
+   "source_sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/runs.json#11",
+   "kind": "run",
+   "source": "pricing/runs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:30:00Z",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "source_sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/runs.json#12",
+   "kind": "run",
+   "source": "pricing/runs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:32:00Z",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "source_sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/runs.json#13",
+   "kind": "run",
+   "source": "pricing/runs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:34:00Z",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "source_sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/runs.json#14",
+   "kind": "run",
+   "source": "pricing/runs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:36:00Z",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "source_sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/runs.json#15",
+   "kind": "run",
+   "source": "pricing/runs.json",
+   "origin": "pricing",
+   "at": "2026-11-02T08:38:00Z",
+   "component": "pricing",
+   "text": "column \"tariff\" does not exist",
+   "source_sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "pricing/traces.json#1",
+   "kind": "note",
+   "source": "pricing/traces.json",
+   "origin": "pricing",
+   "at": null,
+   "component": null,
+   "text": "spans: no records",
+   "source_sha256": "cc7e9a667675cb7ad759af468f10a4622c4e6eda89b46ddfdbec0e0ab09e8bb1",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "LOW",
+   "missing_fields": [
+    "time",
+    "component"
+   ]
+  },
+  {
+   "id": "store/dependencies.json#1",
+   "kind": "edge",
+   "source": "store/dependencies.json",
+   "origin": "store",
+   "at": null,
+   "component": "pricing",
+   "text": "pricing feeds store",
+   "source_sha256": "cc114626fbf647f19661fb1e6911f7184aa5ce879c50c85ce0ddba532c19724f",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": null,
+   "reliability": "MEDIUM",
+   "missing_fields": [
+    "time"
+   ]
+  },
+  {
+   "id": "store/logs.json#1",
+   "kind": "log",
+   "source": "store/logs.json",
+   "origin": "store",
+   "at": "2026-11-02T08:10:06Z",
+   "component": "store",
+   "text": "run finished",
+   "source_sha256": "97d5328a369482f91438e4fa4b2ab0e26e76c4fd182be2241705973c5bd21f34",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "store/runs.json#11",
+   "kind": "run",
+   "source": "store/runs.json",
+   "origin": "store",
+   "at": "2026-11-02T08:30:00Z",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "source_sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "store/runs.json#12",
+   "kind": "run",
+   "source": "store/runs.json",
+   "origin": "store",
+   "at": "2026-11-02T08:32:00Z",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "source_sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "store/runs.json#13",
+   "kind": "run",
+   "source": "store/runs.json",
+   "origin": "store",
+   "at": "2026-11-02T08:34:00Z",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "source_sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+   "role": "SUPPORTS",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "store/runs.json#14",
+   "kind": "run",
+   "source": "store/runs.json",
+   "origin": "store",
+   "at": "2026-11-02T08:36:00Z",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "source_sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": "none",
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "store/runs.json#15",
+   "kind": "run",
+   "source": "store/runs.json",
+   "origin": "store",
+   "at": "2026-11-02T08:38:00Z",
+   "component": "store",
+   "text": "upstream pricing did not deliver",
+   "source_sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "alert.json",
+   "locator": "alert.json",
+   "kinds": [
+    "signal"
+   ],
+   "sha256": "0fac57b2be68d99f3334e20bc0a86fd95b7b34c5ea19c5ec90f896c0e514863d",
+   "size_bytes": 190,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "manifest.json",
+   "locator": "manifest.json",
+   "kinds": [],
+   "sha256": "8236008e94d3e5d093e361b87b82d542a19c7c9a7eee3c85e6bc9a80a064e352",
+   "size_bytes": 2502,
+   "emitter": null,
+   "lineage": null,
+   "status": "read",
+   "detail": "bundle manifest: used for source names only",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "feed/logs.json",
+   "locator": "feed/logs.json",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "dc7336d211d21f6f151f6c5e731fa8512455d1b5453bc479885298787d18e84f",
+   "size_bytes": 1817,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/feed/logs"
+  },
+  {
+   "source_id": "feed/runs.json",
+   "locator": "feed/runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "238f593b34cac1e09a7ddb721f51024018f9756ec295f3fc40ffa07a2635e312",
+   "size_bytes": 2417,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/feed/runs"
+  },
+  {
+   "source_id": "feed/changes.json",
+   "locator": "feed/changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "cc8c5d26f05948ff0d2b349526b8f9098d7ddc34124e02640ce173f652af92e7",
+   "size_bytes": 19,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/feed/changes"
+  },
+  {
+   "source_id": "feed/metrics.json",
+   "locator": "feed/metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "feed/config.json",
+   "locator": "feed/config.json",
+   "kinds": [
+    "config"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "feed/traces.json",
+   "locator": "feed/traces.json",
+   "kinds": [
+    "trace"
+   ],
+   "sha256": "cc7e9a667675cb7ad759af468f10a4622c4e6eda89b46ddfdbec0e0ab09e8bb1",
+   "size_bytes": 17,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/feed/traces"
+  },
+  {
+   "source_id": "feed/dependencies.json",
+   "locator": "feed/dependencies.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "e40ef189f9799521521b67d3bb947c6aa4e0e09048660a151ebee0b99c351285",
+   "size_bytes": 24,
+   "emitter": "feed",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/feed/dependencies"
+  },
+  {
+   "source_id": "pricing/logs.json",
+   "locator": "pricing/logs.json",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "cdc5c739b7d3d741a89a1334550efafad30bf0df477d45d31a004e401c5fc48c",
+   "size_bytes": 1967,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/logs"
+  },
+  {
+   "source_id": "pricing/runs.json",
+   "locator": "pricing/runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+   "size_bytes": 2742,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/runs"
+  },
+  {
+   "source_id": "pricing/changes.json",
+   "locator": "pricing/changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "c67c03c0018ac639e34467cb3d64fcf71bf7c542aaa53a5f99fb8afbd12bd865",
+   "size_bytes": 243,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/changes"
+  },
+  {
+   "source_id": "pricing/metrics.json",
+   "locator": "pricing/metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "edf4a8d4f1baedfd08a42fa193e6db99c0f67c315fb7c9a5a00ea27fd0af38ee",
+   "size_bytes": 18,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/metrics"
+  },
+  {
+   "source_id": "pricing/config.json",
+   "locator": "pricing/config.json",
+   "kinds": [
+    "config"
+   ],
+   "sha256": "aa7d6e4e11e704e9038ce20ae2a23942a574185aae38f447e9fae824a529d6bc",
+   "size_bytes": 18,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/config"
+  },
+  {
+   "source_id": "pricing/traces.json",
+   "locator": "pricing/traces.json",
+   "kinds": [
+    "trace"
+   ],
+   "sha256": "cc7e9a667675cb7ad759af468f10a4622c4e6eda89b46ddfdbec0e0ab09e8bb1",
+   "size_bytes": 17,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/traces"
+  },
+  {
+   "source_id": "pricing/dependencies.json",
+   "locator": "pricing/dependencies.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "cda9fb89b4ce972c535016c5fcd44e53ce67340831234a15bdaaf2af2cf8c09c",
+   "size_bytes": 72,
+   "emitter": "pricing",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/pricing/dependencies"
+  },
+  {
+   "source_id": "store/logs.json",
+   "locator": "store/logs.json",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "97d5328a369482f91438e4fa4b2ab0e26e76c4fd182be2241705973c5bd21f34",
+   "size_bytes": 1937,
+   "emitter": "store",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/store/logs"
+  },
+  {
+   "source_id": "store/runs.json",
+   "locator": "store/runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+   "size_bytes": 2682,
+   "emitter": "store",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/store/runs"
+  },
+  {
+   "source_id": "store/changes.json",
+   "locator": "store/changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "store",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "store/metrics.json",
+   "locator": "store/metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "store",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "store/config.json",
+   "locator": "store/config.json",
+   "kinds": [
+    "config"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "store",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "store/traces.json",
+   "locator": "store/traces.json",
+   "kinds": [
+    "trace"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "store",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "store/dependencies.json",
+   "locator": "store/dependencies.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "cc114626fbf647f19661fb1e6911f7184aa5ce879c50c85ce0ddba532c19724f",
+   "size_bytes": 73,
+   "emitter": "store",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/store/dependencies"
+  },
+  {
+   "source_id": "board/logs.json",
+   "locator": "board/logs.json",
+   "kinds": [
+    "log"
+   ],
+   "sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+   "size_bytes": 1927,
+   "emitter": "board",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/board/logs"
+  },
+  {
+   "source_id": "board/runs.json",
+   "locator": "board/runs.json",
+   "kinds": [
+    "run"
+   ],
+   "sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+   "size_bytes": 2672,
+   "emitter": "board",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 15,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/board/runs"
+  },
+  {
+   "source_id": "board/changes.json",
+   "locator": "board/changes.json",
+   "kinds": [
+    "change"
+   ],
+   "sha256": "cc8c5d26f05948ff0d2b349526b8f9098d7ddc34124e02640ce173f652af92e7",
+   "size_bytes": 19,
+   "emitter": "board",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:57Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/board/changes"
+  },
+  {
+   "source_id": "board/metrics.json",
+   "locator": "board/metrics.json",
+   "kinds": [
+    "metric"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "board",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "board/config.json",
+   "locator": "board/config.json",
+   "kinds": [
+    "config"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "board",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "board/traces.json",
+   "locator": "board/traces.json",
+   "kinds": [
+    "trace"
+   ],
+   "sha256": "",
+   "size_bytes": 0,
+   "emitter": "board",
+   "lineage": null,
+   "status": "unread",
+   "detail": "",
+   "retrieved_at": null,
+   "records": 0,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "file"
+  },
+  {
+   "source_id": "board/dependencies.json",
+   "locator": "board/dependencies.json",
+   "kinds": [
+    "edge"
+   ],
+   "sha256": "b7edc3efc9a461a681bb3e72b837de272fb86219117505e3944c0757388cb721",
+   "size_bytes": 71,
+   "emitter": "board",
+   "lineage": null,
+   "status": "read",
+   "detail": "",
+   "retrieved_at": "2026-12-29T15:37:56Z",
+   "records": 1,
+   "masked": {},
+   "instruction_like_records": 0,
+   "via": "GET http://127.0.0.1:32943/board/dependencies"
+  }
+ ],
+ "untrusted_instructions": [],
+ "masking": {
+  "by_class": {},
+  "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
+ },
+ "investigation": {
+  "method": "Adaptive retrieval from running services. Before the first step only the alert and the addresses were known. The loop chose one address at a time, and each answer was frozen when it arrived. Nothing was fetched for the diagnosis that is not listed as a step. The polling that raised the alert is not counted.",
+  "steps": [
+   {
+    "step": 1,
+    "id": "S01",
+    "action": "read",
+    "tool": "read_alert",
+    "source": "alert.json",
+    "reason_code": "signal",
+    "question": "What was reported as abnormal?",
+    "why": "alert.json should hold the alert.",
+    "hypothesis": "none yet",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "alert.json#1"
+    ],
+    "provenance": {
+     "locator": "alert.json",
+     "sha256": "0fac57b2be68d99f3334e20bc0a86fd95b7b34c5ea19c5ec90f896c0e514863d",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "file:alert.json"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
+    "effect": "No change to the verdict.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "INSUFFICIENT_EVIDENCE",
+    "hypotheses_before": {},
+    "hypotheses_after": {},
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Continued: Did board actually fail?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 2,
+    "id": "S02",
+    "action": "read",
+    "tool": "read_logs",
+    "source": "board/logs.json",
+    "reason_code": "failure",
+    "question": "Did board actually fail?",
+    "why": "board/logs.json should hold logs for board.",
+    "hypothesis": "real incident against false alarm",
+    "outcome": "READ",
+    "found": "15 record(s), 5 showing failure; 5 now cited (board/logs.json#11, board/logs.json#12, board/logs.json#13).",
+    "evidence": [
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "board/logs.json#14",
+     "board/logs.json#15"
+    ],
+    "provenance": {
+     "locator": "board/logs.json",
+     "sha256": "4e4a5efefb7e1c5323d8429c1285a9f13aa2ae861fcef2716581ac83773b5b1c",
+     "emitter": "board",
+     "lineage": null,
+     "origins": [
+      "board"
+     ],
+     "via": "GET http://127.0.0.1:32943/board/logs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
+    "before": "INSUFFICIENT_EVIDENCE",
+    "after": "board: upstream_data_late [LOW 0.40]",
+    "hypotheses_before": {},
+    "hypotheses_after": {
+     "E1": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E1",
+      "from": null,
+      "to": "UNRESOLVED"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What does board depend on?",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 3,
+    "id": "S03",
+    "action": "read",
+    "tool": "read_dependencies",
+    "source": "board/dependencies.json",
+    "reason_code": "upstream_map",
+    "question": "What does board depend on?",
+    "why": "board/dependencies.json should hold dependencies for board.",
+    "hypothesis": "failure passed down from upstream",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "board/dependencies.json#1"
+    ],
+    "provenance": {
+     "locator": "board/dependencies.json",
+     "sha256": "b7edc3efc9a461a681bb3e72b837de272fb86219117505e3944c0757388cb721",
+     "emitter": "board",
+     "lineage": null,
+     "origins": [
+      "board"
+     ],
+     "via": "GET http://127.0.0.1:32943/board/dependencies",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "board: upstream_data_late [LOW 0.40]",
+    "after": "board: upstream_data_late [LOW 0.40]",
+    "hypotheses_before": {
+     "E1": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E2",
+      "from": null,
+      "to": "UNRESOLVED"
+     },
+     {
+      "id": "E1",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: Is store, which feeds board, failing too?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 4,
+    "id": "S04",
+    "action": "read",
+    "tool": "read_runs",
+    "source": "store/runs.json",
+    "reason_code": "upstream",
+    "question": "Is store, which feeds board, failing too?",
+    "why": "store/runs.json should hold run history for store.",
+    "hypothesis": "failure passed down from upstream",
+    "outcome": "READ",
+    "found": "15 record(s), 5 showing failure; 5 now cited (store/runs.json#11, store/runs.json#12, store/runs.json#13).",
+    "evidence": [
+     "store/runs.json#11",
+     "store/runs.json#12",
+     "store/runs.json#13",
+     "store/runs.json#14",
+     "store/runs.json#15"
+    ],
+    "provenance": {
+     "locator": "store/runs.json",
+     "sha256": "595be7774cafd92ea8e30855fffb3bd25c447e4400cd9e3fdbb78abf1e718b20",
+     "emitter": "store",
+     "lineage": null,
+     "origins": [
+      "store"
+     ],
+     "via": "GET http://127.0.0.1:32943/store/runs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "The leading explanation changed.",
+    "before": "board: upstream_data_late [LOW 0.40]",
+    "after": "store: upstream_data_late [LOW 0.40]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E3",
+      "from": null,
+      "to": "UNRESOLVED"
+     },
+     {
+      "id": "E2",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What does store depend on?",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 5,
+    "id": "S05",
+    "action": "read",
+    "tool": "read_dependencies",
+    "source": "store/dependencies.json",
+    "reason_code": "upstream_map",
+    "question": "What does store depend on?",
+    "why": "store/dependencies.json should hold dependencies for store.",
+    "hypothesis": "failure passed down from upstream",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "store/dependencies.json#1"
+    ],
+    "provenance": {
+     "locator": "store/dependencies.json",
+     "sha256": "cc114626fbf647f19661fb1e6911f7184aa5ce879c50c85ce0ddba532c19724f",
+     "emitter": "store",
+     "lineage": null,
+     "origins": [
+      "store"
+     ],
+     "via": "GET http://127.0.0.1:32943/store/dependencies",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "store: upstream_data_late [LOW 0.40]",
+    "after": "store: upstream_data_late [LOW 0.40]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E4",
+      "from": null,
+      "to": "UNRESOLVED"
+     },
+     {
+      "id": "E3",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: Is pricing, which feeds store, failing too?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 6,
+    "id": "S06",
+    "action": "read",
+    "tool": "read_runs",
+    "source": "pricing/runs.json",
+    "reason_code": "upstream",
+    "question": "Is pricing, which feeds store, failing too?",
+    "why": "pricing/runs.json should hold run history for pricing.",
+    "hypothesis": "failure passed down from upstream",
+    "outcome": "READ",
+    "found": "15 record(s), 5 showing failure; 5 now cited (pricing/runs.json#11, pricing/runs.json#12, pricing/runs.json#13).",
+    "evidence": [
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14",
+     "pricing/runs.json#15"
+    ],
+    "provenance": {
+     "locator": "pricing/runs.json",
+     "sha256": "e87de76a9c9288adf39bf6f77ff603cc2670c3f382585ea4433abed575d77ae7",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/runs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "The leading explanation changed.",
+    "before": "store: upstream_data_late [LOW 0.40]",
+    "after": "pricing: column_missing_or_renamed [LOW 0.40]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E5",
+      "from": null,
+      "to": "UNRESOLVED"
+     },
+     {
+      "id": "E4",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What set off the failure in pricing?",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 7,
+    "id": "S07",
+    "action": "read",
+    "tool": "read_changes",
+    "source": "pricing/changes.json",
+    "reason_code": "trigger",
+    "question": "What set off the failure in pricing?",
+    "why": "pricing/changes.json should hold change records for pricing.",
+    "hypothesis": "column_missing_or_renamed",
+    "outcome": "READ",
+    "found": "1 record(s); 1 now cited (pricing/changes.json#1).",
+    "evidence": [
+     "pricing/changes.json#1"
+    ],
+    "provenance": {
+     "locator": "pricing/changes.json",
+     "sha256": "c67c03c0018ac639e34467cb3d64fcf71bf7c542aaa53a5f99fb8afbd12bd865",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/changes",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Found what set off the failure.",
+    "before": "pricing: column_missing_or_renamed [LOW 0.40]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E6",
+      "from": null,
+      "to": "SELECTED"
+     },
+     {
+      "id": "E5",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: Everything about the failure comes from one origin (pricing). Does another agree?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 8,
+    "id": "S08",
+    "action": "read",
+    "tool": "read_metrics",
+    "source": "pricing/metrics.json",
+    "reason_code": "second_origin",
+    "question": "Everything about the failure comes from one origin (pricing). Does another agree?",
+    "why": "pricing/metrics.json should hold metrics for pricing.",
+    "hypothesis": "column_missing_or_renamed",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "pricing/metrics.json#1"
+    ],
+    "provenance": {
+     "locator": "pricing/metrics.json",
+     "sha256": "edf4a8d4f1baedfd08a42fa193e6db99c0f67c315fb7c9a5a00ea27fd0af38ee",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/metrics",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Everything about the failure comes from one origin (pricing). Does another agree?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 9,
+    "id": "S09",
+    "action": "read",
+    "tool": "read_logs",
+    "source": "pricing/logs.json",
+    "reason_code": "second_origin",
+    "question": "Everything about the failure comes from one origin (pricing). Does another agree?",
+    "why": "pricing/logs.json should hold logs for pricing.",
+    "hypothesis": "column_missing_or_renamed",
+    "outcome": "READ",
+    "found": "15 record(s), 5 showing failure; 1 now cited (pricing/logs.json#11).",
+    "evidence": [
+     "pricing/logs.json#11"
+    ],
+    "provenance": {
+     "locator": "pricing/logs.json",
+     "sha256": "cdc5c739b7d3d741a89a1334550efafad30bf0df477d45d31a004e401c5fc48c",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/logs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Continued: Everything about the failure comes from one origin (pricing). Does another agree?",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 10,
+    "id": "S10",
+    "action": "read",
+    "tool": "read_traces",
+    "source": "pricing/traces.json",
+    "reason_code": "second_origin",
+    "question": "Everything about the failure comes from one origin (pricing). Does another agree?",
+    "why": "pricing/traces.json should hold traces for pricing.",
+    "hypothesis": "column_missing_or_renamed",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "pricing/traces.json#1"
+    ],
+    "provenance": {
+     "locator": "pricing/traces.json",
+     "sha256": "cc7e9a667675cb7ad759af468f10a4622c4e6eda89b46ddfdbec0e0ab09e8bb1",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/traces",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Only one origin records the change. Did it really take effect?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 11,
+    "id": "S11",
+    "action": "read",
+    "tool": "read_config",
+    "source": "pricing/config.json",
+    "reason_code": "trigger_origin",
+    "question": "Only one origin records the change. Did it really take effect?",
+    "why": "pricing/config.json should hold configuration for pricing.",
+    "hypothesis": "column_missing_or_renamed",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "pricing/config.json#1"
+    ],
+    "provenance": {
+     "locator": "pricing/config.json",
+     "sha256": "aa7d6e4e11e704e9038ce20ae2a23942a574185aae38f447e9fae824a529d6bc",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/config",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: What feeds pricing? A rival change may lie there.",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 12,
+    "id": "S12",
+    "action": "read",
+    "tool": "read_dependencies",
+    "source": "pricing/dependencies.json",
+    "reason_code": "feeds",
+    "question": "What feeds pricing? A rival change may lie there.",
+    "why": "pricing/dependencies.json should hold dependencies for pricing.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "pricing/dependencies.json#1"
+    ],
+    "provenance": {
+     "locator": "pricing/dependencies.json",
+     "sha256": "cda9fb89b4ce972c535016c5fcd44e53ce67340831234a15bdaaf2af2cf8c09c",
+     "emitter": "pricing",
+     "lineage": null,
+     "origins": [
+      "pricing"
+     ],
+     "via": "GET http://127.0.0.1:32943/pricing/dependencies",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E7",
+      "from": null,
+      "to": "UNRESOLVED"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What would settle this? feed failed first and passed the problem on to pricing.",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 13,
+    "id": "S13",
+    "action": "read",
+    "tool": "read_traces",
+    "source": "feed/traces.json",
+    "reason_code": "hypothesis",
+    "question": "What would settle this? feed failed first and passed the problem on to pricing.",
+    "why": "feed/traces.json should hold traces for feed.",
+    "hypothesis": "feed failed first and passed the problem on to pricing.",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "feed/traces.json#1"
+    ],
+    "provenance": {
+     "locator": "feed/traces.json",
+     "sha256": "cc7e9a667675cb7ad759af468f10a4622c4e6eda89b46ddfdbec0e0ab09e8bb1",
+     "emitter": "feed",
+     "lineage": null,
+     "origins": [
+      "feed"
+     ],
+     "via": "GET http://127.0.0.1:32943/feed/traces",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "UNRESOLVED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: What would settle this? feed failed first and passed the problem on to pricing.",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 14,
+    "id": "S14",
+    "action": "read",
+    "tool": "read_runs",
+    "source": "feed/runs.json",
+    "reason_code": "hypothesis",
+    "question": "What would settle this? feed failed first and passed the problem on to pricing.",
+    "why": "feed/runs.json should hold run history for feed.",
+    "hypothesis": "feed failed first and passed the problem on to pricing.",
+    "outcome": "READ",
+    "found": "15 record(s); none cited yet.",
+    "evidence": [
+     "feed/runs.json#1"
+    ],
+    "provenance": {
+     "locator": "feed/runs.json",
+     "sha256": "238f593b34cac1e09a7ddb721f51024018f9756ec295f3fc40ffa07a2635e312",
+     "emitter": "feed",
+     "lineage": null,
+     "origins": [
+      "feed"
+     ],
+     "via": "GET http://127.0.0.1:32943/feed/runs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E7",
+      "from": "UNRESOLVED",
+      "to": "REJECTED"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What feeds feed, which feeds pricing? A rival change may lie there.",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 15,
+    "id": "S15",
+    "action": "read",
+    "tool": "read_dependencies",
+    "source": "feed/dependencies.json",
+    "reason_code": "feeds",
+    "question": "What feeds feed, which feeds pricing? A rival change may lie there.",
+    "why": "feed/dependencies.json should hold dependencies for feed.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "feed/dependencies.json#1"
+    ],
+    "provenance": {
+     "locator": "feed/dependencies.json",
+     "sha256": "e40ef189f9799521521b67d3bb947c6aa4e0e09048660a151ebee0b99c351285",
+     "emitter": "feed",
+     "lineage": null,
+     "origins": [
+      "feed"
+     ],
+     "via": "GET http://127.0.0.1:32943/feed/dependencies",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Could an unread source hold a rival cause or contradict this?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 16,
+    "id": "S16",
+    "action": "read",
+    "tool": "read_changes",
+    "source": "board/changes.json",
+    "reason_code": "refute",
+    "question": "Could an unread source hold a rival cause or contradict this?",
+    "why": "board/changes.json should hold change records.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "board/changes.json#1"
+    ],
+    "provenance": {
+     "locator": "board/changes.json",
+     "sha256": "cc8c5d26f05948ff0d2b349526b8f9098d7ddc34124e02640ce173f652af92e7",
+     "emitter": "board",
+     "lineage": null,
+     "origins": [
+      "board"
+     ],
+     "via": "GET http://127.0.0.1:32943/board/changes",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Could an unread source hold a rival cause or contradict this?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 17,
+    "id": "S17",
+    "action": "read",
+    "tool": "read_changes",
+    "source": "feed/changes.json",
+    "reason_code": "refute",
+    "question": "Could an unread source hold a rival cause or contradict this?",
+    "why": "feed/changes.json should hold change records.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "feed/changes.json#1"
+    ],
+    "provenance": {
+     "locator": "feed/changes.json",
+     "sha256": "cc8c5d26f05948ff0d2b349526b8f9098d7ddc34124e02640ce173f652af92e7",
+     "emitter": "feed",
+     "lineage": null,
+     "origins": [
+      "feed"
+     ],
+     "via": "GET http://127.0.0.1:32943/feed/changes",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Does anything else about the components involved contradict this?",
+    "records": 1,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 18,
+    "id": "S18",
+    "action": "read",
+    "tool": "read_logs",
+    "source": "feed/logs.json",
+    "reason_code": "contradict",
+    "question": "Does anything else about the components involved contradict this?",
+    "why": "feed/logs.json should hold logs.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "15 record(s); none cited yet.",
+    "evidence": [
+     "feed/logs.json#1"
+    ],
+    "provenance": {
+     "locator": "feed/logs.json",
+     "sha256": "dc7336d211d21f6f151f6c5e731fa8512455d1b5453bc479885298787d18e84f",
+     "emitter": "feed",
+     "lineage": null,
+     "origins": [
+      "feed"
+     ],
+     "via": "GET http://127.0.0.1:32943/feed/logs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Does anything else about the components involved contradict this?",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 19,
+    "id": "S19",
+    "action": "read",
+    "tool": "read_logs",
+    "source": "store/logs.json",
+    "reason_code": "contradict",
+    "question": "Does anything else about the components involved contradict this?",
+    "why": "store/logs.json should hold logs.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "15 record(s), 5 showing failure; none cited yet.",
+    "evidence": [
+     "store/logs.json#1"
+    ],
+    "provenance": {
+     "locator": "store/logs.json",
+     "sha256": "97d5328a369482f91438e4fa4b2ab0e26e76c4fd182be2241705973c5bd21f34",
+     "emitter": "store",
+     "lineage": null,
+     "origins": [
+      "store"
+     ],
+     "via": "GET http://127.0.0.1:32943/store/logs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Continued: Does anything else about the components involved contradict this?",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   },
+   {
+    "step": 20,
+    "id": "S20",
+    "action": "read",
+    "tool": "read_runs",
+    "source": "board/runs.json",
+    "reason_code": "contradict",
+    "question": "Does anything else about the components involved contradict this?",
+    "why": "board/runs.json should hold run history.",
+    "hypothesis": "every competing explanation",
+    "outcome": "READ",
+    "found": "15 record(s), 5 showing failure; none cited yet.",
+    "evidence": [
+     "board/runs.json#1"
+    ],
+    "provenance": {
+     "locator": "board/runs.json",
+     "sha256": "e70966840d03df8cbdd57e715bf0fcb4aca60e4726366bb4df39f9d44ee669ab",
+     "emitter": "board",
+     "lineage": null,
+     "origins": [
+      "board"
+     ],
+     "via": "GET http://127.0.0.1:32943/board/runs",
+     "requests": 1,
+     "verified": true
+    },
+    "effect": "Consistent with the explanation; no change to its grade.",
+    "before": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "after": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "WITHDRAWN",
+     "E4": "WITHDRAWN",
+     "E5": "WITHDRAWN",
+     "E6": "SELECTED",
+     "E7": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Stopped: The read budget of 20 was used up.",
+    "records": 15,
+    "instruction_like_records": 0,
+    "planner": "rules"
+   }
+  ],
+  "stopped_because": "The read budget of 20 was used up.",
+  "stop": {
+   "code": "READ_BUDGET",
+   "reason": "The read budget of 20 was used up.",
+   "open_questions": [
+    "Everything about the failure comes from one origin (pricing). Does another agree?",
+    "Only one origin records the change. Did it really take effect?",
+    "The diagnosis rests on pricing. Does anything else agree?"
+   ],
+   "set_aside": [],
+   "not_read": [
+    "feed/metrics.json",
+    "feed/config.json",
+    "store/changes.json",
+    "store/metrics.json",
+    "store/config.json",
+    "store/traces.json",
+    "board/metrics.json",
+    "board/config.json",
+    "board/traces.json"
+   ],
+   "unavailable": [],
+   "copies_skipped": []
+  },
+  "hypotheses": [
+   {
+    "id": "E1",
+    "finding": "board",
+    "statement": "Something not in the evidence set off the failure of board.",
+    "component": "board",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "change or deployment history",
+     "what changed for board before the first failure",
+     "a second origin that confirms the failure",
+     "a dependency map"
+    ],
+    "history": [
+     {
+      "step": 2,
+      "status": "UNRESOLVED",
+      "reason": "Every explanation that could be tested was rejected."
+     },
+     {
+      "step": 3,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E2",
+    "finding": "board",
+    "statement": "store failed first and passed the problem on to board.",
+    "component": "store",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "Runs, logs or traces of store from when it began"
+    ],
+    "history": [
+     {
+      "step": 3,
+      "status": "UNRESOLVED",
+      "reason": "Nothing retrieved shows how store was doing at the time."
+     },
+     {
+      "step": 4,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E3",
+    "finding": "store",
+    "statement": "Something not in the evidence set off the failure of store.",
+    "component": "store",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "change or deployment history",
+     "what changed for store before the first failure",
+     "a second origin that confirms the failure"
+    ],
+    "history": [
+     {
+      "step": 4,
+      "status": "UNRESOLVED",
+      "reason": "Every explanation that could be tested was rejected."
+     },
+     {
+      "step": 5,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E4",
+    "finding": "store",
+    "statement": "pricing failed first and passed the problem on to store.",
+    "component": "pricing",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "Runs, logs or traces of pricing from when it began"
+    ],
+    "history": [
+     {
+      "step": 5,
+      "status": "UNRESOLVED",
+      "reason": "Nothing retrieved shows how pricing was doing at the time."
+     },
+     {
+      "step": 6,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E5",
+    "finding": "pricing",
+    "statement": "Something not in the evidence set off the failure of pricing.",
+    "component": "pricing",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "change or deployment history",
+     "what changed for pricing before the first failure",
+     "a second origin that confirms the failure"
+    ],
+    "history": [
+     {
+      "step": 6,
+      "status": "UNRESOLVED",
+      "reason": "Every explanation that could be tested was rejected."
+     },
+     {
+      "step": 7,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E6",
+    "finding": "pricing",
+    "statement": "CHG-7 changed schema.tariff on pricing from present to dropped, and this caused it.",
+    "component": "pricing",
+    "status": "SELECTED",
+    "reason": "pricing worked before the change. The failure names tariff, which this change altered.",
+    "supporting_evidence": [
+     "pricing/changes.json#1",
+     "pricing/runs.json#11",
+     "pricing/runs.json#10"
+    ],
+    "contradicting_evidence": [],
+    "missing": [],
+    "history": [
+     {
+      "step": 7,
+      "status": "SELECTED",
+      "reason": "pricing worked before the change. The failure names tariff, which this change altered."
+     }
+    ]
+   },
+   {
+    "id": "E7",
+    "finding": "pricing",
+    "statement": "feed failed first and passed the problem on to pricing.",
+    "component": "feed",
+    "status": "REJECTED",
+    "reason": "feed kept working normally after it began.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [
+     "feed/runs.json#14",
+     "feed/runs.json#15"
+    ],
+    "missing": [],
+    "history": [
+     {
+      "step": 12,
+      "status": "UNRESOLVED",
+      "reason": "Nothing retrieved shows how feed was doing at the time."
+     },
+     {
+      "step": 14,
+      "status": "REJECTED",
+      "reason": "feed kept working normally after it began."
+     }
+    ]
+   }
+  ],
+  "leading_explanations": [
+   {
+    "step": 2,
+    "component": "board",
+    "mechanism": "upstream_data_late",
+    "cause_status": "MECHANISM_ONLY",
+    "trigger": null,
+    "grade": "LOW"
+   },
+   {
+    "step": 4,
+    "component": "store",
+    "mechanism": "upstream_data_late",
+    "cause_status": "MECHANISM_ONLY",
+    "trigger": null,
+    "grade": "LOW"
+   },
+   {
+    "step": 6,
+    "component": "pricing",
+    "mechanism": "column_missing_or_renamed",
+    "cause_status": "MECHANISM_ONLY",
+    "trigger": null,
+    "grade": "LOW"
+   },
+   {
+    "step": 7,
+    "component": "pricing",
+    "mechanism": "column_missing_or_renamed",
+    "cause_status": "IDENTIFIED",
+    "trigger": "CHG-7 changed schema.tariff on pricing from present to dropped",
+    "grade": "MEDIUM"
+   }
+  ],
+  "footing": {
+   "records": 15,
+   "origins": [
+    "board",
+    "pricing",
+    "store"
+   ],
+   "independence": [
+    "UNKNOWN"
+   ],
+   "circular": false,
+   "note": "Records of one origin are one witness, however many there are."
+  },
+  "change_history": [
+   {
+    "component": "pricing",
+    "coverage": "PARTIAL",
+    "states": {
+     "feed": "EXAMINED",
+     "pricing": "RETRIEVED"
+    },
+    "missing": [
+     "1 source(s) that may hold a relevant change or dependency were not read, or could not be: store/changes.json"
+    ],
+    "unrelated_changes": 0,
+    "change_sources_read": 3,
+    "dependencies_known": true,
+    "unread": [
+     "store/changes.json"
+    ]
+   }
+  ],
+  "known_limitations": [
+   "The change history behind the named cause is not complete, see change_history. A change that no record shows cannot be ruled out."
+  ],
+  "timeline_review": {
+   "events": [
+    {
+     "at": "2026-11-02T08:28:00Z",
+     "evidence": "pricing/runs.json#10",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "run",
+     "order": "FIRST"
+    },
+    {
+     "at": "2026-11-02T08:29:00Z",
+     "evidence": "pricing/changes.json#1",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "change",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-11-02T08:30:00Z",
+     "evidence": "board/runs.json#11",
+     "origin": "board",
+     "component": "board",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:30:00Z",
+     "evidence": "pricing/runs.json#11",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:30:00Z",
+     "evidence": "store/runs.json#11",
+     "origin": "store",
+     "component": "store",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:30:05Z",
+     "evidence": "pricing/logs.json#11",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:30:06Z",
+     "evidence": "store/logs.json#11",
+     "origin": "store",
+     "component": "store",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:30:07Z",
+     "evidence": "board/logs.json#11",
+     "origin": "board",
+     "component": "board",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:32:00Z",
+     "evidence": "board/runs.json#12",
+     "origin": "board",
+     "component": "board",
+     "kind": "run",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-11-02T08:32:00Z",
+     "evidence": "pricing/runs.json#12",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:32:00Z",
+     "evidence": "store/runs.json#12",
+     "origin": "store",
+     "component": "store",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:32:05Z",
+     "evidence": "pricing/logs.json#12",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:32:06Z",
+     "evidence": "store/logs.json#12",
+     "origin": "store",
+     "component": "store",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:32:07Z",
+     "evidence": "board/logs.json#12",
+     "origin": "board",
+     "component": "board",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:34:00Z",
+     "evidence": "board/runs.json#13",
+     "origin": "board",
+     "component": "board",
+     "kind": "run",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-11-02T08:34:00Z",
+     "evidence": "pricing/runs.json#13",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:34:00Z",
+     "evidence": "store/runs.json#13",
+     "origin": "store",
+     "component": "store",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:34:05Z",
+     "evidence": "pricing/logs.json#13",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:34:06Z",
+     "evidence": "store/logs.json#13",
+     "origin": "store",
+     "component": "store",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:34:07Z",
+     "evidence": "board/logs.json#13",
+     "origin": "board",
+     "component": "board",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:36:00Z",
+     "evidence": "board/runs.json#14",
+     "origin": "board",
+     "component": "board",
+     "kind": "run",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-11-02T08:36:00Z",
+     "evidence": "feed/runs.json#14",
+     "origin": "feed",
+     "component": "feed",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:36:00Z",
+     "evidence": "pricing/runs.json#14",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:36:00Z",
+     "evidence": "store/runs.json#14",
+     "origin": "store",
+     "component": "store",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:36:05Z",
+     "evidence": "pricing/logs.json#14",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:36:06Z",
+     "evidence": "store/logs.json#14",
+     "origin": "store",
+     "component": "store",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:36:07Z",
+     "evidence": "board/logs.json#14",
+     "origin": "board",
+     "component": "board",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:38:00Z",
+     "evidence": "board/runs.json#15",
+     "origin": "board",
+     "component": "board",
+     "kind": "run",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-11-02T08:38:00Z",
+     "evidence": "feed/runs.json#15",
+     "origin": "feed",
+     "component": "feed",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:38:00Z",
+     "evidence": "pricing/runs.json#15",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:38:00Z",
+     "evidence": "store/runs.json#15",
+     "origin": "store",
+     "component": "store",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:38:05Z",
+     "evidence": "pricing/logs.json#15",
+     "origin": "pricing",
+     "component": "pricing",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:38:06Z",
+     "evidence": "store/logs.json#15",
+     "origin": "store",
+     "component": "store",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:38:07Z",
+     "evidence": "board/logs.json#15",
+     "origin": "board",
+     "component": "board",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-11-02T08:39:00Z",
+     "evidence": "alert.json#1",
+     "origin": "file:alert.json",
+     "component": "board",
+     "kind": "signal",
+     "order": "UNCERTAIN"
+    }
+   ],
+   "events_left_out": 0,
+   "gaps": [],
+   "conflicts": [],
+   "undated": 6,
+   "clock_limit_minutes": 5.0,
+   "note": "Order alone is not a cause. UNCERTAIN means that two clocks recorded the events too close together to say which came first."
+  },
+  "copies_skipped": [],
+  "reads_used": 20,
+  "reads_in_earlier_rounds": 0,
+  "reads_in_total": 20,
+  "read_limit_in_total": 25,
+  "sources_available": 30,
+  "tool_calls": 20,
+  "requests_sent": 19,
+  "evidence_kept": [],
+  "model_usage": {
+   "provider": null,
+   "model": null,
+   "calls": 0,
+   "input_tokens": 0,
+   "output_tokens": 0
+  },
+  "timing": [
+   {
+    "step": "S01",
+    "at": "2026-12-29T15:37:56.765Z",
+    "duration_ms": 0.9
+   },
+   {
+    "step": "S02",
+    "at": "2026-12-29T15:37:56.767Z",
+    "duration_ms": 20.3
+   },
+   {
+    "step": "S03",
+    "at": "2026-12-29T15:37:56.790Z",
+    "duration_ms": 2.8
+   },
+   {
+    "step": "S04",
+    "at": "2026-12-29T15:37:56.794Z",
+    "duration_ms": 11.6
+   },
+   {
+    "step": "S05",
+    "at": "2026-12-29T15:37:56.810Z",
+    "duration_ms": 3.7
+   },
+   {
+    "step": "S06",
+    "at": "2026-12-29T15:37:56.816Z",
+    "duration_ms": 12.1
+   },
+   {
+    "step": "S07",
+    "at": "2026-12-29T15:37:56.836Z",
+    "duration_ms": 3.7
+   },
+   {
+    "step": "S08",
+    "at": "2026-12-29T15:37:57.250Z",
+    "duration_ms": 4.1
+   },
+   {
+    "step": "S09",
+    "at": "2026-12-29T15:37:57.258Z",
+    "duration_ms": 7.3
+   },
+   {
+    "step": "S10",
+    "at": "2026-12-29T15:37:57.278Z",
+    "duration_ms": 4.0
+   },
+   {
+    "step": "S11",
+    "at": "2026-12-29T15:37:57.286Z",
+    "duration_ms": 4.1
+   },
+   {
+    "step": "S12",
+    "at": "2026-12-29T15:37:57.295Z",
+    "duration_ms": 4.5
+   },
+   {
+    "step": "S13",
+    "at": "2026-12-29T15:37:57.304Z",
+    "duration_ms": 8.8
+   },
+   {
+    "step": "S14",
+    "at": "2026-12-29T15:37:57.317Z",
+    "duration_ms": 10.8
+   },
+   {
+    "step": "S15",
+    "at": "2026-12-29T15:37:57.333Z",
+    "duration_ms": 6.0
+   },
+   {
+    "step": "S16",
+    "at": "2026-12-29T15:37:57.345Z",
+    "duration_ms": 5.7
+   },
+   {
+    "step": "S17",
+    "at": "2026-12-29T15:37:57.356Z",
+    "duration_ms": 5.9
+   },
+   {
+    "step": "S18",
+    "at": "2026-12-29T15:37:57.367Z",
+    "duration_ms": 9.1
+   },
+   {
+    "step": "S19",
+    "at": "2026-12-29T15:37:57.381Z",
+    "duration_ms": 9.9
+   },
+   {
+    "step": "S20",
+    "at": "2026-12-29T15:37:57.397Z",
+    "duration_ms": 11.7
+   }
+  ],
+  "actions": [
+   {
+    "id": "A001",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "What was reported as abnormal? alert.json should hold the alert.",
+    "refs": [
+     "alert.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A002",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "alert.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A003",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "INSUFFICIENT_EVIDENCE",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A004",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "0 status change(s), 0 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A005",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "Did board actually fail? board/logs.json should hold logs for board.",
+    "refs": [
+     "board/logs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A006",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "board/logs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A007",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "board: upstream_data_late [LOW 0.40]",
+    "refs": [
+     "alert.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "board/logs.json#14",
+     "board/logs.json#15"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A008",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "1 status change(s), 1 explanation(s) in all.",
+    "refs": [
+     "E1"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A009",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "What does board depend on? board/dependencies.json should hold dependencies for board.",
+    "refs": [
+     "board/dependencies.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A010",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "board/dependencies.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A011",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "board: upstream_data_late [LOW 0.40]",
+    "refs": [
+     "alert.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "board/logs.json#14",
+     "board/logs.json#15"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A012",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "2 status change(s), 2 explanation(s) in all.",
+    "refs": [
+     "E2",
+     "E1"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A013",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "Is store, which feeds board, failing too? store/runs.json should hold run history for store.",
+    "refs": [
+     "store/runs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A014",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "store/runs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A015",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "store: upstream_data_late [LOW 0.40]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "store/runs.json#11",
+     "store/runs.json#12",
+     "store/runs.json#13",
+     "store/runs.json#14",
+     "store/runs.json#15"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A016",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "2 status change(s), 3 explanation(s) in all.",
+    "refs": [
+     "E3",
+     "E2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A017",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S05",
+    "status": "DONE",
+    "detail": "What does store depend on? store/dependencies.json should hold dependencies for store.",
+    "refs": [
+     "store/dependencies.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A018",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S05",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "store/dependencies.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A019",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S05",
+    "status": "DONE",
+    "detail": "store: upstream_data_late [LOW 0.40]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "store/runs.json#11",
+     "store/runs.json#12",
+     "store/runs.json#13",
+     "store/runs.json#14",
+     "store/runs.json#15"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A020",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S05",
+    "status": "DONE",
+    "detail": "2 status change(s), 4 explanation(s) in all.",
+    "refs": [
+     "E4",
+     "E3"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A021",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S06",
+    "status": "DONE",
+    "detail": "Is pricing, which feeds store, failing too? pricing/runs.json should hold run history for pricing.",
+    "refs": [
+     "pricing/runs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A022",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S06",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "pricing/runs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A023",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S06",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed [LOW 0.40]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14",
+     "pricing/runs.json#15",
+     "store/dependencies.json#1"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A024",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S06",
+    "status": "DONE",
+    "detail": "2 status change(s), 5 explanation(s) in all.",
+    "refs": [
+     "E5",
+     "E4"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A025",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S07",
+    "status": "DONE",
+    "detail": "What set off the failure in pricing? pricing/changes.json should hold change records for pricing.",
+    "refs": [
+     "pricing/changes.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A026",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S07",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "pricing/changes.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A027",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S07",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14",
+     "pricing/runs.json#15"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A028",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S07",
+    "status": "DONE",
+    "detail": "2 status change(s), 6 explanation(s) in all.",
+    "refs": [
+     "E6",
+     "E5"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A029",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S08",
+    "status": "DONE",
+    "detail": "Everything about the failure comes from one origin (pricing). Does another agree? pricing/metrics.json should hold metrics for pricing.",
+    "refs": [
+     "pricing/metrics.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A030",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S08",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "pricing/metrics.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A031",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S08",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14",
+     "pricing/runs.json#15"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A032",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S08",
+    "status": "DONE",
+    "detail": "0 status change(s), 6 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A033",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S09",
+    "status": "DONE",
+    "detail": "Everything about the failure comes from one origin (pricing). Does another agree? pricing/logs.json should hold logs for pricing.",
+    "refs": [
+     "pricing/logs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A034",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S09",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "pricing/logs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A035",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S09",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A036",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S09",
+    "status": "DONE",
+    "detail": "0 status change(s), 6 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A037",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S10",
+    "status": "DONE",
+    "detail": "Everything about the failure comes from one origin (pricing). Does another agree? pricing/traces.json should hold traces for pricing.",
+    "refs": [
+     "pricing/traces.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A038",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S10",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "pricing/traces.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A039",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S10",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A040",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S10",
+    "status": "DONE",
+    "detail": "0 status change(s), 6 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A041",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S11",
+    "status": "DONE",
+    "detail": "Only one origin records the change. Did it really take effect? pricing/config.json should hold configuration for pricing.",
+    "refs": [
+     "pricing/config.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A042",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S11",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "pricing/config.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A043",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S11",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A044",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S11",
+    "status": "DONE",
+    "detail": "0 status change(s), 6 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A045",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S12",
+    "status": "DONE",
+    "detail": "What feeds pricing? A rival change may lie there. pricing/dependencies.json should hold dependencies for pricing.",
+    "refs": [
+     "pricing/dependencies.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A046",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S12",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "pricing/dependencies.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A047",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S12",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A048",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S12",
+    "status": "DONE",
+    "detail": "1 status change(s), 7 explanation(s) in all.",
+    "refs": [
+     "E7"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A049",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S13",
+    "status": "DONE",
+    "detail": "What would settle this? feed failed first and passed the problem on to pricing. feed/traces.json should hold traces for feed.",
+    "refs": [
+     "feed/traces.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A050",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S13",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "feed/traces.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A051",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S13",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A052",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S13",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A053",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S14",
+    "status": "DONE",
+    "detail": "What would settle this? feed failed first and passed the problem on to pricing. feed/runs.json should hold run history for feed.",
+    "refs": [
+     "feed/runs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A054",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S14",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "feed/runs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A055",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S14",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A056",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S14",
+    "status": "DONE",
+    "detail": "1 status change(s), 7 explanation(s) in all.",
+    "refs": [
+     "E7"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A057",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S15",
+    "status": "DONE",
+    "detail": "What feeds feed, which feeds pricing? A rival change may lie there. feed/dependencies.json should hold dependencies for feed.",
+    "refs": [
+     "feed/dependencies.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A058",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S15",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "feed/dependencies.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A059",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S15",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A060",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S15",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A061",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S16",
+    "status": "DONE",
+    "detail": "Could an unread source hold a rival cause or contradict this? board/changes.json should hold change records.",
+    "refs": [
+     "board/changes.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A062",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S16",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "board/changes.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A063",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S16",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A064",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S16",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A065",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S17",
+    "status": "DONE",
+    "detail": "Could an unread source hold a rival cause or contradict this? feed/changes.json should hold change records.",
+    "refs": [
+     "feed/changes.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A066",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S17",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "feed/changes.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A067",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S17",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A068",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S17",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A069",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S18",
+    "status": "DONE",
+    "detail": "Does anything else about the components involved contradict this? feed/logs.json should hold logs.",
+    "refs": [
+     "feed/logs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A070",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S18",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "feed/logs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A071",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S18",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A072",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S18",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A073",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S19",
+    "status": "DONE",
+    "detail": "Does anything else about the components involved contradict this? store/logs.json should hold logs.",
+    "refs": [
+     "store/logs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A074",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S19",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "store/logs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A075",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S19",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A076",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S19",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A077",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S20",
+    "status": "DONE",
+    "detail": "Does anything else about the components involved contradict this? board/runs.json should hold run history.",
+    "refs": [
+     "board/runs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A078",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S20",
+    "status": "DONE",
+    "detail": "READ: 15 record(s).",
+    "refs": [
+     "board/runs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A079",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S20",
+    "status": "DONE",
+    "detail": "pricing: column_missing_or_renamed caused by CHG-7 changed schema.tariff on pricing from present to dropped [MEDIUM 0.75]",
+    "refs": [
+     "board/dependencies.json#1",
+     "board/logs.json#11",
+     "board/logs.json#12",
+     "board/logs.json#13",
+     "pricing/changes.json#1",
+     "pricing/logs.json#11",
+     "pricing/runs.json#11",
+     "pricing/runs.json#12",
+     "pricing/runs.json#13",
+     "pricing/runs.json#14"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A080",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S20",
+    "status": "DONE",
+    "detail": "0 status change(s), 7 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A081",
+    "agent": "ORCHESTRATOR",
+    "action": "STOP",
+    "step": null,
+    "status": "DONE",
+    "detail": "The read budget of 20 was used up.",
+    "refs": [
+     "READ_BUDGET"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A082",
+    "agent": "REMEDIATION_PLANNER",
+    "action": "RECOMMEND",
+    "step": null,
+    "status": "DONE",
+    "detail": "Restore the data contract that CHG-7 changed on pricing, or have pricing accept both versions.",
+    "refs": [
+     "pricing"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A083",
+    "agent": "VALIDATION_AGENT",
+    "action": "VALIDATE_PLAN",
+    "step": null,
+    "status": "DONE",
+    "detail": "PASS: 9 of 9 checks of the plan passed.",
+    "refs": [
+     "pricing"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A084",
+    "agent": "TIMELINE_ANALYZER",
+    "action": "ORDER_EVENTS",
+    "step": null,
+    "status": "DONE",
+    "detail": "35 event(s), 0 gap(s), 0 conflicting time(s).",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   }
+  ]
+ },
+ "reviewer_question": null,
+ "approval": {
+  "required": true,
+  "options": [
+   "APPROVED",
+   "REJECTED",
+   "SENT_BACK"
+  ],
+  "note": "Approval records a decision. Corroborix cannot apply it."
+ },
+ "package_id": "PKG-172CBADBBC90",
+ "workflow": [
+  {
+   "stage": "Signal monitoring",
+   "module": "live/monitor.py",
+   "uses_model": false,
+   "did": "Watched the services and raised the alert. 30 sources could be asked. 3 abnormal signal(s)."
+  },
+  {
+   "stage": "Observability investigation",
+   "module": "agent/loop.py",
+   "uses_model": false,
+   "did": "Read 20 sources, each to answer an open question. 0 spans, 3 dependencies."
+  },
+  {
+   "stage": "Root cause analysis",
+   "module": "reasoning/assess.py",
+   "uses_model": false,
+   "did": "Compared 2 explanation(s), rejected 1."
+  },
+  {
+   "stage": "Evidence verification",
+   "module": "reasoning/verify.py",
+   "uses_model": false,
+   "did": "11 of 11 checks passed. Result: PASS."
+  },
+  {
+   "stage": "Remediation planning",
+   "module": "remediation/build.py",
+   "uses_model": false,
+   "did": "Wrote one specific recommendation. The validation agent passed its plan on 9 checks."
+  },
+  {
+   "stage": "Approval package",
+   "module": "approval/package.py",
+   "uses_model": false,
+   "did": "Sealed the package with SHA-256 and stopped. A person decides."
+  }
+ ],
+ "package_sha256": "0f54dbe88bf24823e72a64bb577b67a85da631eb8647316c22136cb52008a472"
+}

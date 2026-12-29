@@ -2,7 +2,12 @@
 
 The misses were then used to fix the engine, so this set is no longer unseen. The first
 score is kept in ``second_look_first_run.json``.
+
+On 29 December 2026 more evidence was added to ``java_heap_after_config`` and ``role_removed_from_reader``, because the approved
+evidence rules ask for a record that the original evidence did not hold. Both are easier than before, so a score from before
+that date cannot be compared with a later one. Labels, thresholds and the gate did not change. See docs/EVALUATION.md.
 """
+
 from __future__ import annotations
 
 from .builder import Bundle, Label, World
@@ -31,6 +36,8 @@ def java_heap_after_config(w: World) -> tuple[Bundle, Label]:
     return Bundle().lines("service.log", [f"{w.at(3)} INFO {a}: batch finished successfully", f"{w.at(47)} ERROR {a}: java.lang.OutOfMemoryError: Java heap space",
                                           f"{w.at(52)} ERROR {a}: java.lang.OutOfMemoryError: Java heap space"]).json(
         "changes.json", [w.change("OPS-3", a, 44, "Right-size JVM", change_type="config", parameter="jvm.max_heap_mb", old_value=8192, new_value=1024), w.decoy(b)]).json(
+        # The heap in use, as the runtime reports it. Batches need about 3 GB, and after the change no more than the new limit can be in use.
+        "metrics.json", {"series": [w.series("heap_used_mb", a, [2950, 3110, 2875, 3040, 2990, 3075, 2920, 3060, 3005, 1011, 1019], step=5)]}).json(
         "alerts.json", w.signal("pod_restarts", a, 53)), Label("CONFIRMED_INCIDENT", "infrastructure_config", "OPS-3", a)
 
 
@@ -87,8 +94,8 @@ def disk_full_no_change(w: World) -> tuple[Bundle, Label]:
 def role_removed_from_reader(w: World) -> tuple[Bundle, Label]:
     a, b, c, *_ = w.names
     return Bundle().json("incident.json", {"alert": w.signal("export_failed", a, 48)["alert"],
-        "logs": [w.log(6, "INFO", a, "export completed successfully"), w.log(46, "ERROR", a, "403 Forbidden: caller does not have storage.objects.get access to the bucket")],
-        "changes": [w.change("IAM-77", a, 40, "Remove unused role", change_type="iam", parameter="iam.role", old_value="storage.objectViewer", new_value="none"), w.decoy(c, 44)],
+        "logs": [w.log(6, "INFO", a, "export completed successfully"), w.log(46, "ERROR", a, "403 Forbidden: caller does not have storage.objects.get access to bucket partner-exports")],  # storage errors name the bucket
+        "changes": [w.change("IAM-77", a, 40, "Remove unused role", change_type="iam", parameter="iam.role", old_value="storage.objectViewer", new_value="none", resource="partner-exports"), w.decoy(c, 44)],
         "dependencies": {"edges": [{"from": a, "to": b}]}}), Label("CONFIRMED_INCIDENT", "auth_connectivity", "IAM-77", a)
 
 

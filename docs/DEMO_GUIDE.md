@@ -15,7 +15,7 @@ Close anything that uses ports 8000 or 8200 to 8206.
 | 0:00 | Six services start. Corroborix learns what normal looks like |
 | 0:40 | Two settings are changed. One is harmless and there to mislead. The other makes database lookups slowly worse |
 | 1:00 | Corroborix opens a case, about 20 seconds after the change. **No run has failed yet** |
-| then | It prints the six stages, the evidence, the rejected explanation and the advice, and stops at the approval gate |
+| then | It prints the six stages, every read with what it changed, the evidence, the rejected explanation and the advice, and stops at the approval gate |
 
 The rates database is simulated: its delay grows with a counter. The services, requests, traces and detection are real.
 Add `--exit` to stop everything after printing.
@@ -26,9 +26,10 @@ Add `--exit` to stop everything after printing.
 2. **Start (30 s).** Run the command. While it learns, show the six green services on http://localhost:8000.
 3. **Detection (30 s).** Only charge-pricing turns orange. No run has failed.
 4. **Investigation (60 s).** Open the case. "Where the time goes" shows that charge-pricing is waiting and rates-db is slow.
+   Then "Investigation": the metrics say it is slow, so the traces are asked for, they name rates-db, so its changes are asked for. Each line shows the GET request that was sent.
 5. **Diagnosis (60 s).** "Explanations compared": the misleading change is rejected with a reason, and more incoming work stays open because nobody measured it.
 6. **Recommendation (45 s).** Current and proposed value, risk, pass and fail limits, rollback and what a rollback cannot repair.
-7. **Approval (45 s).** Try to decide without signing in: there is only a sign-in form. Sign in with the account printed in the terminal and approve.
+7. **Approval (45 s).** Try to decide without signing in: there is only a sign-in form. Sign in with the account printed in the terminal. Send it back with a question that names a service, such as "Do the metrics of revenue-warehouse show it too?". Revision 2 keeps the evidence, asks that service first and answers. Then approve revision 2.
 8. **The point (30 s).** Open http://localhost:8200. The setting has not changed. A person has to do it.
 
 ## If a judge wants to break it

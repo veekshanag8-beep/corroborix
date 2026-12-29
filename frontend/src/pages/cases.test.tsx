@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { realRoutes, stubBackend, type Routes } from '../test/backend';
 import type { Package } from '../services/api/review';
 import saved from '../test/fixtures/case.json';
+import savedLive from '../test/fixtures/case.live.json';
 
 const pkg = saved as unknown as Package; // written by the backend from fixtures/mvp_incident
 const finding = pkg.findings[0];
@@ -137,4 +138,40 @@ it('says when an approval no longer holds', async () => {
 it('says cases need the backend in mock mode', async () => {
   await open('/cases', {}, 'mock');
   await screen.findByText('Cases need the backend');
+});
+
+it('shows the real trace of a live case: each question, its tool, its request and what that changed', async () => {
+  const live = savedLive as unknown as Package; // written by the backend while it asked a real HTTP server
+  const run = live.investigation;
+  await open(page, { [one]: { body: { ...view(), package: live } } });
+  const rounds = (await screen.findByLabelText('Investigation trace')).children;
+  expect(rounds.length).toBe(run.steps.length);
+  run.steps.forEach((s, i) => {
+    const shown = rounds[i].textContent ?? '';
+    for (const part of [s.question, s.tool!, s.source, s.effect]) expect(shown).toContain(part);
+    expect(shown.includes('GET http')).toBe((s.provenance!.requests ?? 0) > 0);
+    for (const c of s.hypothesis_changes!) expect(shown).toContain(c.id);
+    if (s.changed) expect(shown).toContain(s.after);
+  });
+  expect(screen.getByText('Live requests').parentElement?.textContent).toContain(String(run.requests_sent));
+  expect(screen.getByText('Tool calls').parentElement?.textContent).toContain(String(run.steps.length));
+  expect(text()).toContain(run.stopped_because);
+  expect(text()).toContain(`Action log (${run.actions!.length})`);
+});
+
+it('shows a plan that failed as withdrawn, and does not offer to approve it', async () => {
+  const live = structuredClone(savedLive) as unknown as Package;
+  await open(page, { [one]: { body: { ...view(), package: live } } });
+  expect((await screen.findByLabelText('Check of the plan')).textContent).toContain('Passed.');
+  expect((screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(false);
+  cleanup();
+  const f = live.findings[0];
+  f.plan_validation = { ...f.plan_validation!, result: 'FAIL', failures: ["criterion 'banana': Nothing of this name was measured in this incident."], withdrawn: 'Set it to anything.' };
+  f.recommendation = { ...f.recommendation, kind: 'READ_ONLY_CHECKS', action: null, validation: null, rollback: null, reason: 'Withdrawn.', checks: ['Look first.'] };
+  await open(page, { [one]: { body: { ...view(), package: live } } });
+  const shown = (await screen.findByLabelText('Check of the plan')).textContent;
+  expect(shown).toContain('withdrawn, and this package cannot be approved');
+  expect(shown).toContain('banana');
+  expect((await screen.findByRole('button', { name: 'Approve' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: 'Reject' }) as HTMLButtonElement).disabled).toBe(false);
 });
