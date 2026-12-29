@@ -37,7 +37,7 @@ export function IncidentMonitor({ rows, of }: { rows: CaseRow[]; of: (r: CaseRow
     }>
       <div className={cx('hidden gap-4 border-b border-line px-4 py-2 text-xs text-faint lg:grid', COLS)} aria-hidden><span>Severity</span><span>What is wrong</span><span>Services</span><span>Detected</span><span>Investigation</span><span>Status</span><span /></div>
       {hits.length ? (
-        <ul className="divide-y divide-line">
+        <ul className="ui-stagger divide-y divide-line">
           {hits.slice(0, MOST).map((r) => {
             const pkg = of(r);
             const finding = isConfirmed(r) ? pkg?.findings[0] : undefined;
@@ -46,14 +46,14 @@ export function IncidentMonitor({ rows, of }: { rows: CaseRow[]; of: (r: CaseRow
             const worst = pkg?.anomalies.find((a) => a.earliest && a.incident !== null) ?? pkg?.anomalies.find((a) => a.harmful);
             return (
               <li key={r.case_id}>
-                <Link to={`/cases/${r.case_id}`} className={cx('group grid gap-x-4 gap-y-2 px-4 py-3 text-[13px] transition-colors hover:bg-accent/5 lg:items-center', COLS)}>
+                <Link to={`/cases/${r.case_id}`} className={cx('group ui-row grid gap-x-4 gap-y-2 px-4 py-3 text-[13px] hover:bg-accent/5 lg:items-center', COLS)}>
                   <span>{r.severity ? <SeverityBadge severity={toSeverity(r.severity)} /> : <span className="text-xs text-faint">None</span>}</span>
                   <span className="min-w-0"><span className="line-clamp-2 leading-snug group-hover:text-accent-strong">{r.summary}</span>{worst && <span className="mt-0.5 block truncate text-xs text-faint">{worst.signal} reads {worst.observed}, normally {worst.baseline}</span>}</span>
                   <span className="min-w-0"><span className="block truncate font-medium">{r.component ?? r.name}</span>{others.length > 0 && <span className="block truncate text-xs text-faint" title={others.join(', ')}>and {others.length} downstream</span>}</span>
                   <span className="text-xs text-muted">{fmtDateTime(pkg ? detectedAt(pkg) ?? r.created_at : r.created_at)}</span>
                   <FlowBar steps={pkg ? flowOf(pkg, finding) : null} />
                   <span>{isConfirmed(r) ? <StateBadge value={r.state} /> : <VerdictBadge value={r.verdict} />}</span>
-                  <ArrowRight className="hidden h-4 w-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent lg:block" aria-hidden />
+                  <ArrowRight className="hidden h-4 w-4 text-faint transition-transform group-hover:translate-x-1 group-hover:text-accent lg:block" aria-hidden />
                 </Link>
               </li>
             );

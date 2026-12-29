@@ -20,6 +20,7 @@ import { liveService } from '../cases/LivePlatform';
 import { Sparkline } from '../charts/Sparkline';
 import { ConfidenceBadge, SeverityBadge, toSeverity } from '../common/Badges';
 import { BUTTON_CLS, Card, SectionHead } from '../common/Card';
+import { Reveal } from '../common/Motion';
 import { EmptyState, ErrorState } from '../common/States';
 import { TabBar } from '../common/TabBar';
 import { IncidentMonitor } from './IncidentMonitor';
@@ -55,7 +56,7 @@ export function CommandCentre() {
   const icon = 'h-4 w-4';
   return (
     <>
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="ui-stagger mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile label="Active incidents" value={count(open.length)} tone={open.length ? 'danger' : 'default'} icon={<Siren className={icon} />} to="/cases?verdict=CONFIRMED_INCIDENT&state=PENDING" loading={loading} hint={cases.data ? 'confirmed, not yet decided' : 'cases unavailable'} />
         <StatTile label="Critical alerts" value={count(critical)} tone={critical ? 'danger' : 'default'} icon={<BellRing className={icon} />} to="/cases?verdict=CONFIRMED_INCIDENT&state=PENDING&sort=severity" loading={loading} hint="active at SEV-1 or SEV-2" />
         <StatTile label="Active anomalies" value={known ? activeAnomalies(recent, of) : '—'} icon={<Radar className={icon} />} to="/cases?state=PENDING&health=ACTIVE" loading={!known && !cases.error} hint={`signals still outside their normal range${part}`} />
@@ -76,17 +77,17 @@ function Spotlight({ row, children }: { row: CaseRow; children: ReactNode }) {
   const finding = isConfirmed(row) ? view.data?.package.findings[0] : undefined;
   return (
     <>
-      <section className="mb-6 p-5 ui-panel-gold" aria-labelledby="spotlight">
+      <section className="ui-spot mb-6 p-5 ui-panel-gold" aria-labelledby="spotlight">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-1 text-[13px] font-medium text-accent">{row.state !== 'PENDING' ? 'Most serious recorded case' : isConfirmed(row) ? 'Look at this first' : 'Waiting for your decision'}</p>
           {row.severity && <SeverityBadge severity={toSeverity(row.severity)} />}
           <ModeBadge mode={row.mode} />
-          <Link to={`/cases/${row.case_id}`} className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-medium sm:ml-auto ${BUTTON_CLS.primary}`}>Open investigation <ArrowRight className="h-3.5 w-3.5" aria-hidden /></Link>
+          <Link to={`/cases/${row.case_id}`} className={`group inline-flex h-9 items-center gap-1.5 rounded-lg transition active:scale-[0.98] px-3.5 text-[13px] font-medium sm:ml-auto ${BUTTON_CLS.primary}`}>Open investigation <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
         </div>
         {view.error ? <div className="mt-4"><ErrorState error={view.error} what="this case" /></div> : !view.data ? <div className="mt-4 h-40 animate-pulse rounded-md bg-raised" /> : <Head view={view.data} finding={finding} name={row.component ?? row.name} />}
       </section>
-      {children}
-      {view.data && <Workspace view={view.data} finding={finding} />}
+      <Reveal>{children}</Reveal>
+      {view.data && <Reveal><Workspace view={view.data} finding={finding} /></Reveal>}
     </>
   );
 }

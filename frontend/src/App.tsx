@@ -1,9 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { RefreshProvider } from './hooks/refresh';
 import { SelectionProvider } from './hooks/selection';
 import { SessionProvider } from './hooks/session';
 import { ToastProvider } from './hooks/toast';
+import { PointerLight } from './components/common/Motion';
 import { AppLayout } from './components/layout/AppLayout';
+import { FrontPage } from './pages/FrontPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { MonitoringPage } from './pages/MonitoringPage';
 import { IncidentsPage } from './pages/IncidentsPage';
@@ -26,9 +28,10 @@ export default function App() {
         <SessionProvider>
         <ToastProvider>
         <SelectionProvider>
+          <PointerLight />
           <Routes>
+            <Route index element={<FrontPage />} />
             <Route element={<AppLayout />}>
-              <Route index element={<Navigate to="/overview" replace />} />
               <Route path="overview" element={<OverviewPage />} />
               <Route path="cases" element={<CasesPage />} />
               <Route path="cases/:caseId" element={<CasePage />} />

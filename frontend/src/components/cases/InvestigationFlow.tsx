@@ -19,9 +19,9 @@ export function FlowRail({ view, finding, to }: { view: CaseView; finding?: Find
   const steps = flowOf(view.package, finding);
   const gate = view.state === 'PENDING' ? 'Waiting for you' : DECISION_LABEL[view.state].replace(' by a person', '');
   return (
-    <ol aria-label="Investigation progress" className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-4 xl:grid-cols-8">
+    <ol aria-label="Investigation progress" className="ui-stagger grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-4 xl:grid-cols-8">
       {steps.map((s, i) => <RailItem key={s.id} to={to(s.id)} Icon={ICON[s.id]} title={s.title} note={s.result} cls={NODE[s.mark]} hint={MARK_NOTE[s.mark]} line={i > 0} />)}
-      <RailItem to={to('decision')} Icon={UserRoundCheck} title="Human decision" note={gate} cls={view.state === 'APPROVED' ? NODE.done : view.state === 'PENDING' ? 'border-dashed border-accent bg-transparent text-accent' : NODE.doubt} hint="Corroborix stops here. A person decides." line />
+      <RailItem to={to('decision')} Icon={UserRoundCheck} title="Human decision" note={gate} cls={view.state === 'APPROVED' ? NODE.done : view.state === 'PENDING' ? 'ui-waiting border-dashed border-accent bg-transparent text-accent' : NODE.doubt} hint="Corroborix stops here. A person decides." line />
     </ol>
   );
 }
@@ -29,9 +29,9 @@ export function FlowRail({ view, finding, to }: { view: CaseView; finding?: Find
 function RailItem({ to, Icon, title, note, cls, hint, line }: { to: string; Icon: typeof Siren; title: string; note: string; cls: string; hint: string; line: boolean }) {
   return (
     <li className="relative min-w-0">
-      {line && <span className="absolute right-[calc(100%-6px)] top-[25px] hidden h-px w-[calc(100%-46px)] bg-line-strong xl:block" aria-hidden />}
+      {line && <span className="absolute right-[calc(100%-6px)] top-[25px] hidden ui-grow h-px w-[calc(100%-46px)] bg-gradient-to-r from-accent/60 to-line-strong xl:block" aria-hidden />}
       <Link to={to} title={hint} className="group relative flex h-full items-start gap-2.5 rounded-lg p-2 transition-colors hover:bg-raised/70 xl:block">
-        <span className={cx('flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border transition-shadow group-hover:shadow-[0_0_0_4px_rgb(220_171_79/0.12)]', cls)}><Icon className="h-4 w-4" aria-hidden /></span>
+        <span className={cx('flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border transition duration-200 group-hover:scale-110 group-hover:shadow-[0_0_0_4px_rgb(220_171_79/0.12)]', cls)}><Icon className="h-4 w-4" aria-hidden /></span>
         <span className="block min-w-0 xl:mt-2"><span className="block text-[12.5px] font-medium leading-snug">{title}</span><span className="mt-0.5 block text-xs leading-snug text-faint">{note}</span></span>
       </Link>
     </li>

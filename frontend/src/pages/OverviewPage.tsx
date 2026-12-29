@@ -41,6 +41,7 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Evidence-driven root cause analysis"
         title="Investigation Command Center"
         description="Understand incidents. Examine evidence. Challenge conclusions."
       />

@@ -91,9 +91,18 @@
   transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   &:hover {
     border-color: rgb(220 171 79 / 0.5);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     box-shadow: inset 0 1px 0 rgb(243 204 122 / 0.12), 0 18px 36px -24px rgb(220 171 79 / 0.45);
   }
+}
+/* Small capitals above a title. */
+@utility ui-eyebrow {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
 }
 @utility ui-ts {
   font-family: var(--font-mono);
@@ -202,4 +211,147 @@ main [id] {
 }
 .react-flow__attribution {
   display: none;
+}
+
+/* Motion. The final state is always the plain one, so nothing is lost when motion is off. */
+.ui-spot {
+  position: relative;
+}
+.ui-spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(243 204 122 / 0.11), transparent 70%);
+}
+.ui-spot:hover::after {
+  opacity: 1;
+}
+.ui-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.4s ease-out, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ui-reveal.is-seen {
+  opacity: 1;
+  transform: none;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.ui-stagger > * {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ui-stagger > :nth-child(2) { animation-delay: 45ms; }
+.ui-stagger > :nth-child(3) { animation-delay: 90ms; }
+.ui-stagger > :nth-child(4) { animation-delay: 135ms; }
+.ui-stagger > :nth-child(5) { animation-delay: 180ms; }
+.ui-stagger > :nth-child(6) { animation-delay: 225ms; }
+.ui-stagger > :nth-child(7) { animation-delay: 270ms; }
+.ui-stagger > :nth-child(n + 8) { animation-delay: 315ms; }
+/* A new number slides in. It never counts through values that were not measured. */
+.ui-roll {
+  display: inline-block;
+  animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ring {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+.ui-ring {
+  animation: ring 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.ui-grow {
+  transform-origin: left;
+  animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes halo {
+  to {
+    box-shadow: 0 0 0 10px rgb(220 171 79 / 0);
+  }
+}
+.ui-waiting {
+  box-shadow: 0 0 0 0 rgb(220 171 79 / 0.45);
+  animation: halo 1.8s ease-out infinite;
+}
+.ui-row {
+  transition: background-color 0.18s, box-shadow 0.18s;
+}
+.ui-row:hover {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+[role='tabpanel']:not([hidden]) {
+  animation: fade-in 0.28s ease-out;
+}
+
+/* Front page */
+.front-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 54px);
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.front-hero {
+  background: radial-gradient(70% 60% at 50% 105%, rgb(220 171 79 / 0.2), transparent 70%), var(--color-canvas);
+}
+.front-hero::after {
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 30%), rgb(243 204 122 / 0.09), transparent 70%);
+}
+.front-gate {
+  background: radial-gradient(60% 70% at 50% 0%, rgb(220 171 79 / 0.13), transparent 70%);
+}
+.front-word {
+  display: inline-block;
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.front-shine {
+  position: relative;
+  overflow: hidden;
+}
+.front-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  transform: skewX(-20deg);
+  background: rgb(255 255 255 / 0.35);
+  transition: left 0.6s ease;
+}
+.front-shine:hover::before {
+  left: 130%;
+}
+@keyframes front-travel {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+.front-flow {
+  stroke-dasharray: 5 115;
+  animation: front-travel 2.6s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
