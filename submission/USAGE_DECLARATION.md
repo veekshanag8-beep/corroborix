@@ -26,7 +26,7 @@ Tool calls are reads of evidence sources, at most 20 per investigation and 25 fo
 | --- | --- |
 | Claude (Anthropic), through Claude Code | Level 1: joining the backend and dashboard, the dashboard API, tests, scripts, CI, packaging and documents |
 | Claude (Anthropic) | Level 1: the dashboard theme |
-| Claude Opus 5.6 (Anthropic), through Claude Code | Level 2: most of the code, tests, labelled incidents, demo platform, dashboard case pages, Docker files, documents (including the README and design document) and presentation slides |
+| Claude Opus 5.6 (Anthropic), through Claude Code | Level 2: tests, labelled incidents, demo platform, dashboard case pages, Docker files, documents (including the README and design document) |
 
 **Development totals,** from the Claude Code logs of the Corroborix sessions on one team computer, 23 to 29 December 2026:
 
@@ -66,6 +66,6 @@ All incidents and telemetry are synthetic: written for this repository or produc
 | Gandlaparthi Veekshana | Team leader | NMIT | 1st year | ECE |
 | Mithal P Shetty | Member | RV | Final year | CSE |
 
-**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected, the totals were added and then updated on 29 December, and the online demo, the slides, the live retrieval and the live case were listed. The run-time totals of the regenerated packages were updated too.
+**Confirmed by:** confirmed by gandlaprthi veekshana on 29th december 2026. The notes on the Phase 3 and Phase 4 work and on the live case were added from another branch and are not covered by that confirmation.
 
 The Level 1 version was confirmed by Gandlaparthi Veekshana on 24 December 2026.
