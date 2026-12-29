@@ -120,6 +120,8 @@ Two earlier unseen sets scored worse: 22 of 28 and 15 of 18 named causes were ri
 - **It misses causes.** About a third of the nameable causes in the held-out set were not named. We chose abstaining over guessing.
 - **Everyday wording is hard.** On 27 outage summaries written by others, the failure type was right for 10 and wrong for 3.
 - **Origins are recorded, not verified.** A hidden shared source can count twice.
+- **Slow database lookups are covered narrowly.** Only changes to indexes, partitions, statistics or query plans are accepted as their cause. Another cause, such as less CPU or a disabled cache, is wrongly ruled out.
+- **The read limit binds.** After 20 reads in a round it stops, and lists the sources that it did not read.
 - **"Normal" comes from recent readings,** so a daily busy hour can look like an incident.
 - **Confidence is not calibrated.** Masking matches patterns and can miss unusual formats.
 - **Small scale:** one computer, one process.
