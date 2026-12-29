@@ -1,8 +1,8 @@
 {
  "schema_version": "corroborix-package-v2",
- "case_id": "mvp-incident-ece58a3200",
+ "case_id": "mvp-incident-64800bc915",
  "revision": 2,
- "created_at": "2026-12-28T10:46:00Z",
+ "created_at": "2026-12-29T17:31:54Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -886,7 +886,7 @@
    "at": "2026-01-15T08:40:00Z",
    "component": "notifications-worker",
    "text": "Applied retry configuration update.",
-   "source_sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33",
+   "source_sha256": "072d959cf14cb90f23e0ec0584f0d2bea19eb4885a0be697e04207f3a0c244c8",
    "role": "CONTRADICTS",
    "observed": "5",
    "expected": null,
@@ -901,7 +901,7 @@
    "at": "2026-01-15T09:06:00Z",
    "component": "orders-api",
    "text": "Applied database connection pool configuration update.",
-   "source_sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33",
+   "source_sha256": "072d959cf14cb90f23e0ec0584f0d2bea19eb4885a0be697e04207f3a0c244c8",
    "role": "SUPPORTS",
    "observed": "10",
    "expected": null,
@@ -916,7 +916,7 @@
    "at": null,
    "component": "orders-api",
    "text": "service.replicas=2",
-   "source_sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022",
+   "source_sha256": "454d44e9479e2d5d65a24c76b5cdad2d842702913004338ce843b0dfb11e577a",
    "role": "CONTEXT",
    "observed": 2,
    "expected": null,
@@ -933,7 +933,7 @@
    "at": null,
    "component": "orders-api",
    "text": "database.max_connections=10",
-   "source_sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022",
+   "source_sha256": "454d44e9479e2d5d65a24c76b5cdad2d842702913004338ce843b0dfb11e577a",
    "role": "SUPPORTS",
    "observed": 10,
    "expected": null,
@@ -950,7 +950,7 @@
    "at": "2026-01-15T09:14:00Z",
    "component": "orders-db",
    "text": "2026-01-15T09:14:00Z INFO orders-db instance=orders-db-1 \"healthcheck ok latency_ms=13 active_connections=24 max_connections=200\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "CONTEXT",
    "observed": null,
    "expected": null,
@@ -965,7 +965,7 @@
    "at": "2026-01-15T09:06:05Z",
    "component": "config-pipeline",
    "text": "2026-01-15T09:06:05Z INFO config-pipeline instance=deploy-pipeline \"applied configuration revision=42 component=orders-api parameter=db_pool.max_connections\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -980,7 +980,7 @@
    "at": "2026-01-15T09:07:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:07:00Z WARN orders-api instance=orders-api-1 \"database connection pool waiters=12 pool_max=10\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -995,7 +995,7 @@
    "at": "2026-01-15T09:08:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:08:00Z WARN orders-api instance=orders-api-1 \"connection acquisition slow elapsed_ms=820 pool_utilization=0.71\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -1010,7 +1010,7 @@
    "at": "2026-01-15T09:10:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:10:00Z ERROR orders-api instance=orders-api-1 \"connection acquisition timed out after 3000ms pool_utilization=0.94\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -1025,7 +1025,7 @@
    "at": "2026-01-15T09:12:00Z",
    "component": "orders-api",
    "text": "2026-01-15T09:12:00Z ERROR orders-api instance=orders-api-1 \"request failed status=503 reason=connection_pool_exhausted\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -1040,7 +1040,7 @@
    "at": "2026-01-15T09:12:05Z",
    "component": "orders-api",
    "text": "2026-01-15T09:12:05Z ERROR orders-api instance=orders-api-1 \"request failed status=503 reason=connection_pool_exhausted\"",
-   "source_sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
+   "source_sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -1055,7 +1055,7 @@
    "at": "2026-01-15T09:12:00Z",
    "component": "orders-api",
    "text": "HTTP 5xx ratio observed above its baseline.",
-   "source_sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e",
+   "source_sha256": "1061b54d2cfa1523bd613ea9cb2dc2a84d9815cd7ecf6f2f31aabc3f1070b630",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -1070,7 +1070,7 @@
    "at": "2026-01-15T09:12:10Z",
    "component": "orders-api",
    "text": "p95 request latency observed above its baseline.",
-   "source_sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e",
+   "source_sha256": "1061b54d2cfa1523bd613ea9cb2dc2a84d9815cd7ecf6f2f31aabc3f1070b630",
    "role": "SUPPORTS",
    "observed": null,
    "expected": null,
@@ -1085,13 +1085,13 @@
    "kinds": [
     "change"
    ],
-   "sha256": "b12f205014f3dac89f83c48a9512fa4a7836fb86b33e24ce5b3e4c7d8fa3ce33",
-   "size_bytes": 899,
+   "sha256": "072d959cf14cb90f23e0ec0584f0d2bea19eb4885a0be697e04207f3a0c244c8",
+   "size_bytes": 868,
    "emitter": "change-tracker",
    "lineage": "change-tracker-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T17:31:53Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1102,13 +1102,13 @@
    "kinds": [
     "config"
    ],
-   "sha256": "79a2ad79bc04b030adfc1abed205492927e4c46632c49872373ed5952f04b022",
-   "size_bytes": 292,
+   "sha256": "454d44e9479e2d5d65a24c76b5cdad2d842702913004338ce843b0dfb11e577a",
+   "size_bytes": 279,
    "emitter": "config-pipeline",
    "lineage": "orders-api-config",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T17:31:53Z",
    "records": 8,
    "masked": {},
    "instruction_like_records": 0
@@ -1119,13 +1119,13 @@
    "kinds": [
     "log"
    ],
-   "sha256": "8f911a84a0402350ce3253cb18d7e9880a29e45abdb9540b83fd307697c91c70",
-   "size_bytes": 1185,
+   "sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
+   "size_bytes": 1175,
    "emitter": "orders-api",
    "lineage": "orders-api-instance-1",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T17:31:53Z",
    "records": 10,
    "masked": {},
    "instruction_like_records": 0
@@ -1134,8 +1134,8 @@
    "source_id": "manifest.json",
    "locator": "manifest.json",
    "kinds": [],
-   "sha256": "6b06f0f9a1cb0a5c38465aa2e15d7b1c403dad15f9818c77d4a281895fa3bf6c",
-   "size_bytes": 1444,
+   "sha256": "18c36baa2fbd065f6f8b8c4410df040b0e1e83da6e960ef6ded6ec9f0e14fb85",
+   "size_bytes": 1395,
    "emitter": null,
    "lineage": null,
    "status": "read",
@@ -1151,8 +1151,8 @@
    "kinds": [
     "metric"
    ],
-   "sha256": "288d363707c232fd9da16d5deffce1b2a76c23e48225dc4a1517936f843448b6",
-   "size_bytes": 3259,
+   "sha256": "797fbde9b09df772c0a66158957d5221ec74dcdd7485824bce9e04bc0d9ed0e4",
+   "size_bytes": 3172,
    "emitter": "metrics-collector",
    "lineage": "metrics-collector-primary",
    "status": "unread",
@@ -1168,13 +1168,13 @@
    "kinds": [
     "signal"
    ],
-   "sha256": "21373d4c4abf579f7b00f5310fee5a4873ac9ab8055f047816962ed8916cae1e",
-   "size_bytes": 956,
+   "sha256": "1061b54d2cfa1523bd613ea9cb2dc2a84d9815cd7ecf6f2f31aabc3f1070b630",
+   "size_bytes": 922,
    "emitter": "monitoring-feed",
    "lineage": "monitoring-feed-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T17:31:53Z",
    "records": 2,
    "masked": {},
    "instruction_like_records": 0
@@ -1291,7 +1291,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-4F426AAAE948",
+ "package_id": "PKG-BFDBAE952F8B",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -1330,5 +1330,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "211dc2310f9dec5870375c40b7650eeefefcfe1418cf27be80a6720cd11717fa"
+ "package_sha256": "c57ff726132adeb28dd0dd4c0e88b9f6fe36f04c63449c7bef346f1949838a02"
 }

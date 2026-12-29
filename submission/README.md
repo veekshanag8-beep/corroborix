@@ -13,4 +13,6 @@ Every deliverable in the brief, and where it is.
 
 The practice and evaluation incidents are our own, and all are synthetic. Each has three random variants in the [evaluation](../evaluation/RESULTS.md). The packages here use the first.
 
+**Last checked on 29 December 2026.** All packages and traces were rebuilt from the current code. Verdicts, causes and recommendations were unchanged. The two connection pool packages were replaced, because their file fingerprints came from a copy with Windows line endings. The other 87 were kept.
+
 Rebuild the packages and traces with `python submission/build.py`, using the backend's Python. The [Level 1 submission](level_1) is kept separately. `corroborix verify` checks packages in your own case store, so it does not recognise these copies.

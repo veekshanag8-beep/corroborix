@@ -26,17 +26,17 @@ Tool calls are reads of evidence sources, at most 20 per investigation (25 after
 | --- | --- |
 | Claude (Anthropic), through Claude Code | Level 1: joining the backend and dashboard, the dashboard API, tests, scripts, CI, packaging and documents |
 | Claude (Anthropic) | Level 1: the dashboard theme |
-| Claude Opus 5.6 (Anthropic), through Claude Code | Level 2: most of the code, tests, labelled incidents, demo platform, dashboard case pages, Docker files and documents, including the README and design document |
+| Claude Opus 5.6 (Anthropic), through Claude Code | Level 2: most of the code, tests, labelled incidents, demo platform, dashboard case pages, Docker files, documents (including the README and design document) and presentation slides |
 
-**Development totals,** from the Claude Code logs of the Corroborix sessions on one team computer, 23 to 28 December 2026:
+**Development totals,** from the Claude Code logs of the Corroborix sessions on one team computer, 23 to 29 December 2026:
 
 | Model | Model calls | Tool calls | Input tokens | Cache write tokens | Cache read tokens | Output tokens |
 | --- | --- | --- | --- | --- | --- | --- |
 | `claude-opus-5-5` | 138 | 219 | 306 | 707,423 | 28,622,529 | 209,854 |
-| `claude-opus-5-6` | 646 | 1,198 | 1,426 | 5,973,179 | 147,677,972 | 1,384,041 |
-| **Total** | **784** | **1,417** | **1,732** | **6,680,602** | **176,300,501** | **1,593,895** |
+| `claude-opus-5-6` | 1,119 | 2,063 | 2,532 | 10,830,656 | 261,482,589 | 2,039,314 |
+| **Total** | **1,257** | **2,282** | **2,838** | **11,538,079** | **290,105,118** | **2,249,168** |
 
-Input tokens exclude cached text, which is counted in the cache columns. The totals were taken on 28 December, before the last edits. They do not include work on other computers or on claude.ai.
+Input tokens exclude cached text, which is counted in the cache columns. The totals were taken on 29 December at about 23:00 IST, before the last edits. They include reviews, comparisons and presentation slides made in the same sessions. They do not include work on other computers or on claude.ai.
 
 No AI tools other than Claude were used.
 
@@ -66,6 +66,6 @@ All incidents and telemetry are synthetic: written for this repository or produc
 | Gandlaparthi Veekshana | Team leader | NMIT | 1st year | ECE |
 | Mithal P Shetty | Member | RV | Final year | CSE |
 
-**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected, the totals were added, and the online demo was listed.
+**Confirmed by:** _needs to be confirmed again by the team leader._ Gandlaparthi Veekshana confirmed an earlier Level 2 version on 28 December 2026. After that, the AI-use wording was corrected, the totals were added and then updated on 29 December, and the online demo and slides were listed.
 
 The Level 1 version was confirmed by Gandlaparthi Veekshana on 24 December 2026.
