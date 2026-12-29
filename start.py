@@ -103,7 +103,13 @@ def demo() -> bool:
     package = call(f"{app}/review/cases/{case['case_id']}")["package"]
     for number, stage in enumerate(package["workflow"], 1):
         print(f"  {number}. {stage['stage']:<28} {stage['did']}")
-    print()
+    run = package["investigation"]
+    print(f"\n  The investigation, one read at a time ({run['tool_calls']} tool calls, {run['requests_sent']} GET requests, no other access)")
+    for step in run["steps"]:
+        print(f"    {step['id']} {step['question']}\n        {step['tool']}  {step['source']}: {step['effect']}")
+        if step["changed"]:
+            print(f"        now: {step['after']}")
+    print(f"    Stopped: {run['stopped_because']}\n")
     for item in [item for item in package["anomalies"] if item["harmful"] and item["incident"]][:3]:
         print(f"  Abnormal   {item['component']}: {item['signal']} is {item['observed']}, normally {item['baseline']}, limit {item['threshold']}")
     if path := package["traces"]["critical_path"]:
@@ -118,6 +124,8 @@ def demo() -> bool:
     advice, sure = finding["recommendation"], package["detection_confidence"]
     print(f"\n  Sure that something is wrong: {sure['grade']} ({sure['score']}). Sure of the cause: {finding['confidence']['grade']} ({finding['confidence']['score']}).")
     print(f"  Evidence   {finding['verification']['result']}, {len(package['evidence'])} cited records")
+    plan = finding["plan_validation"]
+    print(f"  Plan check {plan['result']}, {sum(row['result'] == 'PASS' for row in plan['checks'])} of {len(plan['checks'])} checks by the validation agent")
     print(f"  Advice     {advice['action']['summary'] if advice['action'] else advice['reason']}")
     print(f"  Risk       {advice['risk']['level']}")
     if advice["validation"]:

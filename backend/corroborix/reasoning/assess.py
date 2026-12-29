@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
+from functools import lru_cache
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -18,13 +19,16 @@ from typing import Any, Literal
 from corroborix.independence import IndependenceConfig, classify_origins
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
-from corroborix.topology import DependencyGraph, same_component
+from corroborix.topology import DependencyGraph, naming, relation, same_component, spelled, unite
 
-from .causal import RANK, Trigger, change_label, change_values, describe_change, examine_change, same_change
+from .access import refused_resources
+from .change_history import History, review
+from .causal import CLOCK_SKEW, RANK, Trigger, change_label, change_values, describe_change, examine_change, same_change
 from .facts import (BAD_LEVEL, FLAKY_SPELLS, FLAKY_WINDOW, SLOW, UP_IS_BAD, Series, alerted_lines, apply_alert_limits, error_text, failed_at, is_failure,
                     is_health, metric_series, schema_difference, status_of)
 from .knowledge import UNEXPLAINED, Mechanism, load_mechanisms
 from .traces import TraceStudy, study
+from .undone import relevant
 from .wording import plain_matches
 
 Triage = Literal["CONFIRMED_INCIDENT", "FALSE_ALARM", "INSUFFICIENT_EVIDENCE"]
@@ -61,6 +65,17 @@ EPISODE_GAP = timedelta(hours=1)
 
 
 @dataclass
+class Recovery:
+    """An earlier incident of one component that was over before the current one."""
+
+    component: str
+    since: datetime
+    at: datetime
+    shown_by: list[str]
+    failures: list[str]
+
+
+@dataclass
 class Candidate:
     component: str
     mechanism: Mechanism | None
@@ -90,6 +105,7 @@ class Finding:
     condition: Observation | None = None  # an upstream dependency already unhealthy
     rivals: list[Trigger] = field(default_factory=list)
     ruled_out: list[Trigger] = field(default_factory=list)
+    undecided: list[Trigger] = field(default_factory=list)  # they fit, but the clocks do not show whether they came first
     alternatives: list[Candidate] = field(default_factory=list)
     origins: dict[str, list[str]] = field(default_factory=dict)
     conflicts: list[dict[str, Any]] = field(default_factory=list)
@@ -101,6 +117,9 @@ class Finding:
     severity: str = "SEV4"
     severity_reasons: list[str] = field(default_factory=list)
     stable: bool | None = None
+    past: History = field(default_factory=History)  # whose changes were examined
+    absence: bool = False  # it rests on changes that were looked for and not found
+    unverified: bool = False  # everything that HIGH asks for is met, except verified independence
 
     @property
     def domain(self) -> str:
@@ -144,6 +163,8 @@ class Assessment:
     series: list[Series]
     evidence: list[str] = field(default_factory=list)
     traces: TraceStudy = field(default_factory=TraceStudy)
+    history: list[Recovery] = field(default_factory=list)  # earlier incidents: kept and shown, but they explain nothing now
+    names: dict[str, str] = field(default_factory=dict)  # names that a record declares to stand for another
 
     @property
     def primary(self) -> Finding | None:
@@ -160,6 +181,12 @@ def origin_groups(items: Sequence[Observation], *, independent: bool = True) -> 
 
     if not independent:
         return [item.id for item in items]
+    return [group[0].origin or group[0].source_id for group in _witnesses(items)]
+
+
+def _witnesses(items: Sequence[Observation]) -> list[list[Observation]]:
+    """Records grouped so that no two groups are known to depend on each other. That is not proof of independence."""
+
     groups: list[list[Observation]] = []
     config = IndependenceConfig()
     seen_text: dict[tuple[str, Any], Observation] = {}
@@ -173,7 +200,19 @@ def origin_groups(items: Sequence[Observation], *, independent: bool = True) -> 
             groups.append([item])
         else:
             home.append(item)
-    return [group[0].origin or group[0].source_id for group in groups]
+    return groups
+
+
+def _verified_pair(items: Sequence[Observation]) -> bool:
+    """Do two witnesses exist whose independence is VERIFIED_INDEPENDENT for every pair of their records?
+
+    UNKNOWN, DECLARED_INDEPENDENT and DEPENDENT are all not enough, as in Level 1.
+    """
+
+    config = IndependenceConfig()
+    groups = [list({item.origin or item.source_id: _reference(item) for item in group}.values()) for group in _witnesses(items)]
+    return any(all(classify_origins(a, b, config)[0] == "VERIFIED_INDEPENDENT" for a in left for b in right)
+               for index, left in enumerate(groups) for right in groups[index + 1:])
 
 
 def _reference(item: Observation) -> SimpleNamespace:
@@ -224,7 +263,7 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
             unmatched[component].append(item)
             continue
         best = max(score for score, _ in matches)
-        if item.kind == "log" and _TURNED_AWAY.search(text):
+        if item.kind == "log" and _TURNED_AWAY.search(text) or item.kind == "trace" and _answered(item, failures, {m.id for s, m in matches if s == best}):
             wanted = frozenset(m.id for s, m in matches if s == best)
             if (component, wanted) not in callers:
                 callers[component, wanted] = _caller(component, wanted, failures, graph) or component
@@ -288,6 +327,14 @@ def _candidates(usable: list[Observation], failures: list[Observation], series: 
 
 # A service that turns a request away records its caller's failure, not its own.
 _TURNED_AWAY = re.compile(r"(?i)\brequests? (?:was |were )?(?:refused|rejected|denied|throttled)|(?:refus|reject|throttl)(?:ed|ing) (?:a |the )?requests?\b")
+
+
+def _answered(span: Observation, failures: list[Observation], mechanisms: set[str]) -> bool:
+    """A failed span that called nothing that failed: this service gave the error, it did not receive it."""
+
+    own = span.data.get("span_id")
+    return mechanisms == {"dependency_outage"} and bool(own and span.data.get("parent_span_id")) and not any(
+        other.kind == "trace" and other.data.get("parent_span_id") == own for other in failures)
 
 
 def _caller(server: str, wanted: frozenset[str], failures: list[Observation], graph: DependencyGraph) -> str | None:
@@ -386,7 +433,7 @@ def _second_causes(first: Finding, options: list[Candidate], examine: Callable[[
             continue
         second = examine(item)
         trigger = second.trigger
-        if trigger is None or second.root_status != "IDENTIFIED" or any(
+        if trigger is None or not (second.root_status == "IDENTIFIED" or (second.root_status == "SUSPECTED" and trigger.plausible)) or any(
                 same.change.id == trigger.change.id or same_change(same.change, trigger.change)
                 for other in known for same in [*([other.trigger] if other.trigger else []), *other.rivals]):
             continue
@@ -397,6 +444,7 @@ def _second_causes(first: Finding, options: list[Candidate], examine: Callable[[
                                  "may have set this one off as well.")
         for other in known:
             other.ruled_out = [t for t in other.ruled_out if t.change.id != trigger.change.id]
+            other.undecided = [t for t in other.undecided if t.change.id != trigger.change.id]
             second.ruled_out = [t for t in second.ruled_out if other.trigger is None or t.change.id != other.trigger.change.id]
             other.alternatives = [option for option in other.alternatives if option is not item]
             other.chain = [link for link in other.chain if link.role != "symptom" or not set(link.evidence) <= set(item.evidence)]
@@ -487,13 +535,13 @@ def _finding(root: Candidate, effects: list[Candidate], alternatives: list[Candi
              series: list[Series], graph: DependencyGraph, signals: list[Observation], have: set[str],
              independent: bool) -> Finding:
     changes = [item for item in usable if item.kind == "change"]
-    options = [root, *alternatives]
+    options, undoings = [root, *alternatives], relevant(usable)
     chosen, triggers = root, []
     best_rank: tuple[int, int, int, float] | None = None
     for option in options:
         if option.strength < root.strength - 1.6:
             continue
-        examined = [examine_change(change, option.mechanism or UNEXPLAINED, option.component, option.hits, option.onset, usable, series, graph)
+        examined = [examine_change(change, option.mechanism or UNEXPLAINED, option.component, option.hits, option.onset, usable, series, graph, undoings)
                     for change in changes]
         accepted = [item for item in examined if item.accepted]
         rank = max(((*item.rank, option.strength) for item in accepted), default=(0, 0, 0, option.strength))
@@ -508,18 +556,28 @@ def _finding(root: Candidate, effects: list[Candidate], alternatives: list[Candi
     rivals = [item for item in accepted[1:] if lead and item.rank == lead.rank and not same_change(lead.change, item.change)]
     if lead and rivals and lead.rank[0] == RANK["PASS"] and lead.check("counterfactual").calculation:
         rivals = [item for item in rivals if item.check("counterfactual").calculation]
-    ruled_out = [item for item in triggers if not item.accepted or (lead and item is not lead and item not in rivals
-                                                                          and not same_change(lead.change, item.change))]
+    undecided = [item for item in triggers if item.undecided and not item.accepted and not (lead and same_change(lead.change, item.change))]
+    ruled_out = [item for item in triggers if item not in undecided and (not item.accepted or (lead and item is not lead and item not in rivals
+                                                                          and not same_change(lead.change, item.change)))]
 
+    past = review(chosen.component, usable, graph, chosen.onset)
+    # It fits in time and in kind, and whether it could reach the component is not known.
+    suspects = undecided or [item for item in triggers if not item.accepted and all(item.check(name).result != "FAIL" for name in ("order", "counterfactual"))
+                             and item.check("compatibility").result == "PASS" and item.check("place").result != "PASS" and not graph.knows(item.change.component)] \
+        or [item for item in triggers if item.doubtful and all(item.check(name).result != "FAIL" for name in ("order", "place", "compatibility", "counterfactual"))]
     self_reason, growth = "", None
     evidence_text = " ".join(error_text(hit) for hit in chosen.hits)
     # A change that names what the error names explains more than a neighbour that also looks unwell.
     condition = None if (lead and (lead.rank[0] == RANK["PASS"] or lead.shared)) or chosen.schema else _condition(chosen, usable, graph)
-    if mechanism and condition is None and (lead is None or (lead.rank[0] < RANK["SUPPORTED"] and not lead.shared)):
+    if mechanism and condition is None and (lead is None or not lead.linked or (lead.rank[0] < RANK["SUPPORTED"] and not lead.shared)):
         if mechanism.self_rooted and (
                 (mechanism.self_when == "schema_diff" and chosen.schema)
                 or (mechanism.self_when and mechanism.self_when != "schema_diff" and re.search(mechanism.self_when, evidence_text, re.I))
-                or (not mechanism.self_when and (mechanism.id == "cloud_service_degradation" or "change" in have))):
+                # "No change explains it, so it is the data" cannot be said while a change is still a suspect, or before the
+                # changes to the component and to what feeds it were examined.
+                or (not mechanism.self_when and (lead is None or lead.rank[0] < RANK["SUPPORTED"]) and (
+                    mechanism.id == "cloud_service_degradation" or "change" in have and past.complete and not suspects))):
+            ruled_out = [*([lead, *rivals] if lead and not lead.linked else []), *ruled_out]
             self_reason, lead, rivals = mechanism.self_rooted, None, []
         elif lead is None and mechanism.demand_root:
             growth = _demand_growth(chosen, [line for line in series if same_component(line.component, chosen.component)])
@@ -532,12 +590,13 @@ def _finding(root: Candidate, effects: list[Candidate], alternatives: list[Candi
             mechanism = next(m for m in load_mechanisms() if m.id == "dependency_outage")
         self_reason = (f"{condition.component} feeds {chosen.component} and was already recorded as "
                        f"{condition.data['dependency_status']} when the failure began.")
-    if mechanism is None and lead and not lead.shared and lead.check("counterfactual").result != "SUPPORTED":
+    if lead and (mechanism is None and not lead.shared or not lead.linked) and lead.check("counterfactual").result != "SUPPORTED":
+        ruled_out = [*([lead, *rivals] if mechanism else []), *ruled_out]
         lead, rivals = None, []
     status: RootStatus = "AMBIGUOUS" if rivals else "SUSPECTED" if mechanism is None and lead else "UNDETERMINED" if mechanism is None else "AMBIGUOUS" if rivals else \
-        "IDENTIFIED" if lead or self_reason or growth else "MECHANISM_ONLY"
+        "SUSPECTED" if lead and not lead.linked else "IDENTIFIED" if lead or self_reason or growth else "MECHANISM_ONLY"
     finding = Finding(chosen.component, mechanism, status, "", [], trigger=lead, self_rooted=self_reason, demand_growth=growth, condition=condition,
-                      rivals=rivals, ruled_out=ruled_out, alternatives=[o for o in options if o is not chosen],
+                      rivals=rivals, ruled_out=ruled_out, undecided=undecided, past=past, absence=bool(self_reason and mechanism and not mechanism.self_when and condition is None), alternatives=[o for o in options if o is not chosen],
                       explains=_after(lead, effects), candidate=chosen)
     _build_chain(finding, chosen, finding.explains, signals, series, graph)
     _grade(finding, chosen, usable, independent)
@@ -738,7 +797,13 @@ def _grade(finding: Finding, chosen: Candidate, usable: list[Observation], indep
         finding.score = round(max(0.0, finding.score - 0.2), 2)
     proved = (counter is not None and counter.result == "PASS") or (
         bool(finding.self_rooted) and not finding.condition and (count >= 2 or chosen.schema is not None))
-    if finding.root_status == "IDENTIFIED" and finding.score >= 0.85 and proved and count >= 2 and not finding.conflicts:
+    beyond_doubt = finding.root_status == "IDENTIFIED" and finding.score >= 0.85 and proved and count >= 2 and not finding.conflicts \
+        and not (trigger and trigger.two_clocks)  # an order that rests on two clocks is never beyond doubt
+    if beyond_doubt:
+        # Points for a second origin of the change count towards HIGH only if that origin is verified too.
+        seconded = 0.1 if trigger and len(finding.origins["trigger"]) >= 2 and not _verified_pair(trigger_witnesses(finding, usable, True)) else 0
+        finding.unverified = not _verified_pair([*witnesses, *own_runs]) or round(finding.score - seconded, 2) < 0.85
+    if beyond_doubt and not finding.unverified:
         finding.grade = "HIGH"
     elif finding.root_status == "IDENTIFIED" and finding.score >= 0.6:
         finding.grade = "MEDIUM"
@@ -889,10 +954,14 @@ def _triage(usable: list[Observation], findings: list[Finding], failures: list[O
 
 
 # -- entry point --------------------------------------------------------------------------------
-def assess(observations: Sequence[Observation], *, independent: bool = True) -> Assessment:
-    """Diagnose from these observations alone. Flagged and context records never support a claim."""
+def assess(observations: Sequence[Observation], *, independent: bool = True, incomplete: Collection[str] = ()) -> Assessment:
+    """Diagnose from these observations alone. Flagged and context records never support a claim.
 
-    observations = _place(observations)
+    ``incomplete`` names the kinds of evidence of which relevant records are known to exist but were not read.
+    What they do not show cannot be concluded from: "no change explains it" needs all changes.
+    """
+
+    observations, names = unite(_place(observations))
     usable = [item for item in observations if not item.flagged and item.kind != "context"]
     signals = [item for item in usable if item.kind == "signal"
                and any(item.data.get(k) for k in ("name", "value", "severity", "alert_name", "title", "message", "description", "summary",
@@ -914,19 +983,25 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
         resolved = {id(item) for item in recent if item.kind == "run" and item.ts and any(
             item.ts < at and same_component(name, item.component) for name, at in healthy.items())}
         failures = [item for item in recent if id(item) not in resolved]
-    failures, began = _current_episode(failures, usable, flaky)
     health = [item for item in usable if is_health(item)]
     traces = study(usable)
     series = [*metric_series(usable, entry), *traces.series]
     doubts = apply_alert_limits(signals, series)
+    history = _earlier_incidents(failures, health, series, flaky, alert_at, [item for item in usable if item.kind == "change"])
+    over = {key for item in history for key in item.failures}
+    failures = [item for item in failures if item.id not in over]
+    failures, began = _current_episode(failures, usable, flaky)
     graph = DependencyGraph.build(observations, entry, traces.edges)
-    if began:
-        for line in series:
-            _forget_older(line, began)
+    alerted = {id(line) for line in _alert_metric(signals, series)}
+    for line in series:
+        ended = next((item.at for item in history if norm(item.component) == norm(line.component)), None)
+        if since := began or (None if id(line) in alerted else _ended_with(line, history, failures)) or ended:
+            _forget_older(line, since)
     for line in _alert_metric(signals, series):  # what someone chose to alert on matters, whatever its name
         line.abnormal = line.abnormal or line.moved
         _weigh_dependencies(line, series, graph)
     have = {item.kind for item in usable} | {str(item.data["empty_source"]) for item in usable if item.data.get("empty_source")}
+    have -= set(incomplete)
     candidates = _candidates(usable, failures, series, entry, signals, graph, independent)
 
     if candidates and not failures:
@@ -955,6 +1030,10 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     findings = [item for index, item in enumerate(findings) if index == 0 or (
         item.mechanism is not None and item.score >= 0.35)]
     triage, reasons, cited = _triage(usable, findings, failures, health, series, signals, entry, doubts)
+    if history and triage != "CONFIRMED_INCIDENT":
+        reasons = [item for item in reasons if not item.startswith("No failure was found")]
+        reasons += [f"{item.component} failed earlier and worked again from {item.at:%H:%M:%S}." for item in history[:3]]
+        cited = [*cited, *[key for item in history[:3] for key in (item.failures[-1], item.shown_by[0])]]
     if triage == "CONFIRMED_INCIDENT" and not findings:
         # Only metrics show it. Say where, even when no known pattern explains it.
         findings = sorted(examine(_off_normal(series, signals, entry)), key=order)[:1]
@@ -966,10 +1045,148 @@ def assess(observations: Sequence[Observation], *, independent: bool = True) -> 
     if triage == "CONFIRMED_INCIDENT" and any("parent that was not retrieved" in item["statement"] for item in traces.problems):
         gaps.append(Gap("callers", "Some calls name a caller that was not retrieved. Who made them?", ("trace",), None, "blast radius"))
     missing = _missing(findings, triage, have, usable, entry)
-    return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited, traces)
+    return Assessment(triage, reasons, findings, graph, signals, entry, gaps, missing, health, failures, series, cited, traces, history, names)
 
 
 _FINISHED = re.compile(r"(?i)\b(?:complet|succe|finish)\w*")
+_RECOVERED = re.compile(r"(?i)\brecovered\b|\bresolved\b|operating normally|back to normal|health ?check (?:ok|passed)|all checks passed")
+
+
+def _earlier_incidents(failures: list[Observation], health: list[Observation], series: list[Series], flaky: dict[str, datetime],
+                       alert_at: datetime | None, changes: list[Observation]) -> list[Recovery]:
+    """Failures that were over before the incident under investigation began.
+
+    A component has recovered when it works again, for longer than one lucky success, and no other source
+    still shows it in trouble. Only what came before the alert counts: an incident that was repaired after
+    its alert is still the incident to explain.
+    """
+
+    active = [line for line in series if line.abnormal and line.sustained and line.onset and line.current and line.current[-1] >= len(line.points) - 2]
+    moment = alert_at or max((line.onset for line in active if line.onset), default=None)
+    found: list[Recovery] = []
+    for name in sorted({item.comp for item in failures if item.comp and item.ts} - set(flaky)):
+        own = [item for item in failures if item.comp == name]
+        if any(item.ts is None for item in own):
+            continue  # it may be happening now
+        checks, others = [item for item in own if item.kind == "quality"], [item for item in own if item.kind != "quality"]
+        # A failed check is over when a check passes. Other failures are over when the work succeeds.
+        closed = [_recovery(group, _signs_of_recovery(name, health, quality), moment, active)
+                  for group, quality in ((others, False), (checks, True)) if group] if moment else []
+        if closed and all(closed):  # one source that still reports trouble keeps the incident open
+            last = max((item for item in closed if item), key=lambda item: item[0])
+            found.append(Recovery(own[0].component or name, min(at for item in own if (at := failed_at(item))), last[0], [key for item in closed if item for key in item[1]], [item.id for item in own]))
+        elif others and not checks and (split := _worked_in_between(others, _signs_of_recovery(name, health, False), active)
+                                        or _stopped_when_undone(others, health, changes, active)):
+            before = [item for item in others if (at := failed_at(item)) and at < split[0]]
+            found.append(Recovery(own[0].component or name, min(at for item in before if (at := failed_at(item))), *split, [item.id for item in before]))
+    return found
+
+
+def _worked_in_between(failed: list[Observation], signs: list[Observation], active: list[Series]) -> tuple[datetime, list[str]] | None:
+    """For a component that keeps no run records and is failing again: where the last long healthy stretch between two failures began.
+
+    Runs are split in ``_current_episode``. Errors that turn up now and then are one fault, so the stretch
+    must be far longer than the usual one between two errors.
+    """
+
+    if not signs or signs[0].kind == "run":
+        return None
+    stamps = sorted({at for item in failed if (at := failed_at(item))})
+    recorders = {item.origin for item in failed}
+    gaps = [sorted((item for item in signs if item.ts and (
+        a < item.ts < b if item.origin in recorders else a + CLOCK_SKEW < item.ts < b - CLOCK_SKEW)), key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
+        for a, b in zip(stamps, stamps[1:])]
+    usual = statistics.median(len(item) for item in gaps) if gaps else 0
+    for gap in reversed(gaps):
+        if len(gap) > max(FLAKY_WINDOW, FLAKY_WINDOW * usual):
+            back = gap[0].ts
+            return None if back is None or _still_wrong(failed, back, active) else (back, [item.id for item in gap[:2]])
+    return None
+
+
+def _stopped_when_undone(failed: list[Observation], health: list[Observation], changes: list[Observation], active: list[Series]) -> tuple[datetime, list[str]] | None:
+    """Errors that stopped when a change to the component was undone, and came back much later, are two incidents.
+
+    Silence alone proves nothing, so this needs the undoing itself, and a pause far longer than the usual
+    one between two errors. It is asked only when no record shows whether the component worked.
+    """
+
+    name = failed[0].comp
+    if any(item.comp == name for item in health):
+        return None
+    stamps = sorted({at for item in failed if (at := failed_at(item))})
+    steps = [(b - a).total_seconds() for a, b in zip(stamps, stamps[1:])]
+    for index in range(len(steps) - 1, 3, -1):  # a usual pause needs a few errors
+        start, end = stamps[index], stamps[index + 1]
+        if steps[index] <= max(FLAKY_WINDOW * statistics.median(steps[:index]), 60):
+            continue
+        for item in changes:
+            _, old, new = change_values(item)
+            undone = [other for other in changes if other.comp == item.comp == name and other.ts and item.ts and other.ts < item.ts
+                      and change_values(other)[0] == change_values(item)[0] and change_values(other)[1:] == (new, old)]
+            # The undoing lies within one tenth of the pause from the last error, by the same clock.
+            if undone and item.ts and item.origin == failed[0].origin and item.ts < end and abs((item.ts - start).total_seconds()) <= steps[index] / FLAKY_WINDOW:
+                back = max(item.ts, start + timedelta(microseconds=1))
+                return None if _still_wrong(failed, back, active) else (back, [item.id])
+    return None
+
+
+def _still_wrong(failed: list[Observation], back: datetime, active: list[Series]) -> bool:
+    """Is a metric of the component still off that went wrong during these failures?
+
+    A level that was measured while the component failed is not its normal level: a run that fails at once is
+    also quick. A metric that moved only when the failures ended shows the recovery, not the fault.
+    """
+
+    stamps = [at for item in failed if (at := failed_at(item)) and at <= back]
+    for line in active:
+        if not line.component or norm(line.component) != failed[0].comp or not line.onset or line.onset > back:
+            continue
+        head = [item.ts for item in line.points if item.ts and item.ts < line.onset]
+        during = len(head) >= 3 and head[-3] >= min(stamps)
+        if not (during and line.onset >= max(stamps) - (head[-1] - head[-2])):
+            return True
+    return False
+
+
+def _ended_with(line: Series, history: list[Recovery], failures: list[Observation]) -> datetime | None:
+    """A metric that went wrong during an earlier incident, and has been normal since, belongs to that incident."""
+
+    stamps = [item.ts for item in line.points]
+    if not line.hits or not line.onset or len(stamps) - 1 - line.hits[-1] <= FLAKY_WINDOW or any(same_component(item.component, line.component) for item in failures):
+        return None
+    last = stamps[line.hits[-1]]
+    return next((stamps[line.hits[-1] + 1] for item in history if last and item.since <= line.onset and last <= item.at + CLOCK_SKEW), None)
+
+
+def _signs_of_recovery(name: str, health: list[Observation], quality: bool) -> list[Observation]:
+    """The best record of whether this component works: its checks, its runs, what its log says, or its spans."""
+
+    own = [item for item in health if item.comp == name and item.ts]
+    if quality:
+        return [item for item in own if item.kind == "quality"]
+    return [item for item in own if item.kind == "run"] or [
+        item for item in own if item.kind == "log" and (_FINISHED.search(item.text) or _RECOVERED.search(item.text))] or [item for item in own if item.kind == "trace"]
+
+
+def _recovery(failed: list[Observation], signs: list[Observation], moment: datetime, active: list[Series]) -> tuple[datetime, list[str]] | None:
+    """When these failures were over, or nothing if that is not established."""
+
+    stamps = sorted(at for item in failed if (at := failed_at(item)))
+    recorders = {item.origin for item in failed if failed_at(item) == stamps[-1]}
+    after = sorted((item for item in signs if item.ts and stamps[-1] < item.ts <= moment
+                    and (item.origin in recorders or item.ts - stamps[-1] > CLOCK_SKEW)), key=lambda item: item.ts)  # type: ignore[arg-type, return-value]
+    needed = 3 if after and after[0].kind == "trace" else 1  # single calls keep succeeding while others fail
+    if len(after) < needed or (len(after) < 2 and moment - after[0].ts < timedelta(minutes=1)):  # type: ignore[operator]
+        return None
+    back = after[0].ts
+    assert back is not None
+    if _still_wrong(failed, back, active):
+        return None
+    pauses = sum(1 for a, b in zip(stamps, stamps[1:]) if any(item.ts and a < item.ts < b for item in signs))
+    if pauses + 1 >= FLAKY_SPELLS and len(after) <= FLAKY_WINDOW:
+        return None  # it keeps coming back, so a short pause is not the end
+    return back, [item.id for item in after[:2]]
 
 
 def _comes_and_goes(usable: list[Observation]) -> dict[str, datetime]:
@@ -1012,7 +1229,8 @@ def _current_episode(failures: list[Observation], usable: list[Observation],
     recovered.update(flaky)  # a success between two failures of a flaky step is not a recovery
     ran = set(recovered) | {item.comp for item in usable if item.kind == "run"}
     for item in usable:  # without run records, a log line saying the work finished is the next best thing
-        if item.kind == "log" and item.ts and item.comp and item.comp not in ran and is_health(item) and _FINISHED.search(item.text):
+        if item.kind == "log" and item.ts and item.comp and item.comp not in ran and is_health(item) \
+                and (_FINISHED.search(item.text) or _RECOVERED.search(item.text)):
             recovered[item.comp] = max(recovered.get(item.comp, item.ts), item.ts)
     current = [item for item in failures if item.ts and item.comp in recovered and item.ts >= recovered[item.comp]]
     failing_again = {item.comp for item in current}
@@ -1050,22 +1268,53 @@ def _forget_older(line: Series, began: datetime) -> None:
     if not now:
         if line.hits[-1] < len(stamps) - 1:
             line.abnormal = line.sustained = line.moved = False
+            line.peak = line.values[-1]  # or a level that is long over would still count as a full pool
     elif now[0] - 1 not in line.hits:  # back to normal in between
         now = [index for index in line.current if index in now] or now
         line.onset, line.current, line.evidence = stamps[now[0]], now, [line.points[index].id for index in (now[0] - 1, *now[:4])]
 
 
+def _whole_names(observations: Sequence[Observation]) -> list[Observation]:
+    """A line like ``service=hub builder msg=...`` ends the name at the space. The other sources know the whole name."""
+
+    spaced = sorted({item.component for item in observations if item.component and " " in item.component and not item.flagged}, key=len, reverse=True)
+    if not spaced:
+        return list(observations)
+    found = []
+    for item in observations:
+        if item.kind == "log" and item.component and " " not in item.component:
+            cut = re.escape(item.component)
+            name = next((k for k in spaced if k.startswith(f"{item.component} ") and re.search(
+                rf"\b(?:component|service)=(?={cut} ){re.escape(k)}(?=\s+[\w.\-]+=|\s*$)", item.text)), None)
+            if name:
+                item = replace(item, component=name, origin=norm(name) if item.origin == norm(item.component) else item.origin)
+        found.append(item)
+    return found
+
+
+@lru_cache(maxsize=1)
+def _subjects() -> re.Pattern[str]:
+    """What failures and settings are called. Such a word beside a name is not a part of it."""
+
+    return re.compile("|".join(f"(?:{item.triggers.pattern})" for item in load_mechanisms() if not item.any_trigger), re.I)
+
+
 def _place(observations: Sequence[Observation]) -> list[Observation]:
     """Give lines that name no component one that other sources know, or their file's name."""
 
+    observations = _whole_names(observations)
     if not any(item.kind == "log" and item.component is None for item in observations):
         return list(observations)
     known = sorted({item.component for item in observations if item.component and item.kind in ("signal", "run", "change", "metric", "edge")
                     and not item.flagged}, key=len, reverse=True)
+    patterns = [(k, re.compile(spelled(k))) for k in known]
     placed = []
     for item in observations:
         if item.kind == "log" and item.component is None:
-            name = next((k for k in known if re.search(rf"(?i)(?<![\w-]){re.escape(k)}(?![\w-])", item.text)), None) or item.data.get("file_stem")
+            inside = [k for k, pattern in patterns if pattern.search(item.text)]
+            name = next((k for k in inside if " " not in k or naming(item.text, k, about=_subjects(), known=known) == "NAMED"), None)
+            # A line about "hub builder archive" is not given to hub builder, and not to the service that raised the alert. Whose it is, is not known.
+            name = name or (f"{inside[0]} (unclear)" if inside else item.data.get("file_stem"))
             if name:
                 item = replace(item, component=name, origin=norm(name) if item.origin.startswith("file:") else item.origin)
         placed.append(item)
@@ -1154,12 +1403,32 @@ def _missing(findings: list[Finding], triage: Triage, have: set[str], usable: li
     if primary and triage == "CONFIRMED_INCIDENT":
         if "change" not in have:
             wanted.append(label["change"])
+        unsure = primary.trigger if primary.trigger and primary.trigger.two_clocks else \
+            primary.undecided[0] if primary.undecided and primary.root_status != "IDENTIFIED" else None
+        alike = [item.change.component for item in primary.undecided if relation(item.change.component, primary.component) == "UNKNOWN"]
+        if alike:
+            wanted.append(f"a record that says whether {alike[0]} is {primary.component}")
+        if unsure and unsure.change.component not in alike:
+            wanted.append(f"proof of the order: whether the clocks behind {change_label(unsure.change)} and the failure agree")
+        if entry and relation(primary.component, entry) == "UNKNOWN":
+            wanted.append(f"a record that says whether {primary.component} is {entry}, which raised the alert")
+        if not primary.trigger and not primary.past.complete and primary.root_status != "IDENTIFIED" and primary.mechanism and primary.mechanism.self_rooted \
+                and not primary.mechanism.self_when:
+            wanted.append(f"a complete change history of {primary.component}: {'; '.join(primary.past.gaps()) or 'a relevant source was not read'}")
         if primary.mechanism is None:
             wanted.append(f"a detailed error message from {primary.component}")
         if primary.root_status == "MECHANISM_ONLY":
             wanted.append(f"what changed for {primary.component} before the first failure")
+        open_ones = [item for item in (primary.trigger, *primary.rivals, *primary.undecided, *primary.ruled_out) if item and item.doubtful and item.check("place").result != "FAIL" and item.check("order").result != "FAIL"]
+        if open_ones and primary.root_status != "IDENTIFIED":
+            wanted.append(f"whether {change_label(open_ones[0].change)} was carried out in production: its deployment status, the old and the new value, or its diff")
+        if primary.trigger and primary.mechanism and primary.mechanism.access and not primary.trigger.linked and primary.candidate \
+                and not refused_resources(primary.candidate.hits, primary.component):
+            wanted.append("which resource was refused, and which access covers it")
+        if primary.trigger and not primary.trigger.linked:
+            wanted.append(f"what {change_label(primary.trigger.change)} did: a measurement from before and after it, or an error that names what it changed")
         if primary.trigger and primary.trigger.check("counterfactual").result in ("UNKNOWN", "SUPPORTED"):
-            wanted.append("behaviour before the change: earlier runs, demand or limits")
+            wanted += _missing_before(primary, usable)
         if len(primary.origins.get("mechanism", [])) < 2:
             wanted.append("a second origin that confirms the failure")
         if "edge" not in have:
@@ -1167,6 +1436,22 @@ def _missing(findings: list[Finding], triage: Triage, have: set[str], usable: li
     if any(number(item.data.get("value")) is None for item in usable if item.kind == "metric"):
         wanted.append("readable values for some metrics")
     return list(dict.fromkeys(wanted))
+
+
+def _missing_before(finding: Finding, usable: Sequence[Observation]) -> list[str]:
+    """What is not known about the time before the change. An earlier success that is on record and cited is not asked for again."""
+
+    trigger = finding.trigger
+    assert trigger is not None
+    change, counter = trigger.change, trigger.check("counterfactual")
+    before = [item for item in usable if item.id in counter.evidence and item.id != change.id and item.ts and change.ts and item.ts <= change.ts
+              and same_component(item.component, finding.component)]
+    if not any(is_health(item) or item.kind == "metric" for item in before):
+        return ["behaviour before the change: earlier runs, demand or limits"]
+    _, old, new = change_values(change)
+    # It worked before, which says nothing about how much it needed.
+    amount = finding.mechanism is not None and finding.mechanism.relation in ("capacity", "duration") and number(old) is not None and number(new) is not None
+    return ["how much was needed or allowed: demand and limits before and after the change"] if amount and not counter.calculation else []
 
 
 __all__ = ["Assessment", "Candidate", "Finding", "Gap", "Link", "UP_IS_BAD", "assess", "origin_groups", "status_of", "trigger_witnesses"]

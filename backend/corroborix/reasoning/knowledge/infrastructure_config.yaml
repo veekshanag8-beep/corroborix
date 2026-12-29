@@ -16,6 +16,7 @@ mechanisms:
       - ['\b(?:connections?|sessions?|pool)\b', '\ball\b.{0,40}\b(?:taken|used|busy|in use)|\bnone (?:left|free)|\bno (?:free|spare|more)\b|used up|r[au]n out|have to queue|\bwait\w* (?:for a|their)|exhaust']
       - ['\bpool\b', 'timed? ?out|timeout|\bfull\b|exhaust|\bempty\b|\bwait|could ?n[o'']t|cannot|unable|\bfail|in use']
     triggers: {terms: ['max_?conn|pool|connections?\b|conn(?:ection)?_?(?:wait|timeout|acquire)|(?:acquire|checkout)_?timeout'], relation: capacity, resource: 'pool|conn'}
+    effects: {less: 'max_?conn\w*|pool|pool_?(?:size|max|limit)|(?:max_?)?connections?|conn(?:ection)?_?limit|(?:acquire|checkout|conn(?:ection)?)_?(?:wait|timeout)'}
     remedy: revert_parameter
     metric_after: connection pool utilisation
     checks:
@@ -32,6 +33,8 @@ mechanisms:
     plain:
       - ['\b(?:memory|ram|heap)\b', 'exceed|\bover\b|allowance|r[au]n(?:ning)? out|too much|(?:not|n.t) .{0,12}enough|insufficient|\bkill|short of|\bceiling|exhaust|used up|low on|\bfull\b']
     triggers: {terms: ['mem|heap|xmx|executor|worker.?type|machine.?type|resources?\b|batch.?size'], relation: capacity, resource: 'mem|heap|rss|working.?set'}
+    effects: {less: '\w*mem(?:ory)?(?:_?limit)?|\w*heap|xmx|executor|resources?', more: 'batch_?size'}
+    shared_resource: true
     remedy: revert_parameter
     metric_after: memory utilisation
     checks:
@@ -46,6 +49,9 @@ mechanisms:
     plain:
       - ['\b(?:disk|(?:hard )?drive|volume|storage|file ?system)\b', '\bfull\b|fill\w* up|r[au]n(?:ning)? out|no (?:more )?(?:space|room)|out of (?:space|room)|used up|nothing left']
     triggers: {terms: ['disk|storage|volume|retention|ttl|log.?level|cleanup'], relation: capacity, resource: 'disk|storage|volume'}
+    effects: {less: 'disk|storage|volume|cleanup', more: 'retention|ttl|log_?level'}
+    shared_resource: true
+    accumulates: true
     remedy: revert_parameter
     metric_after: storage utilisation
     checks: ["Find what grew: data, logs or temporary files.", Check retention and cleanup jobs.]
@@ -58,6 +64,8 @@ mechanisms:
     plain:
       - ['\b(?:cpus?|processors?|cores?|workers|slots|threads)\b', 'pinned|maxed|flat out|hundred per ?cent|\b100 ?%|\ball\b.{0,20}\b(?:busy|taken|in use)|saturat|overload|starv|(?:not|n.t) .{0,12}enough|too few']
     triggers: {terms: ['cpu|replica|worker|slot|thread|concurren|parallel|autoscal|max.?instances|machine.?type'], relation: capacity, resource: 'cpu|slot|worker|thread|concurren|replica'}
+    effects: {less: 'cpus?|cpu_?limit|replicas?|\w*workers?|slots?|max_?instances', more: 'threads?|\w*concurren\w*|\w*parallel\w*'}
+    shared_resource: true
     remedy: revert_parameter
     metric_after: compute utilisation
     checks: [Compare requested work with available workers over time., Check scaling limits and recent resizing.]
@@ -67,6 +75,7 @@ mechanisms:
     evidence: ['(?:timed? ?out|deadline|timeout)\b.{0,30}\b(?:after|of|exceeded|=)\s*[\d.]+ ?(?:ms|s|sec|m)|deadline exceeded|DEADLINE_EXCEEDED|timeout_ms=\d+']
     specificity: 1
     triggers: {terms: ['time_?out|deadline|ttl'], relation: duration, resource: 'latency|duration|elapsed|time', required: true}
+    effects: {less: '\w*time_?out|deadline|ttl'}
     remedy: revert_parameter
     metric_after: operation duration against the timeout
     checks: [Compare normal operation duration with the configured timeout.]

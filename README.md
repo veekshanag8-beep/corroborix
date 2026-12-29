@@ -111,9 +111,9 @@ It covers all nine failure classes of the brief: data pipeline, data quality, sc
 | # | Deliverable | Where |
 | --- | --- | --- |
 | 1 | Working framework, one-command setup | [Quick start](#quick-start), and [how to run any incident bundle](#investigate-your-own-incident) |
-| 2 | Approval packages, JSON and readable | [All 89 packages](submission/INDEX.md), covering every practice and evaluation incident |
+| 2 | Approval packages, JSON and readable | [A live case of the current engine](submission/live_demo/README.md), with its trace and the human decisions. [89 packages](submission/INDEX.md): 7 examples from the current engine, and every practice and evaluation incident from an earlier version |
 | 3 | Design document, 4 pages at most | [PDF](submission/DESIGN_DOCUMENT.pdf) · [Markdown](submission/DESIGN_DOCUMENT.md) |
-| 4 | Reasoning traces | One for each package, in [the same list](submission/INDEX.md) |
+| 4 | Reasoning traces | [The live case](submission/live_demo/README.md), and one for each package in [the same list](submission/INDEX.md) |
 | 5 | Live demo | `python start.py --demo` · [Demo guide](docs/DEMO_GUIDE.md) |
 | 6 | Usage declaration | [submission/USAGE_DECLARATION.md](submission/USAGE_DECLARATION.md) |
 
@@ -154,7 +154,7 @@ The first run installs what is missing. After that nothing needs the internet. N
 python start.py --demo
 ```
 
-It takes about a minute. It starts everything, changes one harmless and one harmful setting, waits until Corroborix finds the harmful one, prints the reasoning and stops at the approval gate.
+It takes about a minute. It starts everything, changes one harmless and one harmful setting, waits until Corroborix finds the harmful one, prints every read and what it changed, and stops at the approval gate. [One recorded run](submission/live_demo/README.md) is in this repository.
 
 ### Online demo
 
@@ -166,7 +166,7 @@ The demo platform is a set of small services that really fail. It shares no code
 
 1. **Break something.** On the [control page](http://localhost:8200), choose "Cut the connection pool". It changes a real setting, and the pipeline fails by itself.
 2. **Watch it being noticed.** Corroborix opens a case, usually within 10 to 20 seconds.
-3. **Read the case.** Check the root cause, the four tests, the explanations it rejected, and the reach.
+3. **Read the case.** Check the root cause, the four tests, the explanations it rejected, and the reach. "Investigation" shows every read: the question, the address that was asked, what came back and what that changed.
 4. **Decide.** Sign in, then approve, reject, or send it back with a question.
 5. **Check that nothing changed.** The setting on the control page is still broken. Only you can put it back.
 
@@ -176,7 +176,7 @@ Then try "Slow it down, nothing fails" to see a case open before any run fails. 
 
 From [`backend/fixtures/mvp_incident`](backend/fixtures/mvp_incident):
 
-> **Verdict:** confirmed incident. **Confidence:** HIGH.
+> **Verdict:** confirmed incident. **Confidence in the cause:** MEDIUM.
 >
 > **Root cause:** chg-1042 changed `database.max_connections` on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.
 >
@@ -188,12 +188,15 @@ The package also holds the risk, impact, validation and rollback steps. Open the
 
 ### Example incidents
 
+> [!NOTE]
+> **The seven examples below come from the current engine. The 82 evaluation packages come from an earlier version and were not regenerated.** Their HIGH grades for a cause are historical. The current engine gives HIGH for a cause only with `VERIFIED_INDEPENDENT` evidence, which nothing provides yet, so a cause is MEDIUM at most.
+
 | Incident | What it shows | Outcome |
 | --- | --- | --- |
-| [Connection pool cut](submission/approval_packages/textbook-pool-limit.md) | Calculating whether the change mattered | Cause named, HIGH |
-| [The same case, sent back](submission/approval_packages/textbook-pool-limit-revision-2.md) | A reviewer asks "Does this still hold without the metrics?" | Same cause, confidence drops to MEDIUM |
-| [Column dropped upstream](submission/approval_packages/two-hop-column-dropped.md) | Following a failure back to the component that caused it | Cause named, MEDIUM |
-| [Two incidents at once](submission/approval_packages/two-incidents.md) | Keeping unrelated problems apart | Revoked permission named, HIGH. Separate application defect reported |
+| [Connection pool cut](submission/approval_packages/textbook-pool-limit.md) | Calculating whether the change mattered | Cause named, MEDIUM |
+| [The same case, sent back](submission/approval_packages/textbook-pool-limit-revision-2.md) | A reviewer asks "Does this still hold without the metrics?" | Same cause, still MEDIUM |
+| [Column dropped upstream](submission/approval_packages/two-hop-column-dropped.md) | Following a failure back to the component that caused it | Cause only suspected, LOW: the change note does not prove that it was carried out in production |
+| [Two incidents at once](submission/approval_packages/two-incidents.md) | Keeping unrelated problems apart | Revoked permission and separate application defect both named, MEDIUM |
 | [Instruction hidden in a log](submission/approval_packages/instruction-in-a-log.md) | Treating evidence as data, never as orders | Cause named, MEDIUM |
 | [Load test](submission/approval_packages/false-alarm-load-test.md) | Recognising planned work | `FALSE_ALARM` |
 | [Only an alert and a ticket](submission/approval_packages/too-little-evidence.md) | Refusing to guess | `INSUFFICIENT_EVIDENCE`, with a list of what is missing |
@@ -249,8 +252,8 @@ flowchart LR
   B --> IN["Intake: SHA-256, mask secrets,<br/>flag injected instructions"]
   L --> IN
   IN --> LOOP
-  subgraph LOOP["Investigation, at most 20 reads"]
-    P["Planner: what would<br/>change the answer?"] --> R["Read one source"] --> D["Diagnose"] --> C["Challenge: remove<br/>each origin"] --> P
+  subgraph LOOP["Investigation, at most 20 reads a round"]
+    P["Planner: what would<br/>change the answer?"] --> R["Read one source,<br/>live: send one GET"] --> D["Diagnose"] --> C["Challenge: remove<br/>each origin"] --> P
   end
   LOOP --> V["Verify: 11 checks"] --> PK["Approval package<br/>+ SHA-256"]
   PK --> H{"Signed-in<br/>approver"}
@@ -262,11 +265,11 @@ flowchart LR
 
 | Stage | What it does | Code in `backend/corroborix` |
 | --- | --- | --- |
-| 1. Signal monitoring | Learns what is normal, then freezes the evidence when a signal stays abnormal | `live/monitor.py`, `intake/` |
-| 2. Observability investigation | Picks the next source by asking what could change the answer | `agent/`, `reasoning/traces.py` |
+| 1. Signal monitoring | Learns what is normal, and raises an alert when a signal stays abnormal | `live/monitor.py`, `intake/` |
+| 2. Observability investigation | Picks the next source by asking what could change the answer. Of a live service, only the address is known until then | `agent/`, `reasoning/traces.py` |
 | 3. Root cause analysis | Runs the four tests and compares explanations | `reasoning/causal.py`, `hypotheses.py` |
 | 4. Evidence verification | Runs 11 checks and removes each origin in turn | `reasoning/verify.py`, `stability.py` |
-| 5. Remediation planning | Writes one specific action, or read-only checks | `remediation/` |
+| 5. Remediation planning | Writes one specific action, or read-only checks. The validation agent then checks the plan and its rollback against the evidence, and withdraws a plan that fails | `remediation/`, `agent/validator.py` |
 | 6. Approval package | Seals the package and records the decision | `approval/` |
 
 These are six stages of one program, not six AI models. The nine failure classes are data, in [`reasoning/knowledge`](backend/corroborix/reasoning/knowledge). The rest is in [architecture](docs/ARCHITECTURE.md) and [system design](docs/SYSTEM_DESIGN.md).
@@ -303,6 +306,8 @@ The program stops once the package is sealed. A signed-in approver can approve, 
 
 The [repository map](docs/REPOSITORY_MAP.md) shows which file does what, from detection to the approval gate. `main` is the finished version, and new work goes through `develop`.
 
+**The loop is adaptive, and that is tested against the server's own request log.** Four incidents raise the same alert, and the first request is the same. What the first answer says decides the second request: if the failing service names its own error, its change log is read next, and if it only waits for another service, its dependencies are. See [`test_live_retrieval.py`](backend/tests/unit/test_live_retrieval.py).
+
 **Built with** Python, FastAPI, Pydantic and SQLite; React, TypeScript, Vite, Tailwind CSS and React Flow; Prometheus and Docker Compose.
 
 ## Results
@@ -313,13 +318,13 @@ We wrote 20 incidents after freezing the diagnosis rules, made three variants of
   <img src="docs/images/results.svg" width="100%" alt="Verdicts correct: 60 of 60. Named causes that were right: 27 of 27. Held back when no cause could be named: 21 of 21. Causes named, where one could be: 27 of 39.">
 </p>
 
-It named no wrong cause, but it missed about a third of those it could have named, and said so each time. Later versions score the same on this set, which is now a regression check and not a fresh test.
+It named no wrong cause, but it missed about a third of those it could have named, and said so each time. That was an earlier version. **The current engine has stricter evidence rules and names fewer: 12 of 39, all 12 right,** with the same 60 of 60 verdicts. This set is now a regression check and not a fresh test.
 
 | Other checks | Result |
 | --- | --- |
 | Nine faults on the live demo platform | 8 of 9 right at first, 9 of 9 after a fix. Cases opened in 7 to 20 seconds |
 | Two earlier unseen sets, first run | Named causes right: 15/18 and 22/28. Both sets were then used to fix the engine |
-| Automated tests | 933 backend tests pass and 4 are skipped. 135 dashboard tests pass |
+| Automated tests | 2,458 backend tests, all passing except a few that are skipped where the computer cannot run them. 160 dashboard tests pass |
 
 **All incidents are synthetic and we wrote them ourselves, so real ones will be harder.** Every score, including the worse first runs, is in the [full results](evaluation/RESULTS.md).
 
@@ -401,6 +406,7 @@ Docker reads them from `.env` (see [`.env.example`](.env.example)).
 - **Known patterns only.** An unfamiliar error is reported as unknown with its evidence, not explained.
 - **Plain language is hard for it.** On 27 outage summaries written by other people, it named the right failure type for 10 and a wrong one for 3. Machine-written errors work far better. English only.
 - **Confidence is not a probability** and has not been calibrated.
+- **A read limit.** 20 reads in a round and 25 in a case. Large platforms have more sources than that, and what was not read is listed.
 - **Small scale.** One computer, one process, SQLite. About 3,000 records take about 6 seconds.
 
 <details>
@@ -411,6 +417,8 @@ Docker reads them from `.env` (see [`.env.example`](.env.example)).
 - Independence is recorded, not verified. Two services that report the same upstream error count as two origins if the evidence does not say otherwise.
 - "Normal" is learned from recent readings only, so a busy hour that comes every day can look like an incident.
 - A metric alone rarely proves a cause. A slowdown with no known pattern is reported with the affected component, and a recent change is at most suspected.
+- Before a live service is asked, only its address is known. A record about one service that is kept by another one can be missed.
+- Live services are asked one after another, so later answers are some seconds newer than earlier ones.
 - Two causes of the same kind in one component are listed as rivals, not separated.
 - Two live faults at once open two cases only if neither service depends on the other.
 - Reach depends on the dependency maps found. If one is missing, the package says so.

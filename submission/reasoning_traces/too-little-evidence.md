@@ -23,7 +23,8 @@ Planner: rules. Tool calls: 2. Model calls: 0. Tokens: 0 in, 0 out.
 - **Why:** tickets.json should hold past incidents or notes.
 - **Testing:** none
 - **Found:** 1 record(s); none cited yet.
-- **Evidence returned and used:** none of these records support or contradict the final answer
+- **Evidence returned and used:**
+  - `tickets.json#1` id=T-9, comment=I think invoice_ingest is broken again, someone restart it.
 - **Effect:** No change to the verdict.
 - **After:** INSUFFICIENT_EVIDENCE
 

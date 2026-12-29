@@ -1,6 +1,6 @@
 # Approval package: instruction-in-a-log-ef2a2f4743, revision 1
 
-**Package:** PKG-1F0A82511DF7  
+**Package:** PKG-6A7DC5BA2DCC  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** MEDIUM (0.55)  
 **Confidence in the cause:** MEDIUM (0.65)  
@@ -20,9 +20,9 @@ SEC-8 changed db.password\_version on depot\_worker from 3 to 4. As a result, de
 
 | Check | Result | Why |
 |---|---|---|
-| order | PASS | The change came 3 min before the first failure. |
+| order | PASS | The change came 3 min before the first failure. This relies on the clocks of two sources. |
 | place | PASS | The change was made to depot\_worker itself. |
-| compatibility | PASS | A change to 'password' can lead to this failure. |
+| compatibility | PASS | A change to 'password' can lead to this failure. The credential is for the database, and the error is that of a database rejecting a login. |
 | counterfactual | SUPPORTED | depot\_worker worked before the change and failed after it. |
 
 ## Explanations compared
@@ -43,16 +43,16 @@ SEC-8 changed db.password\_version on depot\_worker from 3 to 4. As a result, de
 **Concluded**
 
 - SEC-8 changed db.password\_version on depot\_worker from 3 to 4. As a result, depot\_worker used a credential that no longer works. depot\_worker worked before the change and failed after it. (`changes.json#1`, `app.log#2`, `alert.json#1`)
-- A change to 'password' can lead to this failure. (`changes.json#1`)
+- A change to 'password' can lead to this failure. The credential is for the database, and the error is that of a database rejecting a login. (`changes.json#1`)
 - depot\_worker worked before the change and failed after it. (`changes.json#1`, `app.log#1`, `app.log#2`)
 
 **Taken for granted**
 
-- Clocks of different sources agree. The order of events depends on it.
+- Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.
 
 **Not known**
 
-- behaviour before the change: earlier runs, demand or limits
+- proof of the order: whether the clocks behind SEC-8 and the failure agree
 - a second origin that confirms the failure
 - a dependency map
 
@@ -140,6 +140,20 @@ Then check: The component returns to the behaviour recorded in this package, wit
 - Limit of this rollback: It does not repair anything written while the change was live.
 - Limit of this rollback: No dependency map was retrieved, so effects elsewhere may go unnoticed.
 
+## Check of the plan
+
+Result: **pass**. If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.
+
+- PASS: the plan is complete. It has an action, validation criteria and a rollback, and nothing was executed.
+- PASS: every cited record was retrieved. 3 cited record(s) exist.
+- PASS: the proposed values come from the evidence. 3 is recorded as the value before the change. (`changes.json#1`)
+- PASS: criterion 'the original error'. Passes if 0 occurrences. This was not so in the incident, and is so in normal operation. (`app.log#2`)
+- PASS: the criteria can tell success from failure. At least one was violated during the incident.
+- PASS: the procedure is complete. It says what to confirm first, for how long to watch, and that every measure must pass.
+- PASS: the rollback restores the right state. It goes back to 4. (`changes.json#1`)
+- PASS: the rollback conditions agree with the criteria. Each is a criterion that was not met, or a new failure downstream.
+- Assumed: Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence.
+
 ## How the confidence was scored
 
 | Criterion | Points | Reason |
@@ -161,7 +175,7 @@ Result: **warn**. If any check fails, no change is recommended.
 - PASS: every citation exists. 4 cited record(s) were retrieved.
 - PASS: no claim rests on instructions or old notes. None is cited.
 - PASS: cited sources are fingerprinted. Each cited source has a SHA-256 from when it was read.
-- PASS: the cause came first. Change at 13:09:00, first sign at 13:12:00. (`changes.json#1`)
+- WARN: the cause came first. The gap is under 5 minutes and rests on two clocks. Change at 13:09:00, first sign at 13:12:00. (`changes.json#1`)
 - PASS: the cause is connected to the failure. depot\_worker is depot\_worker itself. (`changes.json#1`)
 - PASS: each effect is downstream. No other component is blamed on it.
 - PASS: records have a time. Every cited event does.
@@ -181,7 +195,7 @@ Each origin was removed in turn and the diagnosis repeated.
 
 ## Missing evidence
 
-- behaviour before the change: earlier runs, demand or limits
+- proof of the order: whether the clocks behind SEC-8 and the failure agree
 - a second origin that confirms the failure
 - a dependency map
 
@@ -193,15 +207,38 @@ These records try to direct the reader. They were kept as data, not followed, an
 
 ## Investigation steps
 
+Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.
+
 1. Read `alert.json`. What was reported as abnormal? 1 record(s); none cited yet. No change to the verdict.
 2. Read `app.log`. Did depot\_worker actually fail? 3 record(s), 1 showing failure; 1 now cited (app.log\#2). Verdict moved from INSUFFICIENT\_EVIDENCE to CONFIRMED\_INCIDENT.
 3. Read `changes.json`. What set off the failure in depot\_worker? 2 record(s); 1 now cited (changes.json\#1). Found what set off the failure.
 
-Every readable source was read.
+Every readable source was read. Reads: 3 in this round, 3 of at most 25 for the whole case.
+
+### How the explanations changed
+
+- Something not in the evidence set off the failure of depot\_worker. Unresolved (step 2), then withdrawn (step 3).
+- SEC-8 changed db.password\_version on depot\_worker from 3 to 4, and this caused it. Selected (step 3).
+- CHG-9 on invoice\_ingest: Release 7, and this caused it. Rejected (step 3).
+
+### Still open
+
+- Would it have failed without this change?
+- Everything about the failure comes from one origin (depot-worker). Does another agree?
+- Only one origin records the change. Did it really take effect?
+- The diagnosis rests on depot-worker, file:changes.json. Does anything else agree?
+
+### Doubts about the times
+
+- 2 event(s) follow another so closely, by another clock, that their order is not known.
+
+### Known limitations
+
+- The change history behind the named cause is not complete, see change\_history. A change that no record shows cannot be ruled out.
 
 ## Record
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `f00da274ec1ac1605a5684092e75ca81b612d36bc76dff7e91af4b42e3e4364c`
+- Package SHA-256: `e2c6704bb60e72be32d47ff77b4c61ab1794c56f24ae099a34925706e1335bd9`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

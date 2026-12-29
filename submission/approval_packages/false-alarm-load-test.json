@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "false-alarm-load-test-741ac84d1d",
  "revision": 1,
- "created_at": "2026-12-28T10:46:00Z",
+ "created_at": "2026-12-29T18:03:01Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -169,6 +169,21 @@
  "precedents": [],
  "evidence": [
   {
+   "id": "alert.json#1",
+   "kind": "signal",
+   "source": "alert.json",
+   "origin": "file:alert.json",
+   "at": "2027-03-04T13:09:00Z",
+   "component": "depot_worker",
+   "text": "name=requests_per_second, component=depot_worker, timestamp=2027-03-04T13:09:00Z, severity=high",
+   "source_sha256": "fbaec5a9dc00235c06506dc1266d26196073db3eeda995bebc1bf89ccfcafce1",
+   "role": "CONTEXT",
+   "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
    "id": "app.log#1",
    "kind": "log",
    "source": "app.log",
@@ -194,6 +209,21 @@
    "source_sha256": "ea3e8a5a54cbdf36f023f9ee04b64b1dc859208ea967d0e698a46338b8f117ae",
    "role": "SUPPORTS",
    "observed": null,
+   "expected": null,
+   "reliability": "HIGH",
+   "missing_fields": []
+  },
+  {
+   "id": "metrics.json#1",
+   "kind": "metric",
+   "source": "metrics.json",
+   "origin": "file:metrics.json",
+   "at": "2027-03-04T12:39:00Z",
+   "component": "depot_worker",
+   "text": "requests_per_second=50",
+   "source_sha256": "fa985339b54c3f1d286a4457750f50105892f6cb14385bfe8c9ef32d154f1a63",
+   "role": "CONTEXT",
+   "observed": 50.0,
    "expected": null,
    "reliability": "HIGH",
    "missing_fields": []
@@ -272,10 +302,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:03:01Z",
    "records": 1,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "app.log",
@@ -289,10 +320,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:03:01Z",
    "records": 2,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "metrics.json",
@@ -306,10 +338,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:03:01Z",
    "records": 7,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   }
  ],
  "untrusted_instructions": [],
@@ -318,64 +351,413 @@
   "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
  },
  "investigation": {
+  "method": "Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.",
   "steps": [
    {
     "step": 1,
+    "id": "S01",
     "action": "read",
+    "tool": "read_alert",
     "source": "alert.json",
+    "reason_code": "signal",
     "question": "What was reported as abnormal?",
     "why": "alert.json should hold the alert.",
     "hypothesis": "none yet",
+    "outcome": "READ",
     "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "alert.json#1"
+    ],
+    "provenance": {
+     "locator": "alert.json",
+     "sha256": "fbaec5a9dc00235c06506dc1266d26196073db3eeda995bebc1bf89ccfcafce1",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "file:alert.json"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "No change to the verdict.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "INSUFFICIENT_EVIDENCE",
+    "hypotheses_before": {},
+    "hypotheses_after": {},
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Continued: Did depot_worker actually fail?",
     "records": 1,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 2,
+    "id": "S02",
     "action": "read",
+    "tool": "read_logs",
     "source": "app.log",
+    "reason_code": "failure",
     "question": "Did depot_worker actually fail?",
     "why": "app.log should hold logs.",
     "hypothesis": "real incident against false alarm",
+    "outcome": "READ",
     "found": "2 record(s); none cited yet.",
+    "evidence": [
+     "app.log#1",
+     "app.log#2"
+    ],
+    "provenance": {
+     "locator": "app.log",
+     "sha256": "ea3e8a5a54cbdf36f023f9ee04b64b1dc859208ea967d0e698a46338b8f117ae",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "depot-worker"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to FALSE_ALARM.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "FALSE_ALARM",
+    "hypotheses_before": {},
+    "hypotheses_after": {},
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Continued: Did depot_worker actually fail?",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 3,
+    "id": "S03",
     "action": "read",
+    "tool": "read_metrics",
     "source": "metrics.json",
+    "reason_code": "failure",
     "question": "Did depot_worker actually fail?",
     "why": "metrics.json should hold metrics.",
     "hypothesis": "real incident against false alarm",
+    "outcome": "READ",
     "found": "7 record(s); none cited yet.",
+    "evidence": [
+     "metrics.json#1"
+    ],
+    "provenance": {
+     "locator": "metrics.json",
+     "sha256": "fa985339b54c3f1d286a4457750f50105892f6cb14385bfe8c9ef32d154f1a63",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "file:metrics.json"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "No change to the verdict.",
     "before": "FALSE_ALARM",
     "after": "FALSE_ALARM",
+    "hypotheses_before": {},
+    "hypotheses_after": {},
+    "hypothesis_changes": [],
+    "changed": false,
+    "then": "Stopped: Every readable source was read.",
     "records": 7,
     "instruction_like_records": 0,
     "planner": "rules"
    }
   ],
   "stopped_because": "Every readable source was read.",
+  "stop": {
+   "code": "ALL_READ",
+   "reason": "Every readable source was read.",
+   "open_questions": [
+    "Did depot_worker actually fail?"
+   ],
+   "set_aside": [],
+   "not_read": [],
+   "unavailable": [],
+   "copies_skipped": []
+  },
+  "hypotheses": [],
+  "leading_explanations": [],
+  "footing": null,
+  "change_history": [],
+  "known_limitations": [],
+  "timeline_review": {
+   "events": [
+    {
+     "at": "2027-03-04T12:45:00Z",
+     "evidence": "metrics.json#2",
+     "origin": "file:metrics.json",
+     "component": "depot_worker",
+     "kind": "metric",
+     "order": "FIRST"
+    },
+    {
+     "at": "2027-03-04T13:02:00Z",
+     "evidence": "app.log#1",
+     "origin": "depot-worker",
+     "component": "depot_worker",
+     "kind": "log",
+     "order": "AFTER"
+    },
+    {
+     "at": "2027-03-04T13:03:00Z",
+     "evidence": "metrics.json#5",
+     "origin": "file:metrics.json",
+     "component": "depot_worker",
+     "kind": "metric",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2027-03-04T13:09:00Z",
+     "evidence": "alert.json#1",
+     "origin": "file:alert.json",
+     "component": "depot_worker",
+     "kind": "signal",
+     "order": "AFTER"
+    },
+    {
+     "at": "2027-03-04T13:09:00Z",
+     "evidence": "metrics.json#6",
+     "origin": "file:metrics.json",
+     "component": "depot_worker",
+     "kind": "metric",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2027-03-04T13:10:00Z",
+     "evidence": "app.log#2",
+     "origin": "depot-worker",
+     "component": "depot_worker",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2027-03-04T13:15:00Z",
+     "evidence": "metrics.json#7",
+     "origin": "file:metrics.json",
+     "component": "depot_worker",
+     "kind": "metric",
+     "order": "UNCERTAIN"
+    }
+   ],
+   "events_left_out": 0,
+   "gaps": [],
+   "conflicts": [],
+   "undated": 0,
+   "clock_limit_minutes": 5.0,
+   "note": "Order alone is not a cause. UNCERTAIN means that two clocks recorded the events too close together to say which came first."
+  },
+  "copies_skipped": [],
   "reads_used": 3,
+  "reads_in_earlier_rounds": 0,
+  "reads_in_total": 3,
+  "read_limit_in_total": 25,
   "sources_available": 3,
   "tool_calls": 3,
+  "requests_sent": 0,
+  "evidence_kept": [],
   "model_usage": {
    "provider": null,
    "model": null,
    "calls": 0,
    "input_tokens": 0,
    "output_tokens": 0
-  }
+  },
+  "timing": [
+   {
+    "step": "S01",
+    "at": "2026-12-29T18:03:01.168Z",
+    "duration_ms": 3.7
+   },
+   {
+    "step": "S02",
+    "at": "2026-12-29T18:03:01.168Z",
+    "duration_ms": 5.0
+   },
+   {
+    "step": "S03",
+    "at": "2026-12-29T18:03:01.184Z",
+    "duration_ms": 8.5
+   }
+  ],
+  "actions": [
+   {
+    "id": "A001",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "What was reported as abnormal? alert.json should hold the alert.",
+    "refs": [
+     "alert.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A002",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "alert.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A003",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "INSUFFICIENT_EVIDENCE",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A004",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "0 status change(s), 0 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A005",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "Did depot_worker actually fail? app.log should hold logs.",
+    "refs": [
+     "app.log"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A006",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "READ: 2 record(s).",
+    "refs": [
+     "app.log"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A007",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "FALSE_ALARM",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A008",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "0 status change(s), 0 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A009",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "Did depot_worker actually fail? metrics.json should hold metrics.",
+    "refs": [
+     "metrics.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A010",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "READ: 7 record(s).",
+    "refs": [
+     "metrics.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A011",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "FALSE_ALARM",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A012",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "0 status change(s), 0 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A013",
+    "agent": "ORCHESTRATOR",
+    "action": "STOP",
+    "step": null,
+    "status": "DONE",
+    "detail": "Every readable source was read.",
+    "refs": [
+     "ALL_READ"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A014",
+    "agent": "TIMELINE_ANALYZER",
+    "action": "ORDER_EVENTS",
+    "step": null,
+    "status": "DONE",
+    "detail": "7 event(s), 0 gap(s), 0 conflicting time(s).",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   }
+  ]
  },
  "reviewer_question": null,
  "approval": {
@@ -387,7 +769,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-D244D5D42CD4",
+ "package_id": "PKG-AB210F3EA02C",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -426,5 +808,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "1737e8407186daca028b7a0824647df641c8b8c86f87657a2e65eca068a16849"
+ "package_sha256": "d45091f702e58e2dd0a77561d866f4fcdb23c979d0e4d5eff7b7fe3bae4aeff8"
 }

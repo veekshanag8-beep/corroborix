@@ -30,6 +30,9 @@ export function originsOf(pkg: Package, finding?: Finding): Origin[] {
   const groups = new Map<string, EvidenceRecord[]>();
   for (const e of pkg.evidence) groups.set(e.origin, [...(groups.get(e.origin) ?? []), e]);
   const sources = new Map(pkg.sources.map((s) => [s.source_id, s]));
+  // The backend's own verdict on the leading explanation comes first: it may not count what a source declares about itself.
+  const footing = pkg.investigation.footing;
+  const mayDeclare = !footing || footing.independence.includes('DECLARED_INDEPENDENT');
   const facts = [...groups].map(([name, records]) => {
     const from = known(records.map((r) => r.source)).map((id) => sources.get(id));
     const declared = from.length > 0 && from.every((s) => s?.emitter && s.lineage);
@@ -43,9 +46,9 @@ export function originsOf(pkg: Package, finding?: Finding): Origin[] {
         ? ['DEPENDENT', `Shares a recorded lineage with ${twins.join(', ')}. Together they count once.`]
         : key && keys.size === 1 && records.length > 1
           ? ['DEPENDENT', 'Every key record comes from this one origin. They repeat one witness and do not confirm each other.']
-          : declared && facts.some((o) => o.name !== name && o.declared)
+          : mayDeclare && declared && facts.some((o) => o.name !== name && o.declared)
             ? ['DECLARED_INDEPENDENT', 'A separate emitter and lineage were declared with the evidence. Nobody has verified them.']
-            : ['UNKNOWN', 'Its emitter or lineage was not recorded, so nothing shows whether it is a separate witness.'];
+            : ['UNKNOWN', declared ? 'Nothing recorded shows whether it is a separate witness.' : 'Its emitter or lineage was not recorded, so nothing shows whether it is a separate witness.'];
       return { name, records, key, state, why, emitters, lineages, removal: pkg.stability.removals.find((r) => r.origin === name) ?? null };
     })
     .sort((a, b) => Number(b.key) - Number(a.key) || b.records.length - a.records.length);
@@ -92,6 +95,8 @@ export function doubtsOf(pkg: Package, finding: Finding): Doubt[] {
   for (const h of finding.hypotheses.filter((h) => h.status === 'UNRESOLVED')) out.push({ kind: 'Unresolved', text: `Not ruled out: ${h.statement} ${h.reason}`, evidence: [...h.supporting_evidence, ...h.contradicting_evidence] });
   const open = new Set(finding.hypotheses.flatMap((h) => h.missing));
   for (const m of new Set([...pkg.missing_evidence, ...finding.knowledge.unknowns.map((u) => u.statement)])) if (!open.has(m)) out.push({ kind: 'Insufficient evidence', text: `Not available: ${m}.`, evidence: [] });
+  for (const c of finding.competing_causes) if (!finding.hypotheses.some((h) => h.status === 'UNRESOLVED' && h.statement.startsWith(c.change))) out.push({ kind: 'Unresolved', text: `${c.change}: ${c.reason}`, evidence: c.evidence });
+  if (finding === pkg.findings[0]) for (const text of pkg.investigation.known_limitations ?? []) out.push({ kind: 'Unresolved', text, evidence: [] });
   if (finding === pkg.findings[0] && pkg.stability.load_bearing.length) out.push({ kind: 'Load-bearing', text: `Without ${pkg.stability.load_bearing.join(' or ')}, this conclusion does not stand.`, evidence: [] });
   return out;
 }

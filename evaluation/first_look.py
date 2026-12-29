@@ -2,6 +2,10 @@
 
 Messages imitate the wording of real tools. ``RESULTS.md`` records the first score and
 every later score separately, because after the first run this is no longer unseen data.
+
+On 29 December 2026 more evidence was added to ``pubsub_backlog`` and ``currency_feed_values``, because the approved
+evidence rules ask for a record that the original evidence did not hold. Both are easier than before, so a score from before
+that date cannot be compared with a later one. Labels, thresholds and the gate did not change. See docs/EVALUATION.md.
 """
 
 from __future__ import annotations
@@ -63,7 +67,9 @@ def snowflake_missing_column(w: World) -> tuple[Bundle, Label]:
 def pubsub_backlog(w: World) -> tuple[Bundle, Label]:
     a, b, *_ = w.names
     return Bundle().json("monitoring/metrics.json", {"timeSeries": [
-        w.series("num_undelivered_messages", a, [120, 110, 130, 125, 9000, 26000, 51000], step=10), w.series("worker_count", a, [20, 20, 20, 20, 2, 2, 2], step=10)]}).json(
+        w.series("num_undelivered_messages", a, [120, 110, 130, 125, 9000, 26000, 51000], step=10), w.series("worker_count", a, [20, 20, 20, 20, 2, 2, 2], step=10),
+        # What the same monitoring records about the queue. It adds up: what arrived less what was processed is what the queue grew by.
+        w.series("messages_received_per_minute", a, [2600, 1950, 2780, 2300, 2029, 1954, 2754], step=10), w.series("messages_processed_per_minute", a, [2600, 1951, 2778, 2300, 254, 254, 254], step=10)]}).json(
         "alert.json", w.signal("num_undelivered_messages", a, 60)).json("changes.json", {"changes": [w.change(
             "CHG-5", a, 35, "Cost saving", change_type="autoscaling", parameter="max_workers", old_value=20, new_value=2)]}), \
         Label("CONFIRMED_INCIDENT", "data_pipeline", "CHG-5", a)
@@ -91,7 +97,8 @@ def currency_feed_values(w: World) -> tuple[Bundle, Label]:
     a, b, *_ = w.names
     return Bundle().json("incident.json", {"alert": w.signal("dq_failure", b, 50)["alert"], "logs": [
         w.log(48, "ERROR", b, "Expectation failed: values in column fx_rate must be between 0.001 and 1000; 312 rows out of range")],
-        "changes": [], "past_incidents": [{"id": "OLD-1", "summary": "Vendor sent rates multiplied by 10000", "resolution": "Vendor resent file"}],
+        # The change log says whom and which time it covers, and the lineage names what the service feeds. No internal service feeds it.
+        "changes": {"services": [b], "from": w.at(-720), "to": w.at(50), "changes": []}, "lineage": {"edges": [{"from": b, "to": w.names[2]}]}, "past_incidents": [{"id": "OLD-1", "summary": "Vendor sent rates multiplied by 10000", "resolution": "Vendor resent file"}],
         "data_quality": [{"check_name": "range_fx_rate", "table": b, "status": "failed", "checked_at": w.at(48)}]}), \
         Label("CONFIRMED_INCIDENT", "data_quality", "source", b)
 

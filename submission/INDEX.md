@@ -1,6 +1,9 @@
 # Every incident, with its package and trace
 
-Written by `python submission/build.py`. Nothing here is edited by hand. All incidents are synthetic.
+> [!NOTE]
+> **The 7 examples were regenerated on 29 December 2026 with the current engine. The 82 evaluation packages come from an earlier version and were not.** Their HIGH grades for a cause are historical. The current engine gives HIGH for a cause only with `VERIFIED_INDEPENDENT` evidence, which nothing provides yet, so a cause is MEDIUM at most. The totals cover both.
+
+Written by the functions in `submission/build.py`. Nothing here is edited by hand. All incidents are synthetic.
 
 | Total | Value |
 | --- | --- |
@@ -15,10 +18,10 @@ Written by `python submission/build.py`. Nothing here is edited by hand. All inc
 
 | Incident | Verdict | Cause | Confidence | Reads | Files |
 | --- | --- | --- | --- | --- | --- |
-| textbook pool limit | confirmed incident | identified | HIGH | 5 | [report](approval_packages/textbook-pool-limit.md) · [JSON](approval_packages/textbook-pool-limit.json) · [trace](reasoning_traces/textbook-pool-limit.md) |
+| textbook pool limit | confirmed incident | identified | MEDIUM | 5 | [report](approval_packages/textbook-pool-limit.md) · [JSON](approval_packages/textbook-pool-limit.json) · [trace](reasoning_traces/textbook-pool-limit.md) |
 | textbook pool limit revision 2 | confirmed incident | identified | MEDIUM | 4 | [report](approval_packages/textbook-pool-limit-revision-2.md) · [JSON](approval_packages/textbook-pool-limit-revision-2.json) · [trace](reasoning_traces/textbook-pool-limit-revision-2.md) |
-| two hop column dropped | confirmed incident | identified | MEDIUM | 4 | [report](approval_packages/two-hop-column-dropped.md) · [JSON](approval_packages/two-hop-column-dropped.json) · [trace](reasoning_traces/two-hop-column-dropped.md) |
-| two incidents | confirmed incident | identified | HIGH | 4 | [report](approval_packages/two-incidents.md) · [JSON](approval_packages/two-incidents.json) · [trace](reasoning_traces/two-incidents.md) |
+| two hop column dropped | confirmed incident | suspected | LOW | 4 | [report](approval_packages/two-hop-column-dropped.md) · [JSON](approval_packages/two-hop-column-dropped.json) · [trace](reasoning_traces/two-hop-column-dropped.md) |
+| two incidents | confirmed incident | identified | MEDIUM | 4 | [report](approval_packages/two-incidents.md) · [JSON](approval_packages/two-incidents.json) · [trace](reasoning_traces/two-incidents.md) |
 | false alarm load test | false alarm | none to name |  | 3 | [report](approval_packages/false-alarm-load-test.md) · [JSON](approval_packages/false-alarm-load-test.json) · [trace](reasoning_traces/false-alarm-load-test.md) |
 | too little evidence | insufficient evidence | none to name |  | 2 | [report](approval_packages/too-little-evidence.md) · [JSON](approval_packages/too-little-evidence.json) · [trace](reasoning_traces/too-little-evidence.md) |
 | instruction in a log | confirmed incident | identified | MEDIUM | 3 | [report](approval_packages/instruction-in-a-log.md) · [JSON](approval_packages/instruction-in-a-log.json) · [trace](reasoning_traces/instruction-in-a-log.md) |

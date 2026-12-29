@@ -14,6 +14,7 @@ from typing import Any, TypeVar
 from corroborix.intake.model import Observation, norm
 from corroborix.intake.parse import number, parse_time
 
+from .knowledge import UNIT
 from .wording import only_mentions, plain_matches, reports_failure
 
 T = TypeVar("T")
@@ -64,6 +65,10 @@ def status_of(item: Observation) -> str:
     return ""
 
 
+# "run 429 failed" counts runs. Only the counter is dropped: a status in the same message is still read.
+_COUNTER = re.compile(r"(?i)(?<![\w-])(run|job|task|batch|attempt|iteration|step|line|row)(\s+(?:no\.?|number)?\s*#?)[45]\d\d(?![\w-]|\.\d|" + UNIT + ")")
+
+
 @_once
 def error_text(item: Observation) -> str:
     """The words that may describe a failure, including nested error fields."""
@@ -73,7 +78,7 @@ def error_text(item: Observation) -> str:
         if re.search(r"(?i)error|reason|exception|cause|detail|message|output|failure|stack|description|summary|name|code", key):
             parts.append(value if isinstance(value, str) else
                          " ".join(str(v) for v in value.values()) if isinstance(value, dict) else str(value))
-    text = " ".join(dict.fromkeys(part for part in parts if part))
+    text = _COUNTER.sub(r"\1", " ".join(dict.fromkeys(part for part in parts if part)))
     return f"{text} {text.replace('_', ' ')}" if "_" in text else text
 
 

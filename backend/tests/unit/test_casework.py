@@ -42,7 +42,7 @@ def test_textbook_incident_is_diagnosed_with_a_calculation(service: CaseService)
     package = service.investigate_path(FIXTURE)
     finding = package["findings"][0]
     assert package["verdict"] == "CONFIRMED_INCIDENT"
-    assert finding["root_cause_status"] == "IDENTIFIED" and finding["confidence"]["grade"] == "HIGH"
+    assert finding["root_cause_status"] == "IDENTIFIED" and finding["confidence"]["grade"] == "MEDIUM"  # no origin is verified
     assert "chg-1042" in finding["root_cause"]
     checks = {item["name"]: item for item in finding["cause_checks"]}
     assert set(checks) == {"order", "place", "compatibility", "counterfactual"}
@@ -140,7 +140,8 @@ def test_repeated_lines_from_one_source_stay_one_witness(tmp_path: Path) -> None
     with open_bundle(path) as evidence:
         naive = investigate(evidence, independent=False).assessment.primary
     assert aware and naive
-    assert aware.grade == "MEDIUM" and naive.grade == "HIGH"
+    assert aware.score < naive.score and len(aware.origins["mechanism"]) < len(naive.origins["mechanism"])
+    assert aware.grade == naive.grade == "MEDIUM"  # counting records as witnesses never verifies one
 
 
 # -- the loop -------------------------------------------------------------------------------

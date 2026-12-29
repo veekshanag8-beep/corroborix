@@ -1,0 +1,1338 @@
+{
+  "case_id": "shipment-platform-2026-12-29-154919-a4c3df26da",
+  "revision": 2,
+  "engine": {
+    "name": "corroborix",
+    "version": "2.0.0",
+    "seed": 0,
+    "read_budget": 5
+  },
+  "verdict": "CONFIRMED_INCIDENT",
+  "method": "Adaptive retrieval from running services. Before the first step only the alert and the addresses were known. The loop chose one address at a time, and each answer was frozen when it arrived. Nothing was fetched for the diagnosis that is not listed as a step. The polling that raised the alert is not counted.",
+  "steps": [
+    {
+      "step": 1,
+      "id": "S01",
+      "action": "read",
+      "tool": "read_metrics",
+      "source": "revenue-warehouse/metrics.json",
+      "reason_code": "reviewer",
+      "question": "Do the metrics of revenue-warehouse show the same slowdown?",
+      "why": "revenue-warehouse/metrics.json should hold metrics for revenue-warehouse.",
+      "hypothesis": "reviewer question",
+      "outcome": "READ",
+      "found": "286 record(s); 3 now cited (revenue-warehouse/metrics.json#219, revenue-warehouse/metrics.json#273, revenue-warehouse/metrics.json#274).",
+      "evidence": [
+        "revenue-warehouse/metrics.json#219",
+        "revenue-warehouse/metrics.json#273",
+        "revenue-warehouse/metrics.json#274"
+      ],
+      "provenance": {
+        "locator": "revenue-warehouse/metrics.json",
+        "sha256": "5e9000a845829cf163886499814c965eb511bc5ce2b2db90605a730a606f1608",
+        "emitter": "revenue-warehouse",
+        "lineage": null,
+        "origins": [
+          "revenue-warehouse"
+        ],
+        "via": "GET http://127.0.0.1:8205/evidence/metrics",
+        "requests": 1,
+        "verified": true
+      },
+      "effect": "Consistent with the explanation; no change to its grade.",
+      "before": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "after": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "hypotheses_before": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypotheses_after": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypothesis_changes": [],
+      "changed": true,
+      "then": "Continued: Does anything else about the components involved contradict this?",
+      "records": 286,
+      "instruction_like_records": 0,
+      "planner": "rules"
+    },
+    {
+      "step": 2,
+      "id": "S02",
+      "action": "read",
+      "tool": "read_logs",
+      "source": "shipment-transform/logs.json",
+      "reason_code": "contradict",
+      "question": "Does anything else about the components involved contradict this?",
+      "why": "shipment-transform/logs.json should hold logs.",
+      "hypothesis": "every competing explanation",
+      "outcome": "READ",
+      "found": "100 record(s); none cited yet.",
+      "evidence": [
+        "shipment-transform/logs.json#1"
+      ],
+      "provenance": {
+        "locator": "shipment-transform/logs.json",
+        "sha256": "5899ed67b02817ca9bc303eca121928343cb792e31b0442a973fdaf6c46554db",
+        "emitter": "shipment-transform",
+        "lineage": null,
+        "origins": [
+          "shipment-transform"
+        ],
+        "via": "GET http://127.0.0.1:8203/evidence/logs",
+        "requests": 1,
+        "verified": true
+      },
+      "effect": "Consistent with the explanation; no change to its grade.",
+      "before": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "after": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "hypotheses_before": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypotheses_after": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypothesis_changes": [],
+      "changed": false,
+      "then": "Continued: Does anything else about the components involved contradict this?",
+      "records": 100,
+      "instruction_like_records": 0,
+      "planner": "rules"
+    },
+    {
+      "step": 3,
+      "id": "S03",
+      "action": "read",
+      "tool": "read_runs",
+      "source": "carrier-feed/runs.json",
+      "reason_code": "contradict",
+      "question": "Does anything else about the components involved contradict this?",
+      "why": "carrier-feed/runs.json should hold run history.",
+      "hypothesis": "every competing explanation",
+      "outcome": "READ",
+      "found": "1 record(s); none cited yet.",
+      "evidence": [
+        "carrier-feed/runs.json#1"
+      ],
+      "provenance": {
+        "locator": "carrier-feed/runs.json",
+        "sha256": "c7cdd2a342bd86d7ae5db3ef73477feae414d7c570c7a9c613d0215389924c8a",
+        "emitter": "carrier-feed",
+        "lineage": null,
+        "origins": [
+          "carrier-feed"
+        ],
+        "via": "GET http://127.0.0.1:8201/evidence/runs",
+        "requests": 1,
+        "verified": true
+      },
+      "effect": "Consistent with the explanation; no change to its grade.",
+      "before": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "after": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "hypotheses_before": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypotheses_after": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypothesis_changes": [],
+      "changed": false,
+      "then": "Continued: Does anything else about the components involved contradict this?",
+      "records": 1,
+      "instruction_like_records": 0,
+      "planner": "rules"
+    },
+    {
+      "step": 4,
+      "id": "S04",
+      "action": "read",
+      "tool": "read_runs",
+      "source": "shipment-ingest/runs.json",
+      "reason_code": "contradict",
+      "question": "Does anything else about the components involved contradict this?",
+      "why": "shipment-ingest/runs.json should hold run history.",
+      "hypothesis": "every competing explanation",
+      "outcome": "READ",
+      "found": "60 record(s); none cited yet.",
+      "evidence": [
+        "shipment-ingest/runs.json#1"
+      ],
+      "provenance": {
+        "locator": "shipment-ingest/runs.json",
+        "sha256": "4e7b65842a92b892a3797e38273f92ede576590ec2ba6abc5758789094eb5725",
+        "emitter": "shipment-ingest",
+        "lineage": null,
+        "origins": [
+          "shipment-ingest"
+        ],
+        "via": "GET http://127.0.0.1:8202/evidence/runs",
+        "requests": 1,
+        "verified": true
+      },
+      "effect": "Consistent with the explanation; no change to its grade.",
+      "before": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "after": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "hypotheses_before": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypotheses_after": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypothesis_changes": [],
+      "changed": false,
+      "then": "Continued: Does anything else about the components involved contradict this?",
+      "records": 60,
+      "instruction_like_records": 0,
+      "planner": "rules"
+    },
+    {
+      "step": 5,
+      "id": "S05",
+      "action": "read",
+      "tool": "read_runs",
+      "source": "shipment-transform/runs.json",
+      "reason_code": "contradict",
+      "question": "Does anything else about the components involved contradict this?",
+      "why": "shipment-transform/runs.json should hold run history.",
+      "hypothesis": "every competing explanation",
+      "outcome": "READ",
+      "found": "60 record(s); none cited yet.",
+      "evidence": [
+        "shipment-transform/runs.json#1"
+      ],
+      "provenance": {
+        "locator": "shipment-transform/runs.json",
+        "sha256": "a7eb6f292f223a55adf53724ead31728d7997d87669f76f6c6933e6978b51cc9",
+        "emitter": "shipment-transform",
+        "lineage": null,
+        "origins": [
+          "shipment-transform"
+        ],
+        "via": "GET http://127.0.0.1:8203/evidence/runs",
+        "requests": 1,
+        "verified": true
+      },
+      "effect": "Consistent with the explanation; no change to its grade.",
+      "before": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "after": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "hypotheses_before": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypotheses_after": {
+        "E1": "SELECTED",
+        "E2": "REJECTED",
+        "E3": "UNRESOLVED"
+      },
+      "hypothesis_changes": [],
+      "changed": false,
+      "then": "Stopped: The read budget of 5 was used up.",
+      "records": 60,
+      "instruction_like_records": 0,
+      "planner": "rules"
+    }
+  ],
+  "stopped_because": "The read budget of 25 was used up: 20 read(s) in earlier rounds and 5 in this one.",
+  "stop": {
+    "code": "READ_BUDGET",
+    "reason": "The read budget of 25 was used up: 20 read(s) in earlier rounds and 5 in this one.",
+    "open_questions": [
+      "Would it have failed without this change?",
+      "What would settle this? rates-db received more work than usual.",
+      "Everything about the failure comes from one origin (charge-pricing). Does another agree?",
+      "Only one origin records the change. Did it really take effect?",
+      "The diagnosis rests on charge-pricing. Does anything else agree?"
+    ],
+    "set_aside": [],
+    "not_read": [
+      "carrier-feed/metrics.json",
+      "carrier-feed/config.json",
+      "carrier-feed/traces.json",
+      "shipment-ingest/metrics.json",
+      "shipment-ingest/config.json",
+      "shipment-ingest/traces.json",
+      "shipment-transform/metrics.json",
+      "shipment-transform/config.json",
+      "shipment-transform/traces.json",
+      "revenue-warehouse/logs.json",
+      "revenue-warehouse/runs.json",
+      "revenue-warehouse/changes.json",
+      "revenue-warehouse/config.json",
+      "ops-dashboard/logs.json",
+      "ops-dashboard/runs.json",
+      "ops-dashboard/changes.json",
+      "ops-dashboard/metrics.json",
+      "ops-dashboard/config.json"
+    ],
+    "unavailable": [],
+    "copies_skipped": []
+  },
+  "hypotheses": [
+    {
+      "id": "E1",
+      "finding": "rates-db",
+      "statement": "CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False, and this caused it.",
+      "component": "rates-db",
+      "status": "SELECTED",
+      "reason": "rates-db was in its normal range before the change and left it afterwards.",
+      "supporting_evidence": [
+        "charge-pricing/changes.json#2",
+        "charge-pricing/traces.json#1"
+      ],
+      "contradicting_evidence": [],
+      "missing": [],
+      "history": [
+        {
+          "step": 0,
+          "status": "SELECTED",
+          "reason": "rates-db was in its normal range before the change and left it afterwards."
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "finding": "rates-db",
+      "statement": "CHG-b5c49f59 changed log.retention_days on charge-pricing from 14 to 30, and this caused it.",
+      "component": "charge-pricing",
+      "status": "REJECTED",
+      "reason": "charge-pricing has no known link to rates-db. This kind of change does not lead to this failure.",
+      "supporting_evidence": [
+        "charge-pricing/changes.json#1",
+        "charge-pricing/traces.json#1"
+      ],
+      "contradicting_evidence": [
+        "charge-pricing/changes.json#1"
+      ],
+      "missing": [],
+      "history": [
+        {
+          "step": 0,
+          "status": "REJECTED",
+          "reason": "charge-pricing has no known link to rates-db. This kind of change does not lead to this failure."
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "finding": "rates-db",
+      "statement": "rates-db received more work than usual.",
+      "component": "rates-db",
+      "status": "UNRESOLVED",
+      "reason": "No measure of incoming work was retrieved.",
+      "supporting_evidence": [],
+      "contradicting_evidence": [],
+      "missing": [
+        "Request or input volume of rates-db"
+      ],
+      "history": [
+        {
+          "step": 0,
+          "status": "UNRESOLVED",
+          "reason": "No measure of incoming work was retrieved."
+        }
+      ]
+    }
+  ],
+  "leading_explanations": [
+    {
+      "step": 0,
+      "component": "rates-db",
+      "mechanism": "slow_database_lookup",
+      "cause_status": "IDENTIFIED",
+      "trigger": "CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False",
+      "grade": "MEDIUM"
+    }
+  ],
+  "footing": {
+    "records": 16,
+    "origins": [
+      "charge-pricing",
+      "ops-dashboard",
+      "revenue-warehouse"
+    ],
+    "independence": [
+      "UNKNOWN"
+    ],
+    "circular": false,
+    "note": "Records of one origin are one witness, however many there are."
+  },
+  "change_history": [
+    {
+      "component": "rates-db",
+      "coverage": "COMPLETE",
+      "states": {
+        "rates-db": "RETRIEVED"
+      },
+      "missing": [],
+      "unrelated_changes": 1,
+      "change_sources_read": 4,
+      "dependencies_known": true,
+      "unread": []
+    }
+  ],
+  "known_limitations": [],
+  "timeline_review": {
+    "events": [
+      {
+        "at": "2026-12-29T15:48:32Z",
+        "evidence": "charge-pricing/traces.json#1",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "FIRST"
+      },
+      {
+        "at": "2026-12-29T15:48:32Z",
+        "evidence": "revenue-warehouse/metrics.json#1",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:48:45Z",
+        "evidence": "charge-pricing/traces.json#110",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:48:45Z",
+        "evidence": "charge-pricing/metrics.json#49",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:48:50Z",
+        "evidence": "revenue-warehouse/metrics.json#10",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:48:58Z",
+        "evidence": "revenue-warehouse/metrics.json#100",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:00Z",
+        "evidence": "revenue-warehouse/metrics.json#101",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:02Z",
+        "evidence": "revenue-warehouse/metrics.json#102",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:04Z",
+        "evidence": "revenue-warehouse/metrics.json#103",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:05Z",
+        "evidence": "charge-pricing/changes.json#1",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "change",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:49:05Z",
+        "evidence": "charge-pricing/changes.json#2",
+        "origin": "charge-pricing",
+        "component": "rates-db",
+        "kind": "change",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:05Z",
+        "evidence": "charge-pricing/logs.json#17",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "log",
+        "order": "SAME_TIME"
+      },
+      {
+        "at": "2026-12-29T15:49:12Z",
+        "evidence": "charge-pricing/traces.json#328",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:13Z",
+        "evidence": "charge-pricing/metrics.json#61",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:15Z",
+        "evidence": "charge-pricing/traces.json#346",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:15Z",
+        "evidence": "charge-pricing/metrics.json#62",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:17Z",
+        "evidence": "charge-pricing/traces.json#380",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:17Z",
+        "evidence": "charge-pricing/traces.json#371",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:17Z",
+        "evidence": "charge-pricing/traces.json#374",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:18Z",
+        "evidence": "charge-pricing/metrics.json#63",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:49:18Z",
+        "evidence": "revenue-warehouse/traces.json#47",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "trace",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:49:18Z",
+        "evidence": "charge-pricing/traces.json#381",
+        "origin": "charge-pricing",
+        "component": "charge-pricing",
+        "kind": "trace",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:49:18Z",
+        "evidence": "ops-dashboard/traces.json#24",
+        "origin": "ops-dashboard",
+        "component": "ops-dashboard",
+        "kind": "trace",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:49:18Z",
+        "evidence": "revenue-warehouse/traces.json#48",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "trace",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:49:19Z",
+        "evidence": "alert.json#1",
+        "origin": "corroborix-monitor",
+        "component": "charge-pricing",
+        "kind": "signal",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:49:36Z",
+        "evidence": "revenue-warehouse/metrics.json#219",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "UNCERTAIN"
+      },
+      {
+        "at": "2026-12-29T15:51:24Z",
+        "evidence": "revenue-warehouse/metrics.json#273",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:51:26Z",
+        "evidence": "revenue-warehouse/metrics.json#274",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:51:28Z",
+        "evidence": "revenue-warehouse/metrics.json#275",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      },
+      {
+        "at": "2026-12-29T15:51:30Z",
+        "evidence": "revenue-warehouse/metrics.json#276",
+        "origin": "revenue-warehouse",
+        "component": "revenue-warehouse",
+        "kind": "metric",
+        "order": "AFTER"
+      }
+    ],
+    "events_left_out": 0,
+    "gaps": [],
+    "conflicts": [],
+    "undated": 6,
+    "clock_limit_minutes": 5.0,
+    "note": "Order alone is not a cause. UNCERTAIN means that two clocks recorded the events too close together to say which came first."
+  },
+  "copies_skipped": [],
+  "reads_used": 5,
+  "reads_in_earlier_rounds": 20,
+  "reads_in_total": 25,
+  "read_limit_in_total": 25,
+  "sources_available": 44,
+  "tool_calls": 5,
+  "requests_sent": 5,
+  "evidence_kept": [
+    "alert.json",
+    "charge-pricing/metrics.json",
+    "charge-pricing/traces.json",
+    "charge-pricing/changes.json",
+    "charge-pricing/runs.json",
+    "charge-pricing/config.json",
+    "charge-pricing/logs.json",
+    "charge-pricing/dependencies.json",
+    "shipment-transform/changes.json",
+    "carrier-feed/dependencies.json",
+    "ops-dashboard/dependencies.json",
+    "revenue-warehouse/dependencies.json",
+    "shipment-ingest/dependencies.json",
+    "shipment-transform/dependencies.json",
+    "carrier-feed/changes.json",
+    "shipment-ingest/changes.json",
+    "ops-dashboard/traces.json",
+    "revenue-warehouse/traces.json",
+    "carrier-feed/logs.json",
+    "shipment-ingest/logs.json"
+  ],
+  "model_usage": {
+    "provider": null,
+    "model": null,
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "timing": [
+    {
+      "step": "S01",
+      "at": "2026-12-29T15:51:51.123Z",
+      "duration_ms": 53.3
+    },
+    {
+      "step": "S02",
+      "at": "2026-12-29T15:51:51.268Z",
+      "duration_ms": 36.1
+    },
+    {
+      "step": "S03",
+      "at": "2026-12-29T15:51:51.342Z",
+      "duration_ms": 8.3
+    },
+    {
+      "step": "S04",
+      "at": "2026-12-29T15:51:51.386Z",
+      "duration_ms": 30.0
+    },
+    {
+      "step": "S05",
+      "at": "2026-12-29T15:51:51.453Z",
+      "duration_ms": 29.8
+    }
+  ],
+  "actions": [
+    {
+      "id": "A001",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "alert.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A002",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "105 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/metrics.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A003",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "381 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/traces.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A004",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "2 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/changes.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A005",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "21 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/runs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A006",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "9 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/config.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A007",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "23 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/logs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A008",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "charge-pricing/dependencies.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A009",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "shipment-transform/changes.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A010",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "carrier-feed/dependencies.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A011",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "ops-dashboard/dependencies.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A012",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "revenue-warehouse/dependencies.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A013",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "shipment-ingest/dependencies.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A014",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "shipment-transform/dependencies.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A015",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "carrier-feed/changes.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A016",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "shipment-ingest/changes.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A017",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "24 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "ops-dashboard/traces.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A018",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "49 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "revenue-warehouse/traces.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A019",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "1 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "carrier-feed/logs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A020",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "KEEP_SOURCE",
+      "step": null,
+      "status": "DONE",
+      "detail": "23 record(s) of an earlier round, from the frozen answer.",
+      "refs": [
+        "shipment-ingest/logs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A021",
+      "agent": "ORCHESTRATOR",
+      "action": "CHOOSE_SOURCE",
+      "step": "S01",
+      "status": "DONE",
+      "detail": "Do the metrics of revenue-warehouse show the same slowdown? revenue-warehouse/metrics.json should hold metrics for revenue-warehouse.",
+      "refs": [
+        "revenue-warehouse/metrics.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A022",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "READ_SOURCE",
+      "step": "S01",
+      "status": "DONE",
+      "detail": "READ: 286 record(s).",
+      "refs": [
+        "revenue-warehouse/metrics.json"
+      ],
+      "tool_call": true,
+      "model_call": false
+    },
+    {
+      "id": "A023",
+      "agent": "DIAGNOSIS_GENERATOR",
+      "action": "DIAGNOSE",
+      "step": "S01",
+      "status": "DONE",
+      "detail": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "refs": [
+        "charge-pricing/changes.json#2",
+        "charge-pricing/config.json#6",
+        "charge-pricing/logs.json#17",
+        "charge-pricing/metrics.json#49",
+        "charge-pricing/metrics.json#61",
+        "charge-pricing/metrics.json#62",
+        "charge-pricing/traces.json#1",
+        "charge-pricing/traces.json#110",
+        "charge-pricing/traces.json#328",
+        "charge-pricing/traces.json#346"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A024",
+      "agent": "HYPOTHESIS_EVALUATOR",
+      "action": "UPDATE_HYPOTHESES",
+      "step": "S01",
+      "status": "DONE",
+      "detail": "0 status change(s), 3 explanation(s) in all.",
+      "refs": [],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A025",
+      "agent": "ORCHESTRATOR",
+      "action": "CHOOSE_SOURCE",
+      "step": "S02",
+      "status": "DONE",
+      "detail": "Does anything else about the components involved contradict this? shipment-transform/logs.json should hold logs.",
+      "refs": [
+        "shipment-transform/logs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A026",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "READ_SOURCE",
+      "step": "S02",
+      "status": "DONE",
+      "detail": "READ: 100 record(s).",
+      "refs": [
+        "shipment-transform/logs.json"
+      ],
+      "tool_call": true,
+      "model_call": false
+    },
+    {
+      "id": "A027",
+      "agent": "DIAGNOSIS_GENERATOR",
+      "action": "DIAGNOSE",
+      "step": "S02",
+      "status": "DONE",
+      "detail": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "refs": [
+        "charge-pricing/changes.json#2",
+        "charge-pricing/config.json#6",
+        "charge-pricing/logs.json#17",
+        "charge-pricing/metrics.json#49",
+        "charge-pricing/metrics.json#61",
+        "charge-pricing/metrics.json#62",
+        "charge-pricing/traces.json#1",
+        "charge-pricing/traces.json#110",
+        "charge-pricing/traces.json#328",
+        "charge-pricing/traces.json#346"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A028",
+      "agent": "HYPOTHESIS_EVALUATOR",
+      "action": "UPDATE_HYPOTHESES",
+      "step": "S02",
+      "status": "DONE",
+      "detail": "0 status change(s), 3 explanation(s) in all.",
+      "refs": [],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A029",
+      "agent": "ORCHESTRATOR",
+      "action": "CHOOSE_SOURCE",
+      "step": "S03",
+      "status": "DONE",
+      "detail": "Does anything else about the components involved contradict this? carrier-feed/runs.json should hold run history.",
+      "refs": [
+        "carrier-feed/runs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A030",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "READ_SOURCE",
+      "step": "S03",
+      "status": "DONE",
+      "detail": "READ: 1 record(s).",
+      "refs": [
+        "carrier-feed/runs.json"
+      ],
+      "tool_call": true,
+      "model_call": false
+    },
+    {
+      "id": "A031",
+      "agent": "DIAGNOSIS_GENERATOR",
+      "action": "DIAGNOSE",
+      "step": "S03",
+      "status": "DONE",
+      "detail": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "refs": [
+        "charge-pricing/changes.json#2",
+        "charge-pricing/config.json#6",
+        "charge-pricing/logs.json#17",
+        "charge-pricing/metrics.json#49",
+        "charge-pricing/metrics.json#61",
+        "charge-pricing/metrics.json#62",
+        "charge-pricing/traces.json#1",
+        "charge-pricing/traces.json#110",
+        "charge-pricing/traces.json#328",
+        "charge-pricing/traces.json#346"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A032",
+      "agent": "HYPOTHESIS_EVALUATOR",
+      "action": "UPDATE_HYPOTHESES",
+      "step": "S03",
+      "status": "DONE",
+      "detail": "0 status change(s), 3 explanation(s) in all.",
+      "refs": [],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A033",
+      "agent": "ORCHESTRATOR",
+      "action": "CHOOSE_SOURCE",
+      "step": "S04",
+      "status": "DONE",
+      "detail": "Does anything else about the components involved contradict this? shipment-ingest/runs.json should hold run history.",
+      "refs": [
+        "shipment-ingest/runs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A034",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "READ_SOURCE",
+      "step": "S04",
+      "status": "DONE",
+      "detail": "READ: 60 record(s).",
+      "refs": [
+        "shipment-ingest/runs.json"
+      ],
+      "tool_call": true,
+      "model_call": false
+    },
+    {
+      "id": "A035",
+      "agent": "DIAGNOSIS_GENERATOR",
+      "action": "DIAGNOSE",
+      "step": "S04",
+      "status": "DONE",
+      "detail": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "refs": [
+        "charge-pricing/changes.json#2",
+        "charge-pricing/config.json#6",
+        "charge-pricing/logs.json#17",
+        "charge-pricing/metrics.json#49",
+        "charge-pricing/metrics.json#61",
+        "charge-pricing/metrics.json#62",
+        "charge-pricing/traces.json#1",
+        "charge-pricing/traces.json#110",
+        "charge-pricing/traces.json#328",
+        "charge-pricing/traces.json#346"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A036",
+      "agent": "HYPOTHESIS_EVALUATOR",
+      "action": "UPDATE_HYPOTHESES",
+      "step": "S04",
+      "status": "DONE",
+      "detail": "0 status change(s), 3 explanation(s) in all.",
+      "refs": [],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A037",
+      "agent": "ORCHESTRATOR",
+      "action": "CHOOSE_SOURCE",
+      "step": "S05",
+      "status": "DONE",
+      "detail": "Does anything else about the components involved contradict this? shipment-transform/runs.json should hold run history.",
+      "refs": [
+        "shipment-transform/runs.json"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A038",
+      "agent": "EVIDENCE_COLLECTOR",
+      "action": "READ_SOURCE",
+      "step": "S05",
+      "status": "DONE",
+      "detail": "READ: 60 record(s).",
+      "refs": [
+        "shipment-transform/runs.json"
+      ],
+      "tool_call": true,
+      "model_call": false
+    },
+    {
+      "id": "A039",
+      "agent": "DIAGNOSIS_GENERATOR",
+      "action": "DIAGNOSE",
+      "step": "S05",
+      "status": "DONE",
+      "detail": "rates-db: slow_database_lookup caused by CHG-d0ec45b0 changed rates-db.index_new_rows on rates-db from True to False [MEDIUM 0.65]",
+      "refs": [
+        "charge-pricing/changes.json#2",
+        "charge-pricing/config.json#6",
+        "charge-pricing/logs.json#17",
+        "charge-pricing/metrics.json#49",
+        "charge-pricing/metrics.json#61",
+        "charge-pricing/metrics.json#62",
+        "charge-pricing/traces.json#1",
+        "charge-pricing/traces.json#110",
+        "charge-pricing/traces.json#328",
+        "charge-pricing/traces.json#346"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A040",
+      "agent": "HYPOTHESIS_EVALUATOR",
+      "action": "UPDATE_HYPOTHESES",
+      "step": "S05",
+      "status": "DONE",
+      "detail": "0 status change(s), 3 explanation(s) in all.",
+      "refs": [],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A041",
+      "agent": "ORCHESTRATOR",
+      "action": "STOP",
+      "step": null,
+      "status": "DONE",
+      "detail": "The read budget of 5 was used up.",
+      "refs": [
+        "READ_BUDGET"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A042",
+      "agent": "REMEDIATION_PLANNER",
+      "action": "RECOMMEND",
+      "step": null,
+      "status": "DONE",
+      "detail": "Set rates-db.index_new_rows on rates-db back from False to True.",
+      "refs": [
+        "rates-db"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A043",
+      "agent": "VALIDATION_AGENT",
+      "action": "VALIDATE_PLAN",
+      "step": null,
+      "status": "DONE",
+      "detail": "PASS: 10 of 10 checks of the plan passed.",
+      "refs": [
+        "rates-db"
+      ],
+      "tool_call": false,
+      "model_call": false
+    },
+    {
+      "id": "A044",
+      "agent": "TIMELINE_ANALYZER",
+      "action": "ORDER_EVENTS",
+      "step": null,
+      "status": "DONE",
+      "detail": "30 event(s), 0 gap(s), 0 conflicting time(s).",
+      "refs": [],
+      "tool_call": false,
+      "model_call": false
+    }
+  ],
+  "stability": {
+    "tested": true,
+    "reason": "",
+    "removals": [
+      {
+        "origin": "charge-pricing",
+        "records_removed": 542,
+        "effect": "ABSTAINS",
+        "detail": "The cause could no longer be established."
+      },
+      {
+        "origin": "ops-dashboard",
+        "records_removed": 25,
+        "effect": "UNCHANGED",
+        "detail": "Same cause and grade."
+      },
+      {
+        "origin": "revenue-warehouse",
+        "records_removed": 336,
+        "effect": "UNCHANGED",
+        "detail": "Same cause and grade."
+      }
+    ],
+    "load_bearing": [
+      "charge-pricing"
+    ]
+  }
+}

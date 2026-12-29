@@ -1,15 +1,17 @@
-"""Read-only capture from running services.
+"""Read-only evidence from running services, asked for one address at a time.
 
-Evidence from a live system changes while it is being read. So one capture is taken
-with GET requests, sanitised, and frozen as a bundle. The investigation then reads that
-bundle source by source, and a sent-back case can be read again exactly as it was.
+``LiveEvidence`` lists the allowed addresses and sends a GET only when the investigation decides to read one. Each answer is
+sanitised and frozen in the case folder before it is parsed, so a case that is sent back can be read again as it was.
+``capture`` freezes everything at once. It is for keeping a record, not for the investigation.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+from collections.abc import Collection
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -24,11 +26,12 @@ from corroborix.gateway.gateway import GatewayError
 from corroborix.reasoning.facts import FLAKY_WINDOW, Series, metric_series
 from corroborix.security import sanitize_text, sanitize_value
 
-from .bundle import IntakeError
-from .model import Observation
+from .bundle import BundleEvidence, IntakeError
+from .model import OTHER, OWN, Observation, Source, norm
 from .parse import parse_time
 
 MAX_RESPONSE = 5_000_000
+PROVENANCE, PROMETHEUS = ".provenance.json", "prometheus/metrics.json"
 MAX_READINGS = 500  # per metric, for the check at every poll
 
 
@@ -76,15 +79,15 @@ class LiveSources:
         """One GET. Returns the parsed body and a provenance record."""
 
         record: dict[str, Any] = {"service": service, "kind": kind, "method": "GET", "locator": self.paths[kind]}
-        for last in (False, True):  # one lost answer is not an outage, so ask once more
+        for attempt in (1, 2):  # one lost answer is not an outage, so ask once more
             try:
                 result = self.gateway(service).call("read_text", self.paths[kind], purpose="DISCOVER")
                 body = json.loads(result.content or "")
                 break
             except (GatewayError, ValueError) as exc:
-                if last:
-                    return None, {**record, "status": "unavailable", "reason": type(exc).__name__}
-        return body, {**record, "status": "read", "raw_sha256": result.provenance.raw_sha256, "retrieved_at": result.provenance.retrieved_at}
+                if attempt == 2:
+                    return None, {**record, "requests": attempt, "status": "unavailable", "reason": type(exc).__name__}
+        return body, {**record, "requests": attempt, "status": "read", "raw_sha256": result.provenance.raw_sha256, "retrieved_at": result.provenance.retrieved_at}
 
 
 def _failed(run: Any) -> bool:
@@ -151,27 +154,14 @@ def _readings(service: str, body: Any) -> list[Observation]:
     return found
 
 
-def capture(sources: LiveSources, target: Path, *, signal: dict[str, Any] | None = None, silent: list[str] | None = None) -> Path:
-    """GET every allowed endpoint once and freeze the sanitised answers in ``target``."""
+def prepare(sources: LiveSources, target: Path, *, signal: dict[str, Any] | None = None, silent: list[str] | None = None) -> Path:
+    """Write down what the monitor saw and which addresses may be asked. Nothing is requested."""
 
     target.mkdir(parents=True, exist_ok=False)
-    jobs = [(service, kind) for service in sources.services for kind in sources.paths]
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        answers = list(pool.map(lambda job: (job, sources.get(*job)), jobs))
-    entries, provenance = [], []
-    for (service, kind), (body, record) in answers:
-        locator = f"{service}/{kind}.json"
-        # A process describing itself is one witness, however many endpoints it has.
-        entries.append({"locator": locator, "kind": kind, "emitter": service})
-        if body is not None:
-            _write(target / locator, body)
-        provenance.append({**record, "file": locator})
+    # A process describing itself is one witness, however many endpoints it has.
+    entries = [{"locator": f"{service}/{kind}.json", "kind": kind, "emitter": service} for service in sources.services for kind in sources.paths]
     if sources.prometheus:
-        body, record = _prometheus(sources)
-        provenance.append(record)
-        if body is not None:
-            entries.append({"locator": "prometheus/metrics.json", "kind": "metrics"})
-            _write(target / "prometheus/metrics.json", body)
+        entries.append({"locator": PROMETHEUS, "kind": "metrics"})
     if silent:
         # What the monitor itself saw: these services did not answer.
         stamp = datetime.now(timezone.utc).isoformat()
@@ -180,10 +170,97 @@ def capture(sources: LiveSources, target: Path, *, signal: dict[str, Any] | None
     if signal:
         _write(target / "alert.json", {"alert": signal})
     _write(target / "manifest.json", {"sources": entries})
-    _write(target / ".provenance.json", provenance)
+    _write(target / PROVENANCE, [])
+    return target
+
+
+def capture(sources: LiveSources, target: Path, *, signal: dict[str, Any] | None = None, silent: list[str] | None = None) -> Path:
+    """GET every allowed endpoint once and freeze the sanitised answers in ``target``."""
+
+    prepare(sources, target, signal=signal, silent=silent)
+    jobs = [(service, kind) for service in sources.services for kind in sources.paths] + ([("prometheus", "metrics")] if sources.prometheus else [])
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        answers = list(pool.map(lambda job: (job, sources.get(*job) if job[0] in sources.services else _prometheus(sources)), jobs))
+    provenance = []
+    for (service, kind), (body, record) in answers:
+        if body is not None:
+            _write(target / f"{service}/{kind}.json", body)
+        provenance.append({**record, "file": f"{service}/{kind}.json"})
+    _write(target / PROVENANCE, provenance)
     if not any(item["status"] == "read" for item in provenance):
         raise IntakeError("none of the live sources answered")
     return target
+
+
+class LiveEvidence(BundleEvidence):
+    """The addresses of a live platform. A GET is sent when, and only when, the investigation reads one that it has not read before.
+
+    What was read in an earlier round is read from the frozen answer. Nothing is known about an address before it was asked, except whose it is and what
+    kind of evidence it serves. An address that was never asked stays ``unread``, with no hash and no size.
+    """
+
+    mode = "LIVE"
+
+    def __init__(self, folder: Path, sources: LiveSources) -> None:
+        self._live = sources
+        self._folder = folder
+        self._silent: dict[str, str] = {}  # services that did not answer in this round
+        self.requested: list[dict[str, Any]] = []  # what was asked for in this round, in order
+        self._open: set[str] = set()  # addresses that were never asked
+        super().__init__(folder, folder.name)
+        self._index.declare(sources.services)
+        for locator in [f"{service}/{kind}.json" for service in sources.services for kind in sources.paths] + ([PROMETHEUS] if sources.prometheus else []):
+            source = self._sources.get(locator)
+            if source and source.status == "missing":
+                source.status, source.detail = "unread", ""
+                service = locator.partition("/")[0]
+                source.emitter = service if service in sources.services else None  # one process is one witness, however many endpoints it has
+                self._open.add(source.id)
+
+    def _address(self, locator: str) -> str:
+        service, _, file = locator.partition("/")
+        return f"{self._live.services[service].rstrip('/')}{self._live.paths[file.removesuffix('.json')]}" if service in self._live.services else f"{self._live.prometheus}/api/v1/query_range"
+
+    def closeness(self, source_id: str, components: Collection[str]) -> int:
+        """Before it is asked, an address belongs to the service it is configured for. What it would answer is not known, so nothing more is claimed."""
+
+        service = source_id.partition("/")[0]
+        if self._sources[source_id].sha256 or service not in self._live.services:
+            return super().closeness(source_id, components)
+        return OWN if norm(service) in components else OTHER
+
+    def holds(self, source_id: str, words: Collection[str]) -> bool:
+        return bool(self._sources[source_id].sha256) and super().holds(source_id, words)  # nothing is known about what was not asked for
+
+    def read(self, source_id: str) -> list[Observation]:
+        source = self._sources[source_id]
+        if source_id in self._open and not source.sha256 and source.status == "unread" and not self._ask(source):
+            return []
+        return super().read(source_id)
+
+    def _ask(self, source: Source) -> bool:
+        """Send the request, and freeze what came back."""
+
+        service, _, file = source.locator.partition("/")
+        if service in self._silent:
+            source.status, source.detail = "missing", f"{service} had not answered when its {self._silent[service]} were asked for, so it was not asked again"
+            return False
+        kind = file.removesuffix(".json")
+        body, record = self._live.get(service, kind) if service in self._live.services else _prometheus(self._live)
+        record = {**record, "address": self._address(source.locator), "file": source.locator}
+        self.requested.append(record)
+        source.via, source.requests = f"GET {record['address']}", record.get("requests", 1)
+        _write(self._folder / PROVENANCE, [*json.loads((self._folder / PROVENANCE).read_text(encoding="utf-8")), record])
+        if body is None:
+            self._silent[service] = kind
+            source.status, source.detail = "missing", f"it did not answer ({record['reason']})"
+            return False
+        _write(self._folder / source.locator, body)
+        content = (self._folder / source.locator).read_bytes()
+        source.sha256, source.size = hashlib.sha256(content).hexdigest(), len(content)
+        self._index.learn(source.id, content.decode("utf-8"), source.kinds)
+        self._index.find(source.id, content.decode("utf-8"))
+        return True
 
 
 def _write(path: Path, value: Any) -> None:

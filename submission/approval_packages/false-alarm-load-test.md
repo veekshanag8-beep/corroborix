@@ -1,6 +1,6 @@
 # Approval package: false-alarm-load-test-741ac84d1d, revision 1
 
-**Package:** PKG-D244D5D42CD4  
+**Package:** PKG-AB210F3EA02C  
 **Verdict:** false alarm  
 **Decision:** PENDING
 
@@ -25,15 +25,25 @@ There is no diagnosis to test.
 
 ## Investigation steps
 
+Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.
+
 1. Read `alert.json`. What was reported as abnormal? 1 record(s); none cited yet. No change to the verdict.
 2. Read `app.log`. Did depot\_worker actually fail? 2 record(s); none cited yet. Verdict moved from INSUFFICIENT\_EVIDENCE to FALSE\_ALARM.
 3. Read `metrics.json`. Did depot\_worker actually fail? 7 record(s); none cited yet. No change to the verdict.
 
-Every readable source was read.
+Every readable source was read. Reads: 3 in this round, 3 of at most 25 for the whole case.
+
+### Still open
+
+- Did depot\_worker actually fail?
+
+### Doubts about the times
+
+- 4 event(s) follow another so closely, by another clock, that their order is not known.
 
 ## Record
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `1737e8407186daca028b7a0824647df641c8b8c86f87657a2e65eca068a16849`
+- Package SHA-256: `d45091f702e58e2dd0a77561d866f4fcdb23c979d0e4d5eff7b7fe3bae4aeff8`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

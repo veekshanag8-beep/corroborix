@@ -13,6 +13,7 @@ from corroborix.intake.model import Observation, Source
 from corroborix.topology import same_component
 
 from .assess import Assessment, Finding
+from .causal import CLOCK_SKEW
 
 
 def verify(finding: Finding, result: Assessment, observations: Sequence[Observation], sources: Sequence[Source],
@@ -43,7 +44,9 @@ def verify(finding: Finding, result: Assessment, observations: Sequence[Observat
             check("the cause came first", "WARN", "A time is missing, so the order cannot be checked.", [trigger.id])
         else:
             late = trigger.ts > onset
-            check("the cause came first", "FAIL" if late else "PASS", f"Change at {trigger.ts:%H:%M:%S}, first sign at {onset:%H:%M:%S}.", [trigger.id])
+            close = finding.trigger is not None and finding.trigger.two_clocks
+            check("the cause came first", "FAIL" if late else "WARN" if close else "PASS", (
+                f"The gap is under {CLOCK_SKEW.total_seconds() / 60:.0f} minutes and rests on two clocks. " if close else "") + f"Change at {trigger.ts:%H:%M:%S}, first sign at {onset:%H:%M:%S}.", [trigger.id])
         path = result.graph.path(trigger.component, finding.component)
         joined = same_component(trigger.component, finding.component) or bool(path)
         check("the cause is connected to the failure", "PASS" if joined else "WARN", f"{trigger.component} is {finding.component} itself." if not path and joined else

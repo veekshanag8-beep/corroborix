@@ -2,6 +2,20 @@
 
 Run `python -m evaluation.run` from the repository root to repeat these numbers. All incidents are synthetic, and the same people and AI assistant wrote both the engine and the incidents. Real incidents will be harder.
 
+## The current engine, 29 December 2026
+
+The evidence rules became stricter after the scores below. `python -m evaluation.run --check` now gives:
+
+| Set | Verdicts | Causes named, where one can be named | Named causes that were right |
+| --- | --- | --- | --- |
+| Held out | 60/60 | 12/39 | 12/12 |
+| Second look | 60/60 | 36/39 | 36/36 |
+| First look | 48/48 | 33/36 | 33/33 |
+| Development | 78/78 | 42/48 | 42/42 |
+
+It names no wrong cause, and it names fewer causes than before. No cause is graded HIGH. Evidence was added to four incidents of the first-look and second-look sets, which made
+those two easier ([details](../docs/EVALUATION.md#evidence-added-to-four-labelled-incidents)). Everything below describes earlier versions, including the rows marked "now".
+
 ## Headline: the held-out set
 
 These 20 scenarios were written after the diagnosis rules were frozen, and scored once. Each has three random variants (names, times, values), so 60 cases are really 20 different problems.

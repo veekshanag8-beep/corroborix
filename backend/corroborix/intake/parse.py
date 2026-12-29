@@ -18,7 +18,7 @@ import yaml
 
 from corroborix.security import SanitizeReport, sanitize_text, sanitize_value, scan_injection
 
-from .model import Kind, Observation, norm
+from .model import ALSO, COPY_OF, WHERE, Kind, Observation, norm
 
 MAX_RECORDS = 50_000
 # Stands for "the component this incident is about" in relative dependency lists.
@@ -54,6 +54,15 @@ _LEVELS = "TRACE|DEBUG|INFO|NOTICE|WARNING|WARN|ERROR|SEVERE|CRITICAL|FATAL|ALER
 _ISO = re.compile(
     r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:\s?(?:Z|UTC|[+-]\d{2}:?\d{2}))?)?"
 )
+# A name starts where no other letter stands before it. Without this, a long run of letters is searched again from each of them.
+_PAIR = re.compile(r"(?<![A-Za-z_])([A-Za-z_][\w.\-]*)=(\"[^\"]*\"|'[^']*'|[^\s,;\"']+)")
+# Under one of these keys a change log says which period it covers.
+_PERIOD = ("period", "window", "time_range", "timerange", "range", "covered_period", "time_window")
+_WINDOW = {"from", "to", "since", "until", "start", "end", "window_start", "window_end", "start_time", "end_time", "from_time", "to_time"}
+# Unbroken text is no evidence at this length, and searching it takes far too long. It is left out as a whole, so that no part of a
+# cut secret can stay behind. The rest of the line is kept, up to a limit, and the source says what was left out.
+MAX_RUN, MAX_LINE = 2_000, 100_000
+_RUN = re.compile(r"[^\s,;\"'(){}\[\]<>|&]{%d,}" % MAX_RUN)
 _LEVEL = re.compile(rf"\b({_LEVELS})\b", re.I)
 _GENERIC_STEMS = {"log", "logs", "event", "events", "app", "application", "service", "services",
                   "all", "output", "stderr", "stdout", "error", "errors", "messages", "system", "main"}
@@ -82,6 +91,13 @@ def parse_time(value: Any) -> datetime | None:
     except ValueError:
         return None
     return parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def lacks_zone(value: Any) -> bool:
+    """A time of day that names no time zone. It is read as UTC, which can be hours off."""
+
+    match = _ISO.match(value.strip()) if isinstance(value, str) else None
+    return bool(match and re.search(r"[T ]\d{2}:\d{2}", match.group()) and not re.search(r"(?:Z|UTC|[+-]\d{2}:?\d{2})$", match.group()))
 
 
 def number(value: Any) -> float | None:
@@ -169,8 +185,8 @@ def _classify(record: dict[str, Any], hint: Kind | None) -> Kind:
         return "quality"
     if _has(record, "snippet", "diff", "patch"):
         return "code"
-    if hint == "signal":
-        return "signal"
+    if hint == "signal" or _has(record, "alertname") and _has(record, "startsat", "status", "fingerprint", "generatorurl"):
+        return "signal"  # an alert as Alertmanager writes it, whatever the file is called
     if _has(record, "message", "msg", "log") and (_has(record, "level", "severity", "lvl") or hint not in ("change", "run")) \
             and not _has(record, "alertname"):
         return "log"
@@ -188,6 +204,17 @@ def _describe(record: dict[str, Any], limit: int = 600) -> str:
     return str(preferred if preferred is not None else extra)[:limit]
 
 
+def bounded(text: str) -> str:
+    """The text without unbroken runs that are too long, and without the end of a line that is too long."""
+
+    if len(text) < MAX_RUN:
+        return text
+    text = _RUN.sub(lambda run: f"[{len(run.group())} characters left out]", text)
+    if len(text) <= MAX_LINE:
+        return text
+    return "\n".join(line if len(line) <= MAX_LINE else f"{line[:MAX_LINE].rpartition(' ')[0]} [the rest of the line left out]" for line in text.split("\n"))
+
+
 class Parser:
     """Parses one source into observations with stable, readable citation ids."""
 
@@ -198,17 +225,19 @@ class Parser:
         self.items: list[Observation] = []
         self.warnings: list[str] = []
         self.repeated = 0
+        self.unzoned = 0
         self._seen: set[tuple[str, str, str]] = set()
 
     # -- output ----------------------------------------------------------------
     def add(self, kind: Kind, record: dict[str, Any], *, ts: datetime | None = None,
-            component: str | None = None, text: str | None = None) -> None:
+            component: str | None = None, text: str | None = None, stamp: Any = None) -> None:
         if len(self.items) >= MAX_RECORDS:
-            if not self.warnings:
+            if not any(item.startswith("only the first") for item in self.warnings):
                 self.warnings.append(f"only the first {MAX_RECORDS} records were read")
             return
+        record, text = self._bounded(record), self._bounded(text)
         if kind == "log" and isinstance(record.get("message"), str):
-            pairs = re.findall(r"([A-Za-z_][\w.\-]*)=([^\s,;\"']+)", record["message"])
+            pairs = re.findall(r"(?<![A-Za-z_])([A-Za-z_][\w.\-]*)=([^\s,;\"']+)", record["message"])
             record = {**{key: value for key, value in pairs if key not in record}, **record}
         moment = ts if ts is not None else _time_of(record)
         if kind in ("metric", "run", "change") and moment is not None:
@@ -218,6 +247,7 @@ class Parser:
                 self.repeated += 1
                 return
             self._seen.add(key)
+        self.unzoned += lacks_zone(stamp if stamp is not None else _pick(record, _TS_KEYS))
         clean = sanitize_value(record, self.report)
         body = sanitize_text(text, SanitizeReport()) if text is not None else _describe(clean)
         flagged = scan_injection(body) or any(
@@ -229,6 +259,17 @@ class Parser:
             ts=moment, component=name,
             text=body, data=clean, flagged=flagged,
             origin=self._origin(kind, clean, name)))
+
+    def _bounded(self, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {self._bounded(key): self._bounded(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [self._bounded(item) for item in value]
+        if not isinstance(value, str) or (short := bounded(value)) == value:
+            return value
+        if "text that was too long was left out" not in self.warnings:
+            self.warnings.append("text that was too long was left out")
+        return short
 
     def _origin(self, kind: Kind, record: dict[str, Any], component: str | None) -> str:
         """Who observed this. A log line's witness is the process that wrote it."""
@@ -267,11 +308,14 @@ class Parser:
 
     def record(self, record: dict[str, Any], hint: Kind | None, name: str = "",
                component: str | None = None) -> None:
-        if set(record) <= {"start", "end", "from_time", "to_time"}:
+        if set(record) <= {"start", "end", "from_time", "to_time"} or set(record) <= _WINDOW and all(parse_time(value) for value in record.values()):
             return  # an observation window, not evidence
         shared = record.get("context") if isinstance(record.get("context"), dict) else {}
         own = _component(record) or _component(shared) or component
+        if own is None and _has(record, *ALSO) and isinstance(name_ := _pick(record, ("name", "id")), str):
+            own = name_  # an entry of a service map
         if hint == "edge" and self._adjacency(record):
+            self._declares(record, own or _pick(record, ("id", "name")))
             return
         if isinstance(resources := _pick(record, ("resourceSpans", "resource_spans")), list):
             for resource in resources:
@@ -301,10 +345,18 @@ class Parser:
         if kind in ("config", "schema") and not lists_changes and not _has(record, "parameter", "old_value", "check", "path"):
             self._flatten(record, kind, own or component)
             return
-        if nested and not (identified and kind not in ("note",)
+        # {"service": "orders", "changes": []} is a list that belongs to orders, and not a change to orders.
+        holds = lists_changes and kind == "change" and not _has(scalars, "change_id", "id", "summary", "description", "title", "message", "parameter", "old_value",
+                                                                "new_value", "deployment_id", "release_id", "commit", "version", "change_type")
+        if nested and not (not holds and identified and kind not in ("note",)
                            and (kind in ("change", "run", "quality", "trace", "code", "log", "signal", "context")
                                 and _is_record(record, kind))):
+            self._declares(record, own)
+            if lists_changes:
+                self._scope(record)
             for key, value in nested.items():
+                if lists_changes and key in _PERIOD:
+                    continue
                 if isinstance(value, dict) and all(isinstance(v, str) and re.search(r"\.\w{2,5}$", v)
                                                    for v in value.values()):
                     continue  # a list of file names
@@ -326,6 +378,34 @@ class Parser:
             if isinstance(record.get(key), list) and kind in ("change", "run"):
                 self.structured(record[key], kind_hints(key)[0] if kind_hints(key) else hint, key, own)
 
+    def _declares(self, record: dict[str, Any], component: Any) -> None:
+        """Other names of a component stand beside its sections, and would be lost when only these are read."""
+
+        told = {key: value for key, value in record.items() if str(key).lower() in (*ALSO, *COPY_OF, *WHERE)
+                and (isinstance(value, str) or isinstance(value, list) and value and all(isinstance(item, str) for item in value))}
+        if told and isinstance(component, str) and component:
+            self.add("note", told, component=component, text=f"{component}: " + ", ".join(f"{key} {value}" for key, value in told.items()))
+
+    def _scope(self, record: dict[str, Any]) -> None:
+        """A change log may state which services it covers, and which period."""
+
+        stated = record.get("coverage") if isinstance(record.get("coverage"), dict) else record
+        names = next((value for key in ("services", "components", "covers", "scope") if isinstance(value := stated.get(key), list)
+                      and value and all(isinstance(item, str) for item in value)), None)
+        given = next((holder[key] for holder in (stated, record) for key in _PERIOD if holder.get(key)), None)
+        window = given if isinstance(given, dict) else stated
+        start = _pick(window, ("from", "since", "start", "window_start", "from_time", "start_time"))
+        end = _pick(window, ("to", "until", "end", "window_end", "to_time", "end_time"))
+        if isinstance(given, str) and len(parts := re.split(r"\s*/\s*|\s+(?:to|until|-)\s+", given.strip())) == 2:
+            start, end = parts
+        elif isinstance(given, list) and len(given) == 2:
+            start, end = given
+        unclear = any(value not in (None, "") and parse_time(value) is None for value in (start, end)) if window is not record or given else False
+        unclear = unclear or bool(given) and parse_time(start) is None and parse_time(end) is None
+        if names or unclear or parse_time(start) or parse_time(end):
+            self.add("note", {"change_scope": names or [], "scope_from": start, "scope_to": end, **({"scope_unclear": True} if unclear else {})},
+                     text=f"change log of {', '.join(names or ['unnamed services'])}")
+
     def _series(self, record: dict[str, Any], component: str | None) -> None:
         name = str(_pick(record, ("name", "metric", "metric_name", "id")) or "metric")
         if isinstance(record.get("metric"), dict):
@@ -346,7 +426,7 @@ class Parser:
             if number(value) is None:
                 continue
             self.add("metric", {**shared, "name": name, "value": number(value)},
-                     ts=parse_time(stamp), component=component or _component(record), text=f"{name}={value}")
+                     ts=parse_time(stamp), component=component or _component(record), text=f"{name}={value}", stamp=stamp)
 
     def _otlp(self, resource: Any) -> None:
         """OpenTelemetry JSON: one group of spans per service."""
@@ -383,7 +463,7 @@ class Parser:
                 continue
             added = True
             self.add("metric", {"name": key, "value": number(value)}, ts=stamp, component=component,
-                     text=f"{key}={value}")
+                     text=f"{key}={value}", stamp=_pick(record, _TS_KEYS))
         if not added:
             self.add("note", record, component=component)
 
@@ -491,10 +571,11 @@ class Parser:
             if isinstance(payload, dict):
                 self.record(payload, hint, "", default)
                 return
+        line = self._bounded(line)
         stamp = _ISO.search(line[:80])
         head = line[stamp.end():] if stamp else line
         level = _LEVEL.search(head[:60])
-        pairs = {k: v.strip("\"'") for k, v in re.findall(r"([A-Za-z_][\w.\-]*)=(\"[^\"]*\"|'[^']*'|[^\s,;\"']+)", line)}
+        pairs = {k: v.strip("\"'") for k, v in _PAIR.findall(line)}
         component = pairs.get("component") or pairs.get("service") if re.search(r"\b(?:level|lvl|severity)=", line) else None
         if level and component is None:
             after = re.match(r"[\]\s:|\-]*\[([A-Za-z][\w.\-/]*)\]", head[level.end():]) or re.match(
@@ -507,7 +588,7 @@ class Parser:
         record: dict[str, Any] = {"message": line, **({"file_stem": default} if default and not component else {}), **{k: v for k, v in pairs.items() if k not in ("message",)}}
         record["level"] = level.group(1).upper() if level else ""
         self.add("log" if hint != "context" else "context", record, component=component,
-                 ts=parse_time(stamp.group()) if stamp else None, text=line)
+                 ts=parse_time(stamp.group()) if stamp else None, text=line, stamp=stamp.group() if stamp else None)
 
 
 def _attributes(holder: Any) -> dict[str, Any]:

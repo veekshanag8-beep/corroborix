@@ -1,0 +1,12 @@
+{
+  "case_id": "shipment-platform-2026-12-29-154919-a4c3df26da",
+  "revision": 2,
+  "package_sha256": "db7bb882575d8773031c40925007463be376cdbfdf876f7ed4c01549b6d3144a",
+  "decision": "APPROVED",
+  "reviewer": "First approver",
+  "username": "approver",
+  "reason": "The change record and the slowdown agree.",
+  "decided_at": "2026-12-29T15:51:52Z",
+  "previous_hash": "55a0597d258956ef8754cb2dae34e06651c895f54dd278dc5cfb5e2305287042",
+  "record_hash": "6cff935ab477ff73b0f8c8dfd8be1d954ad5b912d491728a589be7ab56bfb1cf"
+}

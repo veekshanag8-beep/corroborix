@@ -48,6 +48,13 @@ def recommend(finding: Finding, result: Assessment, observations: Sequence[Obser
     }
 
 
+def withdraw(finding: Finding, result: Assessment, observations: Sequence[Observation], failures: Sequence[str]) -> dict[str, Any]:
+    """What is left of a recommendation whose plan did not hold: checks that only read."""
+
+    return _checks_only(finding, _impact(finding, result, observations)) | {
+        "reason": f"The proposed change was withdrawn, because its validation plan failed {len(failures)} check(s). {' '.join(failures[:2])}"}
+
+
 def _checks_only(finding: Finding, impact: dict[str, Any]) -> dict[str, Any]:
     checks = list(finding.mechanism.checks) if finding.mechanism else [
         *([f"Compare the version before and after {change_label(finding.trigger.change)}, and test the failing input on both."]
@@ -345,12 +352,15 @@ def _validation(finding: Finding, result: Assessment, action: dict[str, Any], ob
     assert finding.mechanism is not None
     after: list[dict[str, Any]] = []
     counter = finding.trigger.check("counterfactual") if finding.trigger else None
-    if counter and counter.calculation and finding.mechanism.relation == "capacity":
+    # How busy the workers of a queue were is not known, so no share of a limit is promised. The queue itself is checked below.
+    if counter and counter.calculation and finding.mechanism.relation == "capacity" and {"share_of_old_limit", "old_demand"} & counter.calculation.keys():
         numbers = counter.calculation
         share = numbers["share_of_old_limit"] if "share_of_old_limit" in numbers else numbers["old_demand"] / numbers["limit"]
         now = numbers.get("share_of_new_limit") or numbers.get("new_demand", 0) / (numbers.get("limit") or 1)
+        # A share that was normal before must pass. Where that is 85% or more, the limit itself is what may not be reached.
+        passes, fails = ("below 85%", "85% or more") if share < 0.85 else ("below 100%", "100% or more") if share < 0.995 else ("at most 100%", "above 100%")
         after.append({"measure": finding.mechanism.metric_after, "now": f"{now:.0%} of the limit", "expect": f"about {share:.0%} at the same demand",
-                      "pass_if": "below 85%", "fail_if": "85% or more", "source": "Calculated: observed demand divided by the proposed limit.", "evidence": counter.evidence})
+                      "pass_if": passes, "fail_if": fails, **({"assumption": "85% is a review policy limit, not taken from the evidence."} if share < 0.85 else {}), "source": "Calculated: observed demand divided by the proposed limit.", "evidence": counter.evidence})
     for line in result.series:
         if len(after) >= 5:
             break
@@ -367,7 +377,7 @@ def _validation(finding: Finding, result: Assessment, action: dict[str, Any], ob
     if runs:
         failed = sum(1 for item in runs if item in result.failures)
         after.append({"measure": f"runs of {finding.component}", "now": f"{failed} of {len(runs)} recorded runs failed", "expect": "success",
-                      "pass_if": f"the next {WATCH_RUNS} runs succeed", "fail_if": "a run fails",
+                      "pass_if": f"the next {WATCH_RUNS} runs succeed", "fail_if": "a run fails", "assumption": f"{WATCH_RUNS} runs is a review policy, not taken from the evidence.",
                       "source": "Run history was used in the diagnosis.", "evidence": [runs[-1].id]})
     if finding.candidate and finding.candidate.hits:
         after.append({"measure": "the original error", "now": f"{len(finding.candidate.hits)} record(s)", "expect": "none", "pass_if": "0 occurrences",

@@ -16,9 +16,9 @@ By default Corroborix uses no AI model. Every package states the model used, cal
 
 External services contacted at run time: none by default. The optional planner contacts the Anthropic API. The online demo at https://corroborix.onrender.com is hosted on Render (free plan). It uses no AI model.
 
-Tool calls are reads of evidence sources, at most 20 per investigation (25 after a send-back). Each package lists every read.
+Tool calls are reads of evidence sources, at most 20 per investigation and 25 for all rounds of a case together. Each package lists every read, and for live services the requests sent.
 
-**Run-time totals** for the 89 packages in this folder: 318 tool calls, 0 model calls, 0 tokens. The breakdown is in [INDEX.md](INDEX.md).
+**Run-time totals** for the 89 packages in this folder: 318 tool calls, 0 model calls, 0 tokens. The breakdown is in [INDEX.md](INDEX.md). The [live case](live_demo/README.md) adds 25 tool calls in two rounds, 0 model calls and 0 tokens.
 
 ## AI used to build it
 
@@ -36,7 +36,7 @@ Tool calls are reads of evidence sources, at most 20 per investigation (25 after
 | `claude-opus-5-6` | 1,119 | 2,063 | 2,532 | 10,830,656 | 261,482,589 | 2,039,314 |
 | **Total** | **1,257** | **2,282** | **2,838** | **11,538,079** | **290,105,118** | **2,249,168** |
 
-Input tokens exclude cached text, which is counted in the cache columns. The totals were taken on 29 December at about 23:00 IST, before the last edits. They include reviews, comparisons and presentation slides made in the same sessions. They do not include work on other computers or on claude.ai.
+Input tokens exclude cached text, which is counted in the cache columns. The totals were taken on 29 December at about 23:00 IST, before the last edits. They include reviews, comparisons and presentation slides made in the same sessions. They do not include work on other computers or on claude.ai. **So the Phase 3 and Phase 4 engine work of 28 and 29 December (stricter evidence rules, on-demand live retrieval, the investigation trace and the validation agent), also done with Claude Opus 5.6, is not in them.**
 
 No AI tools other than Claude were used.
 
@@ -66,6 +66,6 @@ All incidents and telemetry are synthetic: written for this repository or produc
 | Gandlaparthi Veekshana | Team leader | NMIT | 1st year | ECE |
 | Mithal P Shetty | Member | RV | Final year | CSE |
 
-**Confirmed by:** confirmed by gandlaprthi veekshana on 29th december 2026.
+**Confirmed by:** confirmed by gandlaprthi veekshana on 29th december 2026. The notes on the Phase 3 and Phase 4 work and on the live case were added from another branch and are not covered by that confirmation.
 
 The Level 1 version was confirmed by Gandlaparthi Veekshana on 24 December 2026.

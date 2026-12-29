@@ -8,8 +8,14 @@ import { Card, CONTROL_CLS, SectionHead } from '../components/common/Card';
 import { TabBar } from '../components/common/TabBar';
 import { EmptyState, ErrorState, LoadingState } from '../components/common/States';
 import { ConfidenceBadge, SeverityBadge, toSeverity } from '../components/common/Badges';
-import { Cite, ModeBadge, StateBadge, VerdictBadge } from '../components/cases/bits';
-import { DecisionPanel } from '../components/cases/DecisionPanel';
+import { Cite, ModeBadge, ReadOnlyNote, StateBadge, VerdictBadge } from '../components/cases/bits';
+import { DecisionPanel, type Notice } from '../components/cases/DecisionPanel';
+import { EventOrder } from '../components/cases/EventOrder';
+import { HypothesisEvolution } from '../components/cases/HypothesisEvolution';
+import { InvestigationTrace } from '../components/cases/InvestigationTrace';
+import { PlanBadge, PlanCheck, planState } from '../components/cases/PlanCheck';
+import { Rounds } from '../components/cases/Rounds';
+import { SourceExplorer } from '../components/cases/SourceExplorer';
 import { Known, Workflow } from '../components/cases/Reasoning';
 import { EventTimeline, Rubric, ScoreRing, SymptomToCause } from '../components/cases/Insight';
 import { ImpactGraph } from '../components/cases/ImpactGraph';
@@ -35,13 +41,14 @@ export function CasePage() {
   const revision = Number(query.get('revision')) || undefined;
   const view = usePoll(() => review.one(caseId, revision), `${caseId}:${revision}`, 0);
   const list = usePoll(review.cases, 'token', 0);
+  const [notice, setNotice] = useState<Notice | null>(null); // kept here, because sending back replaces the package below
   if (DATA_MODE === 'mock') return <EmptyState title="Cases need the backend" description="Mock mode has no case records." />;
   if (view.error) return <ErrorState error={view.error} what="this case" />;
   if (!view.data) return <LoadingState label="Loading the case…" />;
-  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => setQuery({ revision: String(r) })} asked={query.get('tab')} step={query.get('step')} setTab={(t) => setQuery((old) => { const next = new URLSearchParams(old); next.set('tab', t); next.delete('step'); return next; }, { replace: true })} />;
+  return <Case key={view.data.package.package_sha256} view={view.data} tokenRequired={!!list.data?.token_required} notice={notice} setNotice={setNotice} reload={() => { setQuery({}); void view.reload(); }} pick={(r) => { setNotice(null); setQuery({ revision: String(r) }); }} asked={query.get('tab')} step={query.get('step')} setTab={(t) => setQuery((old) => { const next = new URLSearchParams(old); next.set('tab', t); next.delete('step'); return next; }, { replace: true })} />;
 }
 
-function Case({ view, tokenRequired, reload, pick, asked, step, setTab }: { view: CaseView; tokenRequired: boolean; reload: () => void; pick: (r: number) => void; asked: string | null; step: string | null; setTab: (id: string) => void }) {
+function Case({ view, tokenRequired, notice, setNotice, reload, pick, asked, step, setTab }: { view: CaseView; tokenRequired: boolean; notice: Notice | null; setNotice: (n: Notice | null) => void; reload: () => void; pick: (r: number) => void; asked: string | null; step: string | null; setTab: (id: string) => void }) {
   const pkg = view.package;
   const [index, setIndex] = useState(0);
   const [record, setRecord] = useState<string | null>(null);
@@ -77,6 +84,7 @@ function Case({ view, tokenRequired, reload, pick, asked, step, setTab }: { view
       </header>
 
       <Verdict view={view} finding={confirmed ? finding : undefined} step={(s) => `?${new URLSearchParams({ ...(pkg.revision !== view.latest_revision ? { revision: String(pkg.revision) } : {}), ...(s === 'decision' ? { tab } : { tab: 'investigation', step: s }) })}#${s === 'decision' ? 'decision' : 'case-parts'}`} />
+      <ReadOnlyNote mode={pkg.input.mode} />
       <span id="case-parts" />
       <TabBar label="Parts of this case" prefix="case" tabs={tabs} tab={tab} set={setTab} className="sticky top-0 z-10 -mx-4 mb-5 bg-canvas px-4 lg:-mx-8 lg:px-8" />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -97,41 +105,42 @@ function Case({ view, tokenRequired, reload, pick, asked, step, setTab }: { view
                 <Impact pkg={pkg} finding={finding} />
               </>
             ) : (
-              <>
-                <section className="p-5 ui-panel-gold"><h2 className="ui-label text-accent">Verdict</h2><p className="mt-2 text-[15px] leading-relaxed">{pkg.summary}</p></section>
-                {pkg.verdict_reasons.length > 0 && <Card title="Why"><List items={pkg.verdict_reasons} /></Card>}
-              </>
+              <NoDiagnosis pkg={pkg} open={setRecord} />
             )}
           </Panel>
           <Panel id="investigation" tab={tab}>
             <InvestigationFlow key={step ?? 'first'} view={view} finding={confirmed ? finding : undefined} open={setRecord} start={step} goto={setTab} />
-            <Investigation pkg={pkg} />
+            <Rounds view={view} pick={pick} />
+            <InvestigationTrace pkg={pkg} open={setRecord} />
+            {!(confirmed && finding) && <HypothesisEvolution pkg={pkg} open={setRecord} />}
             <Workflow pkg={pkg} />
           </Panel>
           <Panel id="evidence" tab={tab}>
             <SignalWorkbench pkg={pkg} finding={confirmed ? finding : undefined} open={setRecord} />
             <Card title="Evidence Integrity" subtitle="Where the evidence came from, and whether the witnesses are separate"><EvidenceIntegrity pkg={pkg} finding={confirmed ? finding : undefined} detail /></Card>
+            <SourceExplorer pkg={pkg} />
           </Panel>
           {confirmed && finding && (
             <Panel id="hypotheses" tab={tab}>
               <section><SectionHead title="Explanations compared" note="Judged by the same tests. A leading explanation is not a confirmed cause." /><HypothesisBoard finding={finding} open={setRecord} /></section>
+              <HypothesisEvolution pkg={pkg} open={setRecord} />
               <Tests finding={finding} />
               <Known finding={finding} />
             </Panel>
           )}
-          <Panel id="timeline" tab={tab}><EventTimeline pkg={pkg} view={view} open={setRecord} /></Panel>
+          <Panel id="timeline" tab={tab}><EventTimeline pkg={pkg} view={view} open={setRecord} /><EventOrder pkg={pkg} open={setRecord} /></Panel>
           <Panel id="robustness" tab={tab}>
             <Card title="How robust is this diagnosis?" subtitle="Each origin was removed and the case diagnosed again"><Robustness pkg={pkg} /></Card>
             <Card title="What would test it further"><CouldChange pkg={pkg} /></Card>
           </Panel>
-          {confirmed && finding && <Panel id="recommendation" tab={tab}><Advice finding={finding} /></Panel>}
+          {confirmed && finding && <Panel id="recommendation" tab={tab}><Advice finding={finding} open={setRecord} /></Panel>}
           <Panel id="audit" tab={tab}>
             <Card title="Read-only investigation"><ReadOnly view={view} gateway={false} /></Card>
             <Card title="Decision record"><CaseAudit view={view} /></Card>
           </Panel>
         </div>
         <aside className="min-w-0 space-y-5">
-          <div id="decision"><DecisionPanel view={view} tokenRequired={tokenRequired} onDone={reload} /></div>
+          <div id="decision"><DecisionPanel view={view} tokenRequired={tokenRequired} message={notice} setMessage={setNotice} onDone={reload} /></div>
           {confirmed && <Score title="Something is wrong" of={pkg.detection_confidence} />}
           {finding && confirmed && <Confidence pkg={pkg} finding={finding} />}
           {pkg.missing_evidence.length > 0 && <Card title="Missing evidence"><List items={pkg.missing_evidence} /></Card>}
@@ -159,6 +168,20 @@ const List = ({ items }: { items: ReactNode[] }) => <ul className="list-disc spa
 const Sub = ({ children }: { children: ReactNode }) => <h3 className="mb-1.5 mt-4 text-[13px] font-medium">{children}</h3>;
 
 type Open = (id: string) => void;
+/** The backend named no incident. Say so, and why, and never fill the gap. */
+function NoDiagnosis({ pkg, open }: { pkg: Package; open: Open }) {
+  const alarm = pkg.verdict === 'FALSE_ALARM';
+  return (
+    <section className="p-5 ui-panel-gold">
+      <h2 className="ui-label text-accent">{alarm ? 'No incident, so no diagnosis' : 'No diagnosis was produced'}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed">{pkg.summary}</p>
+      {pkg.verdict_reasons.length > 0 && <><Sub>Why</Sub><List items={pkg.verdict_reasons} /></>}
+      {!!pkg.verdict_evidence?.length && <><Sub>What this rests on</Sub><Cite ids={pkg.verdict_evidence} onOpen={open} /></>}
+      <p className="mt-3 text-[13px] text-muted">{alarm ? 'There is nothing to fix.' : 'Corroborix names no cause and recommends no change until the evidence supports one.'}</p>
+    </section>
+  );
+}
+
 function Chain({ finding, open }: { finding: Finding; open: Open }) {
   return (
     <Card title="Causal chain">
@@ -202,10 +225,10 @@ function Impact({ pkg, finding }: { pkg: Package; finding: Finding }) {
 }
 
 /** What an engineer could do. Corroborix never does it. */
-function Advice({ finding }: { finding: Finding }) {
+function Advice({ finding, open }: { finding: Finding; open: Open }) {
   const r = finding.recommendation;
   return (
-    <Card id="recommendation" title="Recommendation" actions={<span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span>}>
+    <Card id="recommendation" title="Recommendation" actions={<><PlanBadge value={planState(finding)} /><span className="text-xs text-faint">Risk {r.risk.level.toLowerCase()}. Not executed.</span></>}>
       {r.action ? (
         <>
           <p className="break-words text-[15px]">{r.action.summary}</p>
@@ -220,6 +243,7 @@ function Advice({ finding }: { finding: Finding }) {
       ) : (
         <><p className="text-sm">No change is recommended. {r.reason}</p>{r.checks && <><Sub>Safe checks to run next</Sub><List items={r.checks} /></>}</>
       )}
+      <PlanCheck finding={finding} open={open} />
       <Sub>If you act</Sub><p className="text-[13px] text-muted">{r.impact.if_applied}</p>
       <Sub>If you do not</Sub><p className="text-[13px] text-muted">{r.impact.if_not_applied}</p>
       {r.validation && (
@@ -288,31 +312,5 @@ function Confidence({ pkg, finding }: { pkg: Package; finding: Finding }) {
       <p className="mt-3 text-[13px] text-muted">{origins.length === 1 ? `Every key record comes from one origin, ${origins[0]}. Repeats of it do not raise the grade.` : `Supported by ${origins.length} origins: ${origins.join(', ')}. The Evidence tab shows whether they are known to be separate.`}</p>
       {finding === pkg.findings[0] && pkg.stability.load_bearing.length > 0 && <p className="mt-2 text-[13px] text-muted">The diagnosis changes if {pkg.stability.load_bearing.join(' or ')} is wrong.</p>}
     </Score>
-  );
-}
-
-function Investigation({ pkg }: { pkg: Package }) {
-  const run = pkg.investigation;
-  const [all, setAll] = useState(false);
-  const FIRST = 5;
-  const unusable = pkg.sources.filter((s) => !['read', 'unread'].includes(s.status));
-  return (
-    <Card id="investigation" title="Every source it read, and why" subtitle={`${run.reads_used} of ${run.sources_available} sources read. ${run.model_usage.calls ? `${run.model_usage.calls} model calls.` : 'No AI model used.'}`}>
-      <ol className="space-y-4">
-        {run.steps.slice(0, all ? undefined : FIRST).map((s) => (
-          <li key={s.step} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2 text-[13px]">
-            <span className="font-mono text-faint">{s.step}</span>
-            <div className="min-w-0 break-words">
-              <p className="font-medium">{s.question}</p>
-              <p className="text-muted">Read <span className="font-mono text-xs text-info">{s.source}</span>. {s.why}</p>
-              <p className="text-muted">{s.found} <span className="text-fg">{s.effect}</span></p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {run.steps.length > FIRST && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mt-3 text-[13px] text-accent hover:underline">{all ? 'Show fewer' : `Show all ${run.steps.length} reads`}</button>}
-      <p className="mt-4 text-[13px] text-muted">{run.stopped_because}</p>
-      {unusable.length > 0 && <><Sub>Could not be used</Sub><List items={unusable.map((s) => `${s.source_id}: ${s.status}. ${s.detail}`)} /></>}
-    </Card>
   );
 }

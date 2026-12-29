@@ -1,0 +1,12 @@
+{
+  "case_id": "shipment-platform-2026-12-29-154919-a4c3df26da",
+  "revision": 1,
+  "package_sha256": "42d61150da66c9d046b38da00614cfedfbaa149bb886c3da459168dbfa22db20",
+  "decision": "SENT_BACK",
+  "reviewer": "First approver",
+  "username": "approver",
+  "reason": "Do the metrics of revenue-warehouse show the same slowdown?",
+  "decided_at": "2026-12-29T15:51:50Z",
+  "previous_hash": "",
+  "record_hash": "55a0597d258956ef8754cb2dae34e06651c895f54dd278dc5cfb5e2305287042"
+}

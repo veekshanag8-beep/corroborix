@@ -194,6 +194,8 @@ class CaseStore:
                 raise DecisionError("altered", "The stored package no longer matches its hash. Investigate again.")
             if package_sha256 != row["sha256"]:
                 raise DecisionError("altered", "The hash does not match this package. Reload it and review it again.")
+            if decision == "APPROVED" and any((finding.get("plan_validation") or {}).get("result") == "FAIL" for finding in json.loads(row["body"])["findings"]):
+                raise DecisionError("unvalidated", "The validation plan of this package failed, so it cannot be approved. Reject it or send it back.")
             latest = db.execute("SELECT MAX(revision) FROM packages WHERE case_id = ?", (case_id,)).fetchone()[0]
             if db.execute("SELECT 1 FROM decisions WHERE case_id = ? AND revision = ?", (case_id, revision)).fetchone():
                 raise DecisionError("decided", "This package already has a decision.")

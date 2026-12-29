@@ -8,7 +8,8 @@ Where each responsibility lives. Paths in the code columns start at `backend/cor
 
 | Responsibility | Code | Main tests |
 | --- | --- | --- |
-| Agent loop and planner | `agent/loop.py`, `agent/planner.py`, `agent/model_planner.py` (optional, off by default) | `test_casework.py`, `test_model_planner.py` |
+| Agent loop and planner | `agent/loop.py`, `agent/planner.py`, `agent/model_planner.py` (optional, off by default) | `test_adaptive_loop.py`, `test_action_selection.py`, `test_casework.py`, `test_model_planner.py` |
+| Safe reads, hypothesis history, stopping, timeline | `agent/collector.py`, `agent/ledger.py`, `agent/quality.py`, `agent/timeline.py` | `test_adaptive_loop.py`, `test_investigation_trace.py` |
 | Anomaly detection | `live/monitor.py`, `reasoning/facts.py`, `reasoning/anomalies.py` | `test_detection_triage.py`, `test_metric_monitor.py`, `test_onset.py` |
 | Evidence collection | `intake/`, `security/sanitize.py` | `test_casework.py`, `test_live_platform.py` |
 | Evidence correlation | `topology/graph.py`, `reasoning/traces.py` | `test_traces.py` |

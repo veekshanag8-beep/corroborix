@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import stat
 import tempfile
 import zipfile
+from collections.abc import Collection, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -20,6 +22,7 @@ from corroborix.gateway import FileBundleGateway
 from corroborix.gateway.gateway import GatewayError
 from corroborix.security import SanitizeReport
 
+from .index import MAX_SCANNED, NameIndex
 from .model import Observation, Source
 from .parse import kind_hints, parse_source
 
@@ -32,11 +35,18 @@ _TEXT = {".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".csv", ".tsv", ".log", 
          ".toml", ".properties", ".out", ".err", ""}
 
 
+# Evaluation data that must stay sealed. It is named as not opened, and never listed, read, hashed or indexed.
+_SEALED = re.compile(r"(?i)held[_\- ]?out(?![a-z])")
+
+
 class IntakeError(ValueError):
     """The bundle is unsafe or unusable. The message never contains file contents."""
 
 
-def _extract(archive: Path, target: Path) -> None:
+def _extract(archive: Path, target: Path) -> list[str]:
+    """Unpack, and return the sealed entries that were left packed."""
+
+    sealed: set[str] = set()
     try:
         with zipfile.ZipFile(archive) as bundle:
             entries = [item for item in bundle.infolist() if not item.is_dir()]
@@ -57,6 +67,9 @@ def _extract(archive: Path, target: Path) -> None:
                     raise IntakeError("the ZIP contains an oversized or suspiciously compressed file")
                 if path.parts[0] == "__MACOSX" or path.name == ".DS_Store":
                     continue
+                if (cut := next((index for index, part in enumerate(path.parts) if _SEALED.match(part)), None)) is not None:
+                    sealed.add("/".join(path.parts[:cut + 1]))
+                    continue
                 destination = target.joinpath(*path.parts)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 with bundle.open(item) as source, destination.open("wb") as sink:
@@ -66,6 +79,7 @@ def _extract(archive: Path, target: Path) -> None:
                     sink.write(data)
     except (zipfile.BadZipFile, RuntimeError, OSError, NotImplementedError) as exc:
         raise IntakeError("the file is not a readable ZIP archive") from exc
+    return sorted(sealed)
 
 
 class BundleEvidence:
@@ -73,23 +87,24 @@ class BundleEvidence:
 
     mode = "BUNDLE"
 
-    def __init__(self, root: Path, name: str, only: str | None = None) -> None:
+    def __init__(self, root: Path, name: str, only: str | None = None, sealed: Sequence[str] = ()) -> None:
         self.name = name
         self._gateway = FileBundleGateway(root, manifest_name="\x20no-manifest")
         self._root = root.resolve()
         self._report = SanitizeReport()
         self._sources: dict[str, Source] = {}
         self._sections: dict[str, tuple[str, Any, str]] = {}
+        self._index = NameIndex()
+        for locator in sealed:
+            self._refuse(locator, "sealed evaluation data: not opened")
         self._catalogue(only)
 
     # -- catalogue -------------------------------------------------------------
     def _catalogue(self, only: str | None) -> None:
-        paths = [self._root / only] if only else sorted(
-            path for path in self._root.rglob("*")
-            if path.is_file() and not any(part.startswith(".") for part in path.relative_to(self._root).parts))
+        paths = [self._root / only] if only else self._walk()
         if len(paths) > MAX_FILES:
             raise IntakeError(f"the bundle holds more than {MAX_FILES} files")
-        if not paths:
+        if not paths and not self._sources:
             raise IntakeError("the bundle contains no files")
         if only and paths[0].suffix.lower() == ".json":
             # Nothing else is in this case, so an unreadable file must not turn into a verdict.
@@ -108,12 +123,37 @@ class BundleEvidence:
                 declared.update(self._declared(relative, relative.rpartition("/")[0]))
         for path in paths:
             self._register(path, declared)
+        self._look_up_names()
         present = {source.locator for source in self._sources.values()}
         for locator, entry in declared.items():
             if locator not in present and not any(item.startswith(locator + "/") for item in present):
                 self._add(Source(id=locator, locator=locator, status="missing",
                                  kinds=kind_hints(f"{entry.get('kind') or ''} {entry.get('key') or ''} {locator}"),
                                  detail="named in the manifest but not in the bundle"))
+
+    def _refuse(self, locator: str, why: str) -> None:
+        self._add(Source(id=locator, locator=locator, status="unsupported", detail=why))
+
+    def _walk(self) -> list[Path]:
+        """Every file that may be opened. Sealed data and links that leave the folder are named, and not followed."""
+
+        found: list[Path] = []
+        for folder, folders, files in os.walk(self._root, followlinks=False):
+            here = Path(folder)
+            for name in [item for item in folders if _SEALED.match(item)]:
+                self._refuse((here / name).relative_to(self._root).as_posix(), "sealed evaluation data: not opened")
+            folders[:] = [item for item in folders if not item.startswith(".") and not _SEALED.match(item)]
+            for name in files:
+                path = here / name
+                if name.startswith("."):
+                    continue
+                if _SEALED.match(name):
+                    self._refuse(path.relative_to(self._root).as_posix(), "sealed evaluation data: not opened")
+                elif path.is_symlink() and (not (target := path.resolve()).is_relative_to(self._root) or any(map(_SEALED.match, target.relative_to(self._root).parts))):
+                    self._refuse(path.relative_to(self._root).as_posix(), "a link to something that may not be opened")
+                elif path.is_file():
+                    found.append(path)
+        return sorted(found)
 
     def _declared(self, locator: str, folder: str) -> dict[str, dict[str, Any]]:
         """Optional manifest: names, emitters and lineages. Never treated as proof."""
@@ -160,6 +200,7 @@ class BundleEvidence:
             self._add(source)
             return
         source.sha256 = result.provenance.raw_sha256
+        self._index.learn(relative, result.content or "", source.kinds)
         if not (result.content or "").strip():
             source.status, source.detail = "empty", "the file has no content"
         elif path.suffix.lower() == ".json" and self._split(source, result.content or ""):
@@ -203,7 +244,55 @@ class BundleEvidence:
                              size=len(json.dumps(value, default=str)), kinds=hints,
                              emitter=source.emitter, lineage=source.lineage))
             self._sections[identifier] = (key, value, component)
+            self._index.learn(identifier, self._section_text(identifier), hints)
         return True
+
+    # -- index -----------------------------------------------------------------
+    def _section_text(self, identifier: str) -> str:
+        key, value, component = self._sections[identifier]
+        return json.dumps({key: value, "component": component}, default=str)
+
+    def _look_up_names(self) -> None:
+        """Second pass, once every declared name is known. It parses nothing and keeps no text."""
+
+        for source in self._sources.values():
+            if source.status != "unread":
+                continue
+            if source.id in self._sections:
+                self._index.find(source.id, self._section_text(source.id))
+                continue
+            try:
+                result = self._gateway.call("read_text", source.locator, purpose="TRIAGE")
+            except GatewayError:
+                continue
+            if result.provenance.raw_sha256 == source.sha256:
+                self._index.find(source.id, result.content or "")
+
+    def closeness(self, source_id: str, components: Collection[str]) -> int:
+        return self._index.closeness(source_id, components)
+
+    def alike(self, components: Collection[str]) -> set[str]:
+        return self._index.alike(components)
+
+    def holds(self, source_id: str, words: Collection[str]) -> bool:
+        """Does the source contain one of these names? This may order the reads. Nothing of the text is kept or returned."""
+
+        source = self._sources[source_id]
+        if source.status != "unread" or not words:
+            return False
+        if source_id in self._sections:
+            text = self._section_text(source_id)
+        else:
+            try:
+                result = self._gateway.call("read_text", source.locator, purpose="TRIAGE")
+            except GatewayError:
+                return False
+            text = (result.content or "") if result.provenance.raw_sha256 == source.sha256 else ""
+        text = text[:MAX_SCANNED].lower()
+        return any(re.search(rf"(?<![\w\-]){re.escape(word)}(?![\w\-])", text) for word in words)
+
+    def kinds_inside(self, source_id: str) -> tuple[str, ...]:
+        return self._index.kinds_inside(source_id)
 
     # -- EvidenceStore ---------------------------------------------------------
     def sources(self) -> list[Source]:
@@ -236,7 +325,8 @@ class BundleEvidence:
         source.records = len(parser.items)
         source.masked = dict(parser.report.masked)
         source.injections = parser.report.injections
-        source.detail = "; ".join([*parser.warnings, *([f"{parser.repeated} repeated record(s) counted once"] if parser.repeated else [])])
+        source.detail = "; ".join([*parser.warnings, *([f"{parser.repeated} repeated record(s) counted once"] if parser.repeated else []),
+                                   *([f"{parser.unzoned} time(s) name no time zone and were read as UTC"] if parser.unzoned else [])])
         self._report.merge(parser.report)
         return parser.items
 
@@ -253,6 +343,8 @@ class _Opened:
 
     def __enter__(self) -> BundleEvidence:
         path = self._path
+        if any(map(_SEALED.match, path.absolute().parts)) or any(map(_SEALED.match, path.resolve().parts)):
+            raise IntakeError("sealed evaluation data may not be opened")
         if not path.exists():
             raise IntakeError(f"no such file or folder: {path}")
         if path.is_dir():
@@ -262,12 +354,12 @@ class _Opened:
         if zipfile.is_zipfile(path):
             self._temporary = Path(tempfile.mkdtemp(prefix="corroborix-"))
             try:
-                _extract(path, self._temporary)
+                sealed = _extract(path, self._temporary)
                 root = self._temporary
                 children = list(root.iterdir())
                 if len(children) == 1 and children[0].is_dir():
                     root = children[0]
-                return BundleEvidence(root, path.stem)
+                return BundleEvidence(root, path.stem, sealed=sealed)
             except BaseException:
                 self.__exit__()
                 raise

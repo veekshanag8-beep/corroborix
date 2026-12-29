@@ -5,22 +5,10 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from functools import lru_cache
 
 from corroborix.intake.model import Observation, norm
 
-
-@lru_cache(maxsize=16_384)
-def same_component(left: str | None, right: str | None) -> bool:
-    """Equal names, or one extended by an instance or environment suffix."""
-
-    a, b = norm(left), norm(right)
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    short, long = sorted((a, b), key=len)
-    return len(short) >= 5 and (long.startswith(short + "-") or long.endswith("-" + short))
+from .identity import same_component
 
 
 @dataclass

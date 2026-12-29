@@ -2,12 +2,12 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "mvp-incident-64800bc915",
  "revision": 2,
- "created_at": "2026-12-29T17:31:54Z",
+ "created_at": "2026-12-29T18:02:58Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
   "seed": 0,
-  "read_budget": 25
+  "read_budget": 20
  },
  "input": {
   "name": "mvp_incident",
@@ -179,7 +179,7 @@
       ]
      },
      {
-      "statement": "A change to 'max_conn' can lead to this failure.",
+      "statement": "A change to 'max_conn' can lead to this failure. It was lowered from 50 to 10, and the numbers show that this was enough.",
       "evidence": [
        "changes.json#2"
       ]
@@ -194,7 +194,7 @@
     ],
     "assumptions": [
      {
-      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "statement": "Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.",
       "evidence": []
      }
     ],
@@ -420,7 +420,7 @@
     {
      "name": "compatibility",
      "result": "PASS",
-     "explanation": "A change to 'max_conn' can lead to this failure.",
+     "explanation": "A change to 'max_conn' can lead to this failure. It was lowered from 50 to 10, and the numbers show that this was enough.",
      "evidence": [
       "changes.json#2"
      ],
@@ -695,6 +695,7 @@
        "expect": "about 44% at the same demand",
        "pass_if": "below 85%",
        "fail_if": "85% or more",
+       "assumption": "85% is a review policy limit, not taken from the evidence.",
        "source": "Calculated: observed demand divided by the proposed limit.",
        "evidence": [
         "changes.json#2",
@@ -751,6 +752,83 @@
      ],
      "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
     }
+   },
+   "plan_validation": {
+    "agent": "VALIDATION_AGENT",
+    "question": "Can this plan be checked, and does the evidence support it?",
+    "result": "PASS",
+    "checks": [
+     {
+      "check": "the plan is complete",
+      "result": "PASS",
+      "detail": "It has an action, validation criteria and a rollback, and nothing was executed.",
+      "evidence": []
+     },
+     {
+      "check": "every cited record was retrieved",
+      "result": "PASS",
+      "detail": "8 cited record(s) exist.",
+      "evidence": []
+     },
+     {
+      "check": "the proposed values come from the evidence",
+      "result": "PASS",
+      "detail": "50 is recorded as the value before the change.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "criterion 'connection pool utilisation'",
+      "result": "PASS",
+      "detail": "Passes if below 85%. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "changes.json#2",
+       "logs/events.log#4"
+      ]
+     },
+     {
+      "check": "criterion 'the original error'",
+      "result": "PASS",
+      "detail": "Passes if 0 occurrences. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "logs/events.log#4"
+      ]
+     },
+     {
+      "check": "the criteria can tell success from failure",
+      "result": "PASS",
+      "detail": "At least one was violated during the incident.",
+      "evidence": []
+     },
+     {
+      "check": "the procedure is complete",
+      "result": "PASS",
+      "detail": "It says what to confirm first, for how long to watch, and that every measure must pass.",
+      "evidence": []
+     },
+     {
+      "check": "the rollback restores the right state",
+      "result": "PASS",
+      "detail": "It goes back to 10.",
+      "evidence": [
+       "changes.json#2"
+      ]
+     },
+     {
+      "check": "the rollback conditions agree with the criteria",
+      "result": "PASS",
+      "detail": "Each is a criterion that was not met, or a new failure downstream.",
+      "evidence": []
+     }
+    ],
+    "failures": [],
+    "assumptions": [
+     "connection pool utilisation: 85% is a review policy limit, not taken from the evidence.",
+     "Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence."
+    ],
+    "rule": "If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.",
+    "withdrawn": null
    }
   }
  ],
@@ -1091,10 +1169,11 @@
    "lineage": "change-tracker-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-29T17:31:53Z",
+   "retrieved_at": "2026-12-29T18:02:58Z",
    "records": 2,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "config/app.yaml",
@@ -1108,10 +1187,11 @@
    "lineage": "orders-api-config",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-29T17:31:53Z",
+   "retrieved_at": "2026-12-29T18:02:58Z",
    "records": 8,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "logs/events.log",
@@ -1125,10 +1205,11 @@
    "lineage": "orders-api-instance-1",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-29T17:31:53Z",
+   "retrieved_at": "2026-12-29T18:02:58Z",
    "records": 10,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "manifest.json",
@@ -1143,7 +1224,8 @@
    "retrieved_at": null,
    "records": 0,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "metrics.json",
@@ -1160,7 +1242,8 @@
    "retrieved_at": null,
    "records": 0,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "signals.json",
@@ -1174,10 +1257,11 @@
    "lineage": "monitoring-feed-primary",
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-29T17:31:53Z",
+   "retrieved_at": "2026-12-29T18:02:58Z",
    "records": 2,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   }
  ],
  "untrusted_instructions": [],
@@ -1186,83 +1270,753 @@
   "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
  },
  "investigation": {
+  "method": "Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.",
   "steps": [
    {
     "step": 1,
+    "id": "S01",
     "action": "read",
+    "tool": "read_alert",
     "source": "signals.json",
+    "reason_code": "signal",
     "question": "What was reported as abnormal?",
     "why": "signals.json should hold the alert.",
     "hypothesis": "none yet",
+    "outcome": "READ",
     "found": "2 record(s); none cited yet.",
+    "evidence": [
+     "signals.json#1",
+     "signals.json#2"
+    ],
+    "provenance": {
+     "locator": "signals.json",
+     "sha256": "1061b54d2cfa1523bd613ea9cb2dc2a84d9815cd7ecf6f2f31aabc3f1070b630",
+     "emitter": "monitoring-feed",
+     "lineage": "monitoring-feed-primary",
+     "origins": [
+      "monitoring-feed"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "No change to the verdict.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "INSUFFICIENT_EVIDENCE",
+    "hypotheses_before": {},
+    "hypotheses_after": {},
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Continued: Did orders-api actually fail?",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 2,
+    "id": "S02",
     "action": "read",
+    "tool": "read_logs",
     "source": "logs/events.log",
+    "reason_code": "failure",
     "question": "Did orders-api actually fail?",
     "why": "logs/events.log should hold logs.",
     "hypothesis": "real incident against false alarm",
+    "outcome": "READ",
     "found": "10 record(s), 5 showing failure; 5 now cited (logs/events.log#4, logs/events.log#5, logs/events.log#6).",
+    "evidence": [
+     "logs/events.log#4",
+     "logs/events.log#5",
+     "logs/events.log#6",
+     "logs/events.log#7",
+     "logs/events.log#8"
+    ],
+    "provenance": {
+     "locator": "logs/events.log",
+     "sha256": "e8db8eb7f0cc9a744b702a483dc51f68035f9e66946b4d384004e0b280928a3b",
+     "emitter": "orders-api",
+     "lineage": "orders-api-instance-1",
+     "origins": [
+      "orders-api"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "orders-api: connection_pool_exhaustion [LOW 0.40]",
+    "hypotheses_before": {},
+    "hypotheses_after": {
+     "E1": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E1",
+      "from": null,
+      "to": "UNRESOLVED"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What set off the failure in orders-api?",
     "records": 10,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 3,
+    "id": "S03",
     "action": "read",
+    "tool": "read_changes",
     "source": "changes.json",
+    "reason_code": "trigger",
     "question": "What set off the failure in orders-api?",
     "why": "changes.json should hold change records.",
     "hypothesis": "connection_pool_exhaustion",
+    "outcome": "READ",
     "found": "2 record(s); 1 now cited (changes.json#2).",
+    "evidence": [
+     "changes.json#2"
+    ],
+    "provenance": {
+     "locator": "changes.json",
+     "sha256": "072d959cf14cb90f23e0ec0584f0d2bea19eb4885a0be697e04207f3a0c244c8",
+     "emitter": "change-tracker",
+     "lineage": "change-tracker-primary",
+     "origins": [
+      "change-tracker"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Found what set off the failure.",
     "before": "orders-api: connection_pool_exhaustion [LOW 0.40]",
     "after": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
+    "hypotheses_before": {
+     "E1": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "UNRESOLVED",
+     "E2": "SELECTED",
+     "E3": "REJECTED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E2",
+      "from": null,
+      "to": "SELECTED"
+     },
+     {
+      "id": "E3",
+      "from": null,
+      "to": "REJECTED"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: The diagnosis rests on change-tracker, orders-api. Does anything else agree?",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 4,
+    "id": "S04",
     "action": "read",
+    "tool": "read_config",
     "source": "config/app.yaml",
+    "reason_code": "fragile",
     "question": "The diagnosis rests on change-tracker, orders-api. Does anything else agree?",
     "why": "config/app.yaml should hold configuration, from an origin not read yet.",
     "hypothesis": "stability of the leading explanation",
+    "outcome": "READ",
     "found": "8 record(s); 1 now cited (config/app.yaml#4).",
+    "evidence": [
+     "config/app.yaml#4"
+    ],
+    "provenance": {
+     "locator": "config/app.yaml",
+     "sha256": "454d44e9479e2d5d65a24c76b5cdad2d842702913004338ce843b0dfb11e577a",
+     "emitter": "config-pipeline",
+     "lineage": "orders-api-config",
+     "origins": [
+      "config-pipeline"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Consistent with the explanation; no change to its grade.",
     "before": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
     "after": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
+    "hypotheses_before": {
+     "E1": "UNRESOLVED",
+     "E2": "SELECTED",
+     "E3": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "UNRESOLVED",
+     "E2": "SELECTED",
+     "E3": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Stopped: Every readable source was read.",
     "records": 8,
     "instruction_like_records": 0,
     "planner": "rules"
    }
   ],
   "stopped_because": "Every readable source was read.",
+  "stop": {
+   "code": "ALL_READ",
+   "reason": "Every readable source was read.",
+   "open_questions": [
+    "What would settle this? orders-api received more work than usual.",
+    "Everything about the failure comes from one origin (orders-api). Does another agree?",
+    "The diagnosis rests on change-tracker, orders-api. Does anything else agree?"
+   ],
+   "set_aside": [],
+   "not_read": [],
+   "unavailable": [],
+   "copies_skipped": []
+  },
+  "hypotheses": [
+   {
+    "id": "E1",
+    "finding": "orders-api",
+    "statement": "orders-api received more work than usual.",
+    "component": "orders-api",
+    "status": "UNRESOLVED",
+    "reason": "No measure of incoming work was retrieved.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "Request or input volume of orders-api"
+    ],
+    "history": [
+     {
+      "step": 2,
+      "status": "UNRESOLVED",
+      "reason": "No measure of incoming work was retrieved."
+     }
+    ]
+   },
+   {
+    "id": "E2",
+    "finding": "orders-api",
+    "statement": "chg-1042 changed database.max_connections on orders-api from 50 to 10, and this caused it.",
+    "component": "orders-api",
+    "status": "SELECTED",
+    "reason": "Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10.",
+    "supporting_evidence": [
+     "changes.json#2",
+     "logs/events.log#4"
+    ],
+    "contradicting_evidence": [],
+    "missing": [],
+    "history": [
+     {
+      "step": 3,
+      "status": "SELECTED",
+      "reason": "Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10."
+     }
+    ]
+   },
+   {
+    "id": "E3",
+    "finding": "orders-api",
+    "statement": "chg-1039 changed retry.max_attempts on notifications-worker from 3 to 5, and this caused it.",
+    "component": "notifications-worker",
+    "status": "REJECTED",
+    "reason": "notifications-worker has no known link to orders-api. This kind of change does not lead to this failure.",
+    "supporting_evidence": [
+     "changes.json#1",
+     "logs/events.log#4"
+    ],
+    "contradicting_evidence": [
+     "changes.json#1"
+    ],
+    "missing": [
+     "Nothing retrieved shows how the component behaved before the change."
+    ],
+    "history": [
+     {
+      "step": 3,
+      "status": "REJECTED",
+      "reason": "notifications-worker has no known link to orders-api. This kind of change does not lead to this failure."
+     }
+    ]
+   }
+  ],
+  "leading_explanations": [
+   {
+    "step": 2,
+    "component": "orders-api",
+    "mechanism": "connection_pool_exhaustion",
+    "cause_status": "MECHANISM_ONLY",
+    "trigger": null,
+    "grade": "LOW"
+   },
+   {
+    "step": 3,
+    "component": "orders-api",
+    "mechanism": "connection_pool_exhaustion",
+    "cause_status": "IDENTIFIED",
+    "trigger": "chg-1042 changed database.max_connections on orders-api from 50 to 10",
+    "grade": "MEDIUM"
+   }
+  ],
+  "footing": {
+   "records": 8,
+   "origins": [
+    "change-tracker",
+    "config-pipeline",
+    "orders-api"
+   ],
+   "independence": [
+    "UNKNOWN"
+   ],
+   "circular": false,
+   "note": "Records of one origin are one witness, however many there are."
+  },
+  "change_history": [
+   {
+    "component": "orders-api",
+    "coverage": "PARTIAL",
+    "states": {
+     "orders-api": "RETRIEVED"
+    },
+    "missing": [
+     "no dependency record says what feeds orders-api"
+    ],
+    "unrelated_changes": 1,
+    "change_sources_read": 1,
+    "dependencies_known": false,
+    "unread": []
+   }
+  ],
+  "known_limitations": [
+   "The change history behind the named cause is not complete, see change_history. A change that no record shows cannot be ruled out."
+  ],
+  "timeline_review": {
+   "events": [
+    {
+     "at": "2026-01-15T08:40:00Z",
+     "evidence": "changes.json#1",
+     "origin": "change-tracker",
+     "component": "notifications-worker",
+     "kind": "change",
+     "order": "FIRST"
+    },
+    {
+     "at": "2026-01-15T09:06:00Z",
+     "evidence": "changes.json#2",
+     "origin": "change-tracker",
+     "component": "orders-api",
+     "kind": "change",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-01-15T09:06:05Z",
+     "evidence": "logs/events.log#3",
+     "origin": "orders-api",
+     "component": "config-pipeline",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-01-15T09:07:00Z",
+     "evidence": "logs/events.log#4",
+     "origin": "orders-api",
+     "component": "orders-api",
+     "kind": "log",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-01-15T09:08:00Z",
+     "evidence": "logs/events.log#5",
+     "origin": "orders-api",
+     "component": "orders-api",
+     "kind": "log",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-01-15T09:10:00Z",
+     "evidence": "logs/events.log#6",
+     "origin": "orders-api",
+     "component": "orders-api",
+     "kind": "log",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-01-15T09:12:00Z",
+     "evidence": "logs/events.log#7",
+     "origin": "orders-api",
+     "component": "orders-api",
+     "kind": "log",
+     "order": "AFTER"
+    },
+    {
+     "at": "2026-01-15T09:12:00Z",
+     "evidence": "signals.json#1",
+     "origin": "monitoring-feed",
+     "component": "orders-api",
+     "kind": "signal",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-01-15T09:12:05Z",
+     "evidence": "logs/events.log#8",
+     "origin": "orders-api",
+     "component": "orders-api",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-01-15T09:12:10Z",
+     "evidence": "signals.json#2",
+     "origin": "monitoring-feed",
+     "component": "orders-api",
+     "kind": "signal",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2026-01-15T09:14:00Z",
+     "evidence": "logs/events.log#10",
+     "origin": "orders-api",
+     "component": "orders-db",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    }
+   ],
+   "events_left_out": 0,
+   "gaps": [],
+   "conflicts": [],
+   "undated": 0,
+   "clock_limit_minutes": 5.0,
+   "note": "Order alone is not a cause. UNCERTAIN means that two clocks recorded the events too close together to say which came first."
+  },
+  "copies_skipped": [],
   "reads_used": 4,
+  "reads_in_earlier_rounds": 5,
+  "reads_in_total": 9,
+  "read_limit_in_total": 25,
   "sources_available": 6,
   "tool_calls": 4,
+  "requests_sent": 0,
+  "evidence_kept": [],
   "model_usage": {
    "provider": null,
    "model": null,
    "calls": 0,
    "input_tokens": 0,
    "output_tokens": 0
-  }
+  },
+  "timing": [
+   {
+    "step": "S01",
+    "at": "2026-12-29T18:02:58.058Z",
+    "duration_ms": 12.4
+   },
+   {
+    "step": "S02",
+    "at": "2026-12-29T18:02:58.075Z",
+    "duration_ms": 28.6
+   },
+   {
+    "step": "S03",
+    "at": "2026-12-29T18:02:58.142Z",
+    "duration_ms": 13.9
+   },
+   {
+    "step": "S04",
+    "at": "2026-12-29T18:02:58.232Z",
+    "duration_ms": 14.1
+   }
+  ],
+  "actions": [
+   {
+    "id": "A001",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "What was reported as abnormal? signals.json should hold the alert.",
+    "refs": [
+     "signals.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A002",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "READ: 2 record(s).",
+    "refs": [
+     "signals.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A003",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "INSUFFICIENT_EVIDENCE",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A004",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "0 status change(s), 0 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A005",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "Did orders-api actually fail? logs/events.log should hold logs.",
+    "refs": [
+     "logs/events.log"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A006",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "READ: 10 record(s).",
+    "refs": [
+     "logs/events.log"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A007",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "orders-api: connection_pool_exhaustion [LOW 0.40]",
+    "refs": [
+     "logs/events.log#4",
+     "logs/events.log#5",
+     "logs/events.log#6",
+     "logs/events.log#7",
+     "logs/events.log#8",
+     "signals.json#1",
+     "signals.json#2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A008",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "1 status change(s), 1 explanation(s) in all.",
+    "refs": [
+     "E1"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A009",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "What set off the failure in orders-api? changes.json should hold change records.",
+    "refs": [
+     "changes.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A010",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "READ: 2 record(s).",
+    "refs": [
+     "changes.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A011",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
+    "refs": [
+     "changes.json#2",
+     "logs/events.log#3",
+     "logs/events.log#4",
+     "logs/events.log#5",
+     "logs/events.log#6",
+     "logs/events.log#7",
+     "logs/events.log#8",
+     "signals.json#1",
+     "signals.json#2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A012",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "2 status change(s), 3 explanation(s) in all.",
+    "refs": [
+     "E2",
+     "E3"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A013",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "The diagnosis rests on change-tracker, orders-api. Does anything else agree? config/app.yaml should hold configuration, from an origin not read yet.",
+    "refs": [
+     "config/app.yaml"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A014",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "READ: 8 record(s).",
+    "refs": [
+     "config/app.yaml"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A015",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.85]",
+    "refs": [
+     "changes.json#2",
+     "config/app.yaml#4",
+     "logs/events.log#3",
+     "logs/events.log#4",
+     "logs/events.log#5",
+     "logs/events.log#6",
+     "logs/events.log#7",
+     "logs/events.log#8",
+     "signals.json#1",
+     "signals.json#2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A016",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "0 status change(s), 3 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A017",
+    "agent": "ORCHESTRATOR",
+    "action": "STOP",
+    "step": null,
+    "status": "DONE",
+    "detail": "Every readable source was read.",
+    "refs": [
+     "ALL_READ"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A018",
+    "agent": "REMEDIATION_PLANNER",
+    "action": "RECOMMEND",
+    "step": null,
+    "status": "DONE",
+    "detail": "Set database.max_connections on orders-api back from 10 to 50.",
+    "refs": [
+     "orders-api"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A019",
+    "agent": "VALIDATION_AGENT",
+    "action": "VALIDATE_PLAN",
+    "step": null,
+    "status": "DONE",
+    "detail": "PASS: 9 of 9 checks of the plan passed.",
+    "refs": [
+     "orders-api"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A020",
+    "agent": "TIMELINE_ANALYZER",
+    "action": "ORDER_EVENTS",
+    "step": null,
+    "status": "DONE",
+    "detail": "11 event(s), 0 gap(s), 0 conflicting time(s).",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   }
+  ]
  },
  "reviewer_question": {
   "question": "Does this still hold without the metrics?",
-  "answer": "Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, MEDIUM. 2 retrieved record(s) mention this. None of them is a change that could be tested as a cause.",
+  "answer": "Without metrics.json, the cause and its grade stay the same. 2 retrieved record(s) mention this. None of them is a change that could be tested as a cause.",
   "changes_examined": [],
   "records": [
    {
@@ -1291,7 +2045,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-BFDBAE952F8B",
+ "package_id": "PKG-67B9602EB420",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -1321,7 +2075,7 @@
    "stage": "Remediation planning",
    "module": "remediation/build.py",
    "uses_model": false,
-   "did": "Wrote one specific recommendation."
+   "did": "Wrote one specific recommendation. The validation agent passed its plan on 9 checks."
   },
   {
    "stage": "Approval package",
@@ -1330,5 +2084,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "c57ff726132adeb28dd0dd4c0e88b9f6fe36f04c63449c7bef346f1949838a02"
+ "package_sha256": "14c600266301a6764ffeefd88e8669940393e0a78445f9f7553cc2329c3e79da"
 }

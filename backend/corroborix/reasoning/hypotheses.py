@@ -13,7 +13,7 @@ from corroborix.intake.model import Observation
 from corroborix.topology import same_component
 
 from .assess import Assessment, Finding
-from .causal import Trigger, describe_change
+from .causal import CLOCK_SKEW, Trigger, describe_change
 from .facts import TRAFFIC, is_failure, is_health
 
 
@@ -90,6 +90,7 @@ def hypotheses(finding: Finding, result: Assessment, observations: Sequence[Obse
         rows.append(_row(finding.self_rooted, status, "The evidence states it directly." if not finding.condition else "It was unhealthy first.",
                          component=origin, supports=finding.chain[0].evidence))
     rows += [_change(item, "UNRESOLVED", "It explains the failure equally well.") for item in finding.rivals]
+    rows += [_change(item, "LESS_LIKELY" if sure else "UNRESOLVED", item.undecided) for item in finding.undecided[:4]]
     for item in finding.ruled_out[:6]:
         failed = [check.explanation for check in item.checks if check.result == "FAIL"]
         rows.append(_change(item, "REJECTED" if failed else "LESS_LIKELY",
@@ -119,13 +120,15 @@ def knowledge(finding: Finding, result: Assessment, tested: Sequence[dict[str, A
                        if check.name in ("compatibility", "counterfactual") and check.result in ("PASS", "SUPPORTED")]
     inferences += [{"statement": link.statement, "evidence": link.evidence} for link in finding.chain
                    if link.role == "impact" and "was affected" not in link.statement]
-    assumed = ["Clocks of different sources agree. The order of events depends on it."]
+    assumed = [f"Clocks of different sources agree to within {CLOCK_SKEW.total_seconds() / 60:.0f} minutes. A smaller gap between two sources does not prove an order."]
     if finding.candidate and finding.candidate.series:
         assumed.append("The earlier readings show normal behaviour. No longer history was retrieved.")
     if result.graph.edges():
         assumed.append("The retrieved dependencies are complete.")
     if len(finding.origins.get("mechanism", [])) > 1:
         assumed.append("Origins that record no relation to each other are independent.")
+    facts += [{"statement": f"{len(item.failures)} earlier failure record(s) of {item.component} are history: it worked again from {item.at:%H:%M:%S}. "
+               "They explain nothing here.", "evidence": [*item.failures[:2], *item.shown_by[:2]]} for item in result.history]
     unknown = list(dict.fromkeys([*(text for row in tested if row["status"] in ("UNRESOLVED", "SELECTED", "LEADING") for text in row["missing"]), *result.missing]))
     return {"observed_facts": facts, "inferences": inferences, "assumptions": [{"statement": text, "evidence": []} for text in assumed],
             "unknowns": [{"statement": text, "evidence": []} for text in unknown[:8]]}

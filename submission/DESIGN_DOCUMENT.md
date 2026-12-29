@@ -12,16 +12,18 @@ One fault produces many alerts and log lines. A tool that counts them all become
 | --- | --- | --- |
 | Monitor | Learns what is normal from earlier readings. Opens a case for repeated failures, faults that come and go, silence, or a lasting slowdown | `live/`, `intake/live.py` |
 | Intake | Hashes, masks and parses every file into records with a time, component, origin and source | `intake/`, `security/` |
-| Investigation | Chooses what to read next, within a budget of 20 reads | `agent/` |
+| Investigation | Chooses what to ask next, reads it, and diagnoses again, within 20 reads a round | `agent/`, `intake/live.py` |
 | Reasoning | Causal tests, trace analysis, confidence, stability | `reasoning/`, `topology/` |
 | Verification | 11 checks. A failed check turns the recommendation into read-only checks | `reasoning/verify.py` |
-| Remediation, approval | Recommendation, sealed package, signed-in decision | `remediation/`, `approval/` |
+| Remediation | Recommendation with risk, validation criteria and rollback | `remediation/` |
+| Validation agent | Checks that plan against the evidence before the seal. If it fails, the change is withdrawn and cannot be approved | `agent/validator.py` |
+| Approval | Sealed package, signed-in decision | `approval/` |
 
 It runs as one process with a SQLite file, a dashboard and a command line. These are stages of one program, not separate AI agents.
 
 ## 2. Investigation framework
 
-After every read, Corroborix diagnoses again and lists its open questions, weakest link first. The planner reads the unread source most likely to answer the first one. Typical questions are:
+After every read, Corroborix diagnoses again and lists its open questions, weakest link first. The planner reads the unread source most likely to answer the first one. Of a live service, only the address is known until then: one read is one GET request, and its answer is masked, frozen and diagnosed before the next is chosen. So two incidents with the same alert take different paths as soon as their first answers differ. A test compares the trace with the server's own request log. Typical questions are:
 
 1. What was reported as abnormal, and did it actually fail?
 2. Is the service that feeds it failing too?
@@ -29,7 +31,7 @@ After every read, Corroborix diagnoses again and lists its open questions, weake
 4. Does a second, independent origin agree?
 5. Could an unread source hold a rival cause?
 
-The loop stops when nothing unread could change the answer, or the budget is used. Each step records its reason, the hypothesis tested, what was found and what changed.
+The loop stops when nothing unread could change the answer, or the budget is used. Each step records its question, tool, address, what was found and which hypotheses changed. The dashboard shows exactly these records.
 
 **Four tests for a cause.** Every retrieved change is a hypothesis, and must pass all four:
 
@@ -46,7 +48,7 @@ The last test uses arithmetic when the evidence has numbers. Otherwise "worked b
 
 **Traces.** Each service is judged on its own time, without the time it waited for others, so a slow database is named and not its caller.
 
-**Confidence.** Fixed points for seven criteria, shown in every package. HIGH needs 0.85, a passing counterfactual, two origins and no conflicts. MEDIUM needs 0.60. The score is not a probability. Each origin is then removed in turn, and the package names any origin the answer depends on.
+**Confidence.** Fixed points for seven criteria, shown in every package. HIGH for a cause needs 0.85, a passing counterfactual, no conflicts and two origins that are `VERIFIED_INDEPENDENT`. Two origins that are only recorded or declared are not enough. Nothing verifies independence yet, so a cause is graded MEDIUM at most. MEDIUM needs 0.60. The score is not a probability. Each origin is then removed in turn, and the package names any origin the answer depends on.
 
 ## 3. Investigation templates
 
@@ -102,7 +104,7 @@ We tried it on a small incident where a partition key was changed. Without the f
 - **Unsafe files are refused:** paths that escape the folder, links, encrypted entries, oversized files and decompression bombs.
 - **Recommended values come from cited records** or arithmetic on them. Each recommendation has steps, risk, reach, pass and fail limits, and rollback.
 - **Only signed-in approvers decide,** with a reason and the package's exact SHA-256. A changed, replaced or already decided package is refused. Decisions and refused attempts are chained by hash.
-- **Sending back** starts a new round. The reviewer can ask a question or withdraw a source: "Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, MEDIUM."
+- **Sending back** starts a new round. The reviewer can ask a question or withdraw a source: "Without changes.json, the result changes from IDENTIFIED, MEDIUM to MECHANISM_ONLY, LOW." A live case keeps its earlier evidence, and asks first about the component that the question names. All rounds of a case share 25 reads.
 
 ## 7. Results
 
@@ -112,18 +114,18 @@ All incidents are synthetic and written by us. On 20 held-out incidents with thr
 | --- | --- | --- | --- |
 | 60/60 | 27/27 | 27/39 | 21/21 |
 
-Two earlier unseen sets scored worse: 22 of 28 and 15 of 18 named causes were right. Their misses led to general fixes. On the live demo platform, nine faults gave 8 of 9 right at first and 9 of 9 after a fix. All first scores are in [the results](../evaluation/RESULTS.md).
+Two earlier unseen sets scored worse: 22 of 28 and 15 of 18 named causes were right. Their misses led to general fixes. On the live demo platform, nine faults gave 8 of 9 right at first and 9 of 9 after a fix. All first scores are in [the results](../evaluation/RESULTS.md). These are scores of the version before the last changes. The current one has stricter evidence rules. Run again on the same sets, it still names no wrong cause but names fewer: 12 of 39 on the held-out set, all right.
 
 ## 8. Known limits
 
 - **No production system has been connected,** so real incidents will be harder.
-- **It misses causes.** About a third of the nameable causes in the held-out set were not named. We chose abstaining over guessing.
+- **It misses causes.** The current engine does not name about two thirds of the nameable causes in the held-out set. We chose abstaining over guessing.
 - **Everyday wording is hard.** On 27 outage summaries written by others, the failure type was right for 10 and wrong for 3.
 - **Origins are recorded, not verified.** A hidden shared source can count twice.
 - **Slow database lookups are covered narrowly.** Only changes to indexes, partitions, statistics or query plans are accepted as their cause. Another cause, such as less CPU or a disabled cache, is wrongly ruled out.
-- **The read limit binds.** After 20 reads in a round it stops, and lists the sources that it did not read.
 - **"Normal" comes from recent readings,** so a daily busy hour can look like an incident.
 - **Confidence is not calibrated.** Masking matches patterns and can miss unusual formats.
+- **The read limit binds.** In our live demo it stops at 20 reads with sources left, and lists them.
 - **Small scale:** one computer, one process.
 
 Next steps: real incidents, single sign-on, connectors for common monitoring tools, and a check for hidden shared origins.
