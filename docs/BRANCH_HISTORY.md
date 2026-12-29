@@ -20,7 +20,7 @@ On 28 December 2026 the project's branches were reduced to `main` and `develop`.
 - **Commits:** each branch tip is an ancestor of `main`, so no commit is missing.
 - **Files:** every path in every branch tip still exists in `main`.
 - **Code:** every function, class and type in every branch still exists in `main`. One was renamed: `_open` in `approval/store.py` became `open`.
-- **Merges:** one merge had a conflict, in the README's limitations list (`c491c47`). Both sides were kept, apart from a full stop.
+- **Merges:** one merge had a conflict, in the README's limitations list (`386ea22`). Both sides were kept, apart from a full stop.
 - **Files removed earlier:** four hand-written files had been deleted before these branches ended. They are restored in [`backend/docs-level-1/archive`](../backend/docs-level-1/archive). A fifth, `frontend/tsconfig.tsbuildinfo`, is produced by the build and stays in the history only.
 
 ## Open an earlier version

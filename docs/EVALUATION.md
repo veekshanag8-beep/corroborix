@@ -1,7 +1,7 @@
 # Self-evaluation
 
 27 December 2026. **We scored ourselves, so read this as a checklist with evidence, not as a judge's result.** "Before" is commit
-`678de8b`, the version in the [audit](ARCHITECTURE_AUDIT.md). A point is given only for something that ran and was checked.
+`719ba0b`, the version in the [audit](ARCHITECTURE_AUDIT.md). A point is given only for something that ran and was checked.
 All test incidents are simulated.
 
 ## Score

@@ -45,7 +45,7 @@ One second-look label was corrected after its first run: the error said "API ver
 
 ## Everyday wording
 
-People write "the drive filled up", not `ENOSPC`. The rules for this were frozen in commit 3bc4edb, then scored once on text written by other people: one message, no log level, no metric.
+People write "the drive filled up", not `ENOSPC`. The rules for this were frozen in commit c3835bb, then scored once on text written by other people: one message, no log level, no metric.
 
 | Text the rules had not seen | Before | Now |
 | --- | --- | --- |

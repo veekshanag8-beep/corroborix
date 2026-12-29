@@ -1,6 +1,6 @@
 # Phase 4 integration contract
 
-**Version 1, 29 December 2026.** Built on the frozen Phase 3 candidate: base `7f2038f148e1050917fa614e8044e448c261d07e`, engine
+**Version 1, 29 December 2026.** Built on the frozen Phase 3 candidate: base `51a4b6875785e8595de6eb8d69857a9ce6144111`, engine
 `13d5c01b4d706e26bb30571980d41e8c6a7c3c4bf78a6233ce03ec181a75e380`.
 
 **The rule.** The two workstreams meet in one place: the **sealed package** that `CaseService` returns and `/review` serves. It already existed. Phase 4 adds one key,
