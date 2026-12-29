@@ -1,9 +1,9 @@
-# Approval package: mvp-incident-ece58a3200, revision 1
+# Approval package: mvp-incident-64800bc915, revision 1
 
-**Package:** PKG-B886D041DBF1  
+**Package:** PKG-63FBB3CB5372  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** HIGH (1.00)  
-**Confidence in the cause:** HIGH (1.00)  
+**Confidence in the cause:** MEDIUM (1.00)  
 **Severity:** SEV3 (requests or capacity are affected)  
 **Failure domain:** Infrastructure or configuration change  
 **Decision:** PENDING
@@ -34,7 +34,7 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 |---|---|---|
 | order | PASS | The change came 60 s before the first failure. |
 | place | PASS | The change was made to orders-api itself. |
-| compatibility | PASS | A change to 'max\_conn' can lead to this failure. |
+| compatibility | PASS | A change to 'max\_conn' can lead to this failure. The failure reports the new limit of 10, and orders-api worked under 50. |
 | counterfactual | PASS | Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. |
 
 ## Explanations compared
@@ -59,12 +59,12 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 **Concluded**
 
 - chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#3`, `config/app.yaml#4` and 3 more)
-- A change to 'max\_conn' can lead to this failure. (`changes.json#2`)
+- A change to 'max\_conn' can lead to this failure. The failure reports the new limit of 10, and orders-api worked under 50. (`changes.json#2`, `logs/events.log#4`)
 - Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#4`)
 
 **Taken for granted**
 
-- Clocks of different sources agree. The order of events depends on it.
+- Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.
 - The earlier readings show normal behaviour. No longer history was retrieved.
 - Origins that record no relation to each other are independent.
 
@@ -92,7 +92,7 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 
 ### Risk: medium
 
-- Diagnosis confidence, low: The diagnosis is graded HIGH (1.00).
+- Diagnosis confidence, medium: The diagnosis is graded MEDIUM (1.00).
 - Diagnosis stability, medium: The cause cannot be established without change-tracker. Check that source first.
 - Reversibility, low: One recorded value changes, and 10 can be put back. (`changes.json#2`)
 - Blast radius, medium: No dependency map was retrieved, so the reach is unknown.
@@ -164,6 +164,24 @@ Then check: The component returns to the behaviour recorded in this package, wit
 - Limit of this rollback: It does not repair anything written while the change was live.
 - Limit of this rollback: No dependency map was retrieved, so effects elsewhere may go unnoticed.
 
+## Check of the plan
+
+Result: **pass**. If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.
+
+- PASS: the plan is complete. It has an action, validation criteria and a rollback, and nothing was executed.
+- PASS: every cited record was retrieved. 14 cited record(s) exist.
+- PASS: the proposed values come from the evidence. 50 is recorded as the value before the change. (`changes.json#2`)
+- PASS: criterion 'connection pool utilisation'. Passes if below 85%. This was not so in the incident, and is so in normal operation. (`changes.json#2`, `logs/events.log#4`)
+- PASS: criterion 'http\_5xx\_rate on orders-api'. Passes if at most 0.0095. This was not so in the incident, and is so in normal operation. (`metrics.json#2`, `metrics.json#3` and 1 more)
+- PASS: criterion 'request\_latency\_p95\_ms on orders-api'. Passes if at most 266. This was not so in the incident, and is so in normal operation. (`metrics.json#8`, `metrics.json#9` and 1 more)
+- PASS: criterion 'the original error'. Passes if 0 occurrences. This was not so in the incident, and is so in normal operation. (`logs/events.log#4`)
+- PASS: the criteria can tell success from failure. At least one was violated during the incident.
+- PASS: the procedure is complete. It says what to confirm first, for how long to watch, and that every measure must pass.
+- PASS: the rollback restores the right state. It goes back to 10. (`changes.json#2`)
+- PASS: the rollback conditions agree with the criteria. Each is a criterion that was not met, or a new failure downstream.
+- Assumed: connection pool utilisation: 85% is a review policy limit, not taken from the evidence.
+- Assumed: Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence.
+
 ## How the confidence was scored
 
 | Criterion | Points | Reason |
@@ -202,8 +220,8 @@ Each origin was removed in turn and the diagnosis repeated.
 |---|---|---|
 | change-tracker | abstains | The cause could no longer be established. |
 | config-pipeline | unchanged | Same cause and grade. |
-| metrics-collector | weaker | Same cause, HIGH to MEDIUM. |
-| orders-api | weaker | Same cause, HIGH to MEDIUM. |
+| metrics-collector | unchanged | Same cause and grade. |
+| orders-api | unchanged | Same cause and grade. |
 
 ## Missing evidence
 
@@ -211,17 +229,39 @@ Each origin was removed in turn and the diagnosis repeated.
 
 ## Investigation steps
 
+Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.
+
 1. Read `signals.json`. What was reported as abnormal? 2 record(s); none cited yet. No change to the verdict.
 2. Read `metrics.json`. Did orders-api actually fail? 36 record(s); 11 now cited (metrics.json\#14, metrics.json\#15, metrics.json\#16). Verdict moved from INSUFFICIENT\_EVIDENCE to CONFIRMED\_INCIDENT.
 3. Read `changes.json`. What set off the failure in orders-api? 2 record(s); 1 now cited (changes.json\#2). Found what set off the failure.
-4. Read `logs/events.log`. Everything about the failure comes from one origin (metrics-collector). Does another agree? 10 record(s), 5 showing failure; 6 now cited (logs/events.log\#3, logs/events.log\#4, logs/events.log\#5). Supports the explanation: mechanism seen by a second origin, trigger seen by a second origin.
+4. Read `logs/events.log`. What would settle this? orders-api received more work than usual. 10 record(s), 5 showing failure; 6 now cited (logs/events.log\#3, logs/events.log\#4, logs/events.log\#5). Supports the explanation: mechanism seen by a second origin, trigger seen by a second origin.
 5. Read `config/app.yaml`. The diagnosis rests on change-tracker. Does anything else agree? 8 record(s); 1 now cited (config/app.yaml\#4). Consistent with the explanation; no change to its grade.
 
-Every readable source was read.
+Every readable source was read. Reads: 5 in this round, 5 of at most 25 for the whole case.
+
+### How the explanations changed
+
+- orders-api received more work than usual. Unresolved (step 2).
+- chg-1042 changed database.max\_connections on orders-api from 50 to 10, and this caused it. Selected (step 3).
+- chg-1039 changed retry.max\_attempts on notifications-worker from 3 to 5, and this caused it. Rejected (step 3).
+
+### Still open
+
+- What would settle this? orders-api received more work than usual.
+- The diagnosis rests on change-tracker. Does anything else agree?
+
+### Doubts about the times
+
+- 12 event(s) follow another so closely, by another clock, that their order is not known.
+
+### Known limitations
+
+- Held at MEDIUM. HIGH needs two origins that are VERIFIED\_INDEPENDENT. Two origins were recorded here, but whether they are independent is not verified, and a relation that is UNKNOWN or only declared does not count.
+- The change history behind the named cause is not complete, see change\_history. A change that no record shows cannot be ruled out.
 
 ## Record
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `dc17944576e4827baf6d233810ac5d09c351b262a2f4c0033442f1ba04606b55`
+- Package SHA-256: `9947f3441835c4d35e713932b9edf801c83294dd794b17d5ce9cb4a0cbed3d1e`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

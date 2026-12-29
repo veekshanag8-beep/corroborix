@@ -46,11 +46,11 @@ Planner: rules. Tool calls: 5. Model calls: 0. Tokens: 0 in, 0 out.
 - **Effect:** Found what set off the failure.
 - **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 0.75]
 
-## 4. Everything about the failure comes from one origin (metrics-collector). Does another agree?
+## 4. What would settle this? orders-api received more work than usual.
 
 - **Tool called:** `read_text` on `logs/events.log` (read-only)
-- **Why:** logs/events.log should hold logs, from an origin not read yet.
-- **Testing:** connection_pool_exhaustion
+- **Why:** logs/events.log should hold logs.
+- **Testing:** orders-api received more work than usual.
 - **Found:** 10 record(s), 5 showing failure; 6 now cited (logs/events.log#3, logs/events.log#4, logs/events.log#5).
 - **Evidence returned and used:**
   - `logs/events.log#10` 2026-01-15T09:14:00Z INFO orders-db instance=orders-db-1 "healthcheck ok latency_ms=13 active_connections=24 max_connections=200"
@@ -60,7 +60,7 @@ Planner: rules. Tool calls: 5. Model calls: 0. Tokens: 0 in, 0 out.
   - `logs/events.log#6` 2026-01-15T09:10:00Z ERROR orders-api instance=orders-api-1 "connection acquisition timed out after 3000ms pool_utilization=0.94"
   - and 2 more, in the approval package
 - **Effect:** Supports the explanation: mechanism seen by a second origin, trigger seen by a second origin.
-- **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [HIGH 1.00]
+- **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 1.00]
 
 ## 5. The diagnosis rests on change-tracker. Does anything else agree?
 
@@ -72,7 +72,7 @@ Planner: rules. Tool calls: 5. Model calls: 0. Tokens: 0 in, 0 out.
   - `config/app.yaml#2` service.replicas=2
   - `config/app.yaml#4` database.max_connections=10
 - **Effect:** Consistent with the explanation; no change to its grade.
-- **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [HIGH 1.00]
+- **After:** orders-api: connection_pool_exhaustion caused by chg-1042 changed database.max_connections on orders-api from 50 to 10 [MEDIUM 1.00]
 
 ## Hypotheses opened and closed
 
@@ -86,5 +86,5 @@ Planner: rules. Tool calls: 5. Model calls: 0. Tokens: 0 in, 0 out.
 
 - Without `change-tracker` (2 records): The cause could no longer be established.
 - Without `config-pipeline` (8 records): Same cause and grade.
-- Without `metrics-collector` (36 records): Same cause, HIGH to MEDIUM.
-- Without `orders-api` (10 records): Same cause, HIGH to MEDIUM.
+- Without `metrics-collector` (36 records): Same cause and grade.
+- Without `orders-api` (10 records): Same cause and grade.

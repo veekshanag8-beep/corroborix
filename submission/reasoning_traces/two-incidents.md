@@ -53,7 +53,7 @@ Planner: rules. Tool calls: 4. Model calls: 0. Tokens: 0 in, 0 out.
   - `runs.json#3` run_id=B1, job=invoice_ingest, started_at=2027-03-04T12:39:00Z, ended_at=2027-03-04T12:42:00Z, status=SUCCESS
   - `runs.json#4` run_id=B2, job=invoice_ingest, started_at=2027-03-04T13:05:00Z, ended_at=2027-03-04T13:08:00Z, status=FAILED
 - **Effect:** Supports the explanation: mechanism seen by a second origin, failure would not have happened otherwise.
-- **After:** depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [HIGH 0.90]
+- **After:** depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.90]
 
 ## Hypotheses opened and closed
 
@@ -75,4 +75,4 @@ Planner: rules. Tool calls: 4. Model calls: 0. Tokens: 0 in, 0 out.
 
 - Without `depot-worker` (1 records): The cause could no longer be established.
 - Without `file:changes.json` (2 records): The cause could no longer be established.
-- Without `file:runs.json` (4 records): Same cause, HIGH to MEDIUM.
+- Without `file:runs.json` (4 records): Same cause and grade.

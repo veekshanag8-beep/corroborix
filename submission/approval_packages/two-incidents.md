@@ -1,9 +1,9 @@
 # Approval package: two-incidents-67fb568fa7, revision 1
 
-**Package:** PKG-EF809C3FE21C  
+**Package:** PKG-20FE9D9D7533  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** HIGH (1.00)  
-**Confidence in the cause:** HIGH (0.90)  
+**Confidence in the cause:** MEDIUM (0.90)  
 **Severity:** SEV3 (the alert is marked high; runs are failing outright)  
 **Failure domain:** Authentication, permissions or connectivity  
 **Decision:** PENDING
@@ -57,7 +57,7 @@ CHG-11 on depot\_worker: Revoked role on yard\_mart. As a result, depot\_worker 
 
 **Taken for granted**
 
-- Clocks of different sources agree. The order of events depends on it.
+- Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.
 - Origins that record no relation to each other are independent.
 
 **Not known**
@@ -84,7 +84,7 @@ You need to decide:
 
 ### Risk: medium
 
-- Diagnosis confidence, low: The diagnosis is graded HIGH (0.90).
+- Diagnosis confidence, medium: The diagnosis is graded MEDIUM (0.90).
 - Diagnosis stability, medium: The cause cannot be established without depot-worker, file:changes.json. Check that source first.
 - Reversibility, medium: A rollback may carry other changes from the same release. (`changes.json#1`)
 - Security, medium: Access is being widened or replaced. Confirm that the removal was not deliberate.
@@ -149,6 +149,22 @@ Then check: The component returns to the behaviour recorded in this package, wit
 - Limit of this rollback: It brings the present fault back: Every operation needing this permission keeps failing.
 - Limit of this rollback: It does not repair anything written while the change was live.
 - Limit of this rollback: No dependency map was retrieved, so effects elsewhere may go unnoticed.
+
+## Check of the plan
+
+Result: **pass**. If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.
+
+- PASS: the plan is complete. It has an action, validation criteria and a rollback, and nothing was executed.
+- PASS: every cited record was retrieved. 4 cited record(s) exist.
+- PASS: the proposed values come from the evidence. No value is proposed.
+- PASS: criterion 'runs of depot\_worker'. Passes if the next 2 runs succeed. This was not so in the incident, and is so in normal operation. (`runs.json#2`)
+- PASS: criterion 'the original error'. Passes if 0 occurrences. This was not so in the incident, and is so in normal operation. (`logs/all.jsonl#1`)
+- PASS: the criteria can tell success from failure. At least one was violated during the incident.
+- PASS: the procedure is complete. It says what to confirm first, for how long to watch, and that every measure must pass.
+- PASS: the rollback restores the right state. It goes back to the state recorded just before the change.
+- PASS: the rollback conditions agree with the criteria. Each is a criterion that was not met, or a new failure downstream.
+- Assumed: runs of depot\_worker: 2 runs is a review policy, not taken from the evidence.
+- Assumed: Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence.
 
 ## How the confidence was scored
 
@@ -220,7 +236,7 @@ Result: **warn**. If any check fails, no change is recommended.
 
 **Taken for granted**
 
-- Clocks of different sources agree. The order of events depends on it.
+- Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.
 - Origins that record no relation to each other are independent.
 
 **Not known**
@@ -247,7 +263,7 @@ You need to decide:
 
 ### Risk: medium
 
-- Diagnosis confidence, low: The diagnosis is graded HIGH (0.90).
+- Diagnosis confidence, medium: The diagnosis is graded MEDIUM (0.90).
 - Diagnosis stability, low: No single origin decides the answer.
 - Reversibility, medium: A rollback may carry other changes from the same release. (`changes.json#2`)
 - Blast radius, medium: No dependency map was retrieved, so the reach is unknown.
@@ -312,6 +328,22 @@ Then check: The component returns to the behaviour recorded in this package, wit
 - Limit of this rollback: It does not repair anything written while the change was live.
 - Limit of this rollback: No dependency map was retrieved, so effects elsewhere may go unnoticed.
 
+## Check of the plan
+
+Result: **pass**. If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.
+
+- PASS: the plan is complete. It has an action, validation criteria and a rollback, and nothing was executed.
+- PASS: every cited record was retrieved. 4 cited record(s) exist.
+- PASS: the proposed values come from the evidence. No value is proposed.
+- PASS: criterion 'runs of invoice\_ingest'. Passes if the next 2 runs succeed. This was not so in the incident, and is so in normal operation. (`runs.json#4`)
+- PASS: criterion 'the original error'. Passes if 0 occurrences. This was not so in the incident, and is so in normal operation. (`logs/all.jsonl#2`)
+- PASS: the criteria can tell success from failure. At least one was violated during the incident.
+- PASS: the procedure is complete. It says what to confirm first, for how long to watch, and that every measure must pass.
+- PASS: the rollback restores the right state. It goes back to the state recorded just before the change.
+- PASS: the rollback conditions agree with the criteria. Each is a criterion that was not met, or a new failure downstream.
+- Assumed: runs of invoice\_ingest: 2 runs is a review policy, not taken from the evidence.
+- Assumed: Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence.
+
 ## How the confidence was scored
 
 | Criterion | Points | Reason |
@@ -350,7 +382,7 @@ Each origin was removed in turn and the diagnosis repeated.
 |---|---|---|
 | depot-worker | abstains | The cause could no longer be established. |
 | file:changes.json | abstains | The cause could no longer be established. |
-| file:runs.json | weaker | Same cause, HIGH to MEDIUM. |
+| file:runs.json | unchanged | Same cause and grade. |
 
 ## Missing evidence
 
@@ -358,16 +390,41 @@ Each origin was removed in turn and the diagnosis repeated.
 
 ## Investigation steps
 
+Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.
+
 1. Read `alert.json`. What was reported as abnormal? 1 record(s); none cited yet. No change to the verdict.
 2. Read `logs/all.jsonl`. Did depot\_worker actually fail? 2 record(s), 2 showing failure; 2 now cited (logs/all.jsonl\#1, logs/all.jsonl\#2). Verdict moved from INSUFFICIENT\_EVIDENCE to CONFIRMED\_INCIDENT.
 3. Read `changes.json`. What set off the failure in depot\_worker? 2 record(s); 2 now cited (changes.json\#1, changes.json\#2). Found what set off the failure.
 4. Read `runs.json`. Would it have failed without this change? 4 record(s), 2 showing failure; 2 now cited (runs.json\#2, runs.json\#4). Supports the explanation: mechanism seen by a second origin, failure would not have happened otherwise.
 
-Every readable source was read.
+Every readable source was read. Reads: 4 in this round, 4 of at most 25 for the whole case.
+
+### How the explanations changed
+
+- For depot\_worker: Something not in the evidence set off the failure of depot\_worker. Unresolved (step 2), then withdrawn (step 3).
+- For invoice\_ingest: Something not in the evidence set off the failure of invoice\_ingest. Unresolved (step 2), then withdrawn (step 3).
+- For depot\_worker: CHG-11 on depot\_worker: Revoked role on yard\_mart, and this caused it. Selected (step 3).
+- For depot\_worker: CHG-12 on invoice\_ingest: Release 3.0: rewrite build\_label, and this caused it. Rejected (step 3).
+- For invoice\_ingest: CHG-12 on invoice\_ingest: Release 3.0: rewrite build\_label, and this caused it. Selected (step 3).
+- For invoice\_ingest: CHG-11 on depot\_worker: Revoked role on yard\_mart, and this caused it. Rejected (step 3).
+
+### Still open
+
+- Only one origin records the change. Did it really take effect?
+- The diagnosis rests on depot-worker, file:changes.json. Does anything else agree?
+
+### Doubts about the times
+
+- 4 event(s) follow another so closely, by another clock, that their order is not known.
+
+### Known limitations
+
+- Held at MEDIUM. HIGH needs two origins that are VERIFIED\_INDEPENDENT. Two origins were recorded here, but whether they are independent is not verified, and a relation that is UNKNOWN or only declared does not count.
+- The change history behind the named cause is not complete, see change\_history. A change that no record shows cannot be ruled out.
 
 ## Record
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `2efa3ad4659ca94bda9fcc609c1569aa540162bb47286a2ac824b302ffd12ba6`
+- Package SHA-256: `23f19cb3d65c6c004e77ad17b4351016562ddb95426f84b82a88945798714464`
 - Nothing was executed. Corroborix has no means of changing the investigated system.

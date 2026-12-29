@@ -114,14 +114,15 @@ All incidents are synthetic and written by us. On 20 held-out incidents with thr
 | --- | --- | --- | --- |
 | 60/60 | 27/27 | 27/39 | 21/21 |
 
-Two earlier unseen sets scored worse: 22 of 28 and 15 of 18 named causes were right. Their misses led to general fixes. On the live demo platform, nine faults gave 8 of 9 right at first and 9 of 9 after a fix. All first scores are in [the results](../evaluation/RESULTS.md). These are scores of the version before the last changes. The labelled development sets were run again on the current one and still name no wrong cause. The held-out set was not.
+Two earlier unseen sets scored worse: 22 of 28 and 15 of 18 named causes were right. Their misses led to general fixes. On the live demo platform, nine faults gave 8 of 9 right at first and 9 of 9 after a fix. All first scores are in [the results](../evaluation/RESULTS.md). These are scores of the version before the last changes. The current one has stricter evidence rules. Run again on the same sets, it still names no wrong cause but names fewer: 12 of 39 on the held-out set, all right.
 
 ## 8. Known limits
 
 - **No production system has been connected,** so real incidents will be harder.
-- **It misses causes.** About a third of the nameable causes in the held-out set were not named. We chose abstaining over guessing.
+- **It misses causes.** The current engine does not name about two thirds of the nameable causes in the held-out set. We chose abstaining over guessing.
 - **Everyday wording is hard.** On 27 outage summaries written by others, the failure type was right for 10 and wrong for 3.
 - **Origins are recorded, not verified.** A hidden shared source can count twice.
+- **Slow database lookups are covered narrowly.** Only changes to indexes, partitions, statistics or query plans are accepted as their cause. Another cause, such as less CPU or a disabled cache, is wrongly ruled out.
 - **"Normal" comes from recent readings,** so a daily busy hour can look like an incident.
 - **Confidence is not calibrated.** Masking matches patterns and can miss unusual formats.
 - **The read limit binds.** In our live demo it stops at 20 reads with sources left, and lists them.

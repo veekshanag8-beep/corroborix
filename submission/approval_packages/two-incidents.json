@@ -2,7 +2,7 @@
  "schema_version": "corroborix-package-v2",
  "case_id": "two-incidents-67fb568fa7",
  "revision": 1,
- "created_at": "2026-12-28T10:46:00Z",
+ "created_at": "2026-12-29T18:03:01Z",
  "engine": {
   "name": "corroborix",
   "version": "2.0.0",
@@ -203,7 +203,7 @@
     ],
     "assumptions": [
      {
-      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "statement": "Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.",
       "evidence": []
      },
      {
@@ -301,7 +301,7 @@
    },
    "confidence": {
     "question": "Is this the cause?",
-    "grade": "HIGH",
+    "grade": "MEDIUM",
     "score": 0.9,
     "rubric": [
      {
@@ -520,8 +520,8 @@
      "factors": [
       {
        "factor": "diagnosis confidence",
-       "level": "LOW",
-       "reason": "The diagnosis is graded HIGH (0.90).",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.90).",
        "evidence": []
       },
       {
@@ -663,6 +663,7 @@
        "expect": "success",
        "pass_if": "the next 2 runs succeed",
        "fail_if": "a run fails",
+       "assumption": "2 runs is a review policy, not taken from the evidence.",
        "source": "Run history was used in the diagnosis.",
        "evidence": [
         "runs.json#2"
@@ -712,6 +713,78 @@
      ],
      "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
     }
+   },
+   "plan_validation": {
+    "agent": "VALIDATION_AGENT",
+    "question": "Can this plan be checked, and does the evidence support it?",
+    "result": "PASS",
+    "checks": [
+     {
+      "check": "the plan is complete",
+      "result": "PASS",
+      "detail": "It has an action, validation criteria and a rollback, and nothing was executed.",
+      "evidence": []
+     },
+     {
+      "check": "every cited record was retrieved",
+      "result": "PASS",
+      "detail": "4 cited record(s) exist.",
+      "evidence": []
+     },
+     {
+      "check": "the proposed values come from the evidence",
+      "result": "PASS",
+      "detail": "No value is proposed.",
+      "evidence": []
+     },
+     {
+      "check": "criterion 'runs of depot_worker'",
+      "result": "PASS",
+      "detail": "Passes if the next 2 runs succeed. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "runs.json#2"
+      ]
+     },
+     {
+      "check": "criterion 'the original error'",
+      "result": "PASS",
+      "detail": "Passes if 0 occurrences. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "logs/all.jsonl#1"
+      ]
+     },
+     {
+      "check": "the criteria can tell success from failure",
+      "result": "PASS",
+      "detail": "At least one was violated during the incident.",
+      "evidence": []
+     },
+     {
+      "check": "the procedure is complete",
+      "result": "PASS",
+      "detail": "It says what to confirm first, for how long to watch, and that every measure must pass.",
+      "evidence": []
+     },
+     {
+      "check": "the rollback restores the right state",
+      "result": "PASS",
+      "detail": "It goes back to the state recorded just before the change.",
+      "evidence": []
+     },
+     {
+      "check": "the rollback conditions agree with the criteria",
+      "result": "PASS",
+      "detail": "Each is a criterion that was not met, or a new failure downstream.",
+      "evidence": []
+     }
+    ],
+    "failures": [],
+    "assumptions": [
+     "runs of depot_worker: 2 runs is a review policy, not taken from the evidence.",
+     "Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence."
+    ],
+    "rule": "If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.",
+    "withdrawn": null
    }
   },
   {
@@ -803,7 +876,7 @@
     ],
     "assumptions": [
      {
-      "statement": "Clocks of different sources agree. The order of events depends on it.",
+      "statement": "Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.",
       "evidence": []
      },
      {
@@ -901,7 +974,7 @@
    },
    "confidence": {
     "question": "Is this the cause?",
-    "grade": "HIGH",
+    "grade": "MEDIUM",
     "score": 0.9,
     "rubric": [
      {
@@ -1120,8 +1193,8 @@
      "factors": [
       {
        "factor": "diagnosis confidence",
-       "level": "LOW",
-       "reason": "The diagnosis is graded HIGH (0.90).",
+       "level": "MEDIUM",
+       "reason": "The diagnosis is graded MEDIUM (0.90).",
        "evidence": []
       },
       {
@@ -1255,6 +1328,7 @@
        "expect": "success",
        "pass_if": "the next 2 runs succeed",
        "fail_if": "a run fails",
+       "assumption": "2 runs is a review policy, not taken from the evidence.",
        "source": "Run history was used in the diagnosis.",
        "evidence": [
         "runs.json#4"
@@ -1304,6 +1378,78 @@
      ],
      "verify": "The component returns to the behaviour recorded in this package, with no additional errors."
     }
+   },
+   "plan_validation": {
+    "agent": "VALIDATION_AGENT",
+    "question": "Can this plan be checked, and does the evidence support it?",
+    "result": "PASS",
+    "checks": [
+     {
+      "check": "the plan is complete",
+      "result": "PASS",
+      "detail": "It has an action, validation criteria and a rollback, and nothing was executed.",
+      "evidence": []
+     },
+     {
+      "check": "every cited record was retrieved",
+      "result": "PASS",
+      "detail": "4 cited record(s) exist.",
+      "evidence": []
+     },
+     {
+      "check": "the proposed values come from the evidence",
+      "result": "PASS",
+      "detail": "No value is proposed.",
+      "evidence": []
+     },
+     {
+      "check": "criterion 'runs of invoice_ingest'",
+      "result": "PASS",
+      "detail": "Passes if the next 2 runs succeed. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "runs.json#4"
+      ]
+     },
+     {
+      "check": "criterion 'the original error'",
+      "result": "PASS",
+      "detail": "Passes if 0 occurrences. This was not so in the incident, and is so in normal operation.",
+      "evidence": [
+       "logs/all.jsonl#2"
+      ]
+     },
+     {
+      "check": "the criteria can tell success from failure",
+      "result": "PASS",
+      "detail": "At least one was violated during the incident.",
+      "evidence": []
+     },
+     {
+      "check": "the procedure is complete",
+      "result": "PASS",
+      "detail": "It says what to confirm first, for how long to watch, and that every measure must pass.",
+      "evidence": []
+     },
+     {
+      "check": "the rollback restores the right state",
+      "result": "PASS",
+      "detail": "It goes back to the state recorded just before the change.",
+      "evidence": []
+     },
+     {
+      "check": "the rollback conditions agree with the criteria",
+      "result": "PASS",
+      "detail": "Each is a criterion that was not met, or a new failure downstream.",
+      "evidence": []
+     }
+    ],
+    "failures": [],
+    "assumptions": [
+     "runs of invoice_ingest: 2 runs is a review policy, not taken from the evidence.",
+     "Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence."
+    ],
+    "rule": "If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.",
+    "withdrawn": null
    }
   }
  ],
@@ -1326,8 +1472,8 @@
    {
     "origin": "file:runs.json",
     "records_removed": 4,
-    "effect": "WEAKER",
-    "detail": "Same cause, HIGH to MEDIUM."
+    "effect": "UNCHANGED",
+    "detail": "Same cause and grade."
    }
   ],
   "load_bearing": [
@@ -1565,10 +1711,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:02:59Z",
    "records": 1,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "changes.json",
@@ -1582,10 +1729,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:03:00Z",
    "records": 2,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "logs/all.jsonl",
@@ -1599,10 +1747,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:03:00Z",
    "records": 2,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   },
   {
    "source_id": "runs.json",
@@ -1616,10 +1765,11 @@
    "lineage": null,
    "status": "read",
    "detail": "",
-   "retrieved_at": "2026-12-28T10:46:00Z",
+   "retrieved_at": "2026-12-29T18:03:00Z",
    "records": 4,
    "masked": {},
-   "instruction_like_records": 0
+   "instruction_like_records": 0,
+   "via": "file"
   }
  ],
  "untrusted_instructions": [],
@@ -1628,79 +1778,878 @@
   "note": "Values are replaced before analysis. Pattern matching can miss unusual secrets."
  },
  "investigation": {
+  "method": "Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.",
   "steps": [
    {
     "step": 1,
+    "id": "S01",
     "action": "read",
+    "tool": "read_alert",
     "source": "alert.json",
+    "reason_code": "signal",
     "question": "What was reported as abnormal?",
     "why": "alert.json should hold the alert.",
     "hypothesis": "none yet",
+    "outcome": "READ",
     "found": "1 record(s); none cited yet.",
+    "evidence": [
+     "alert.json#1"
+    ],
+    "provenance": {
+     "locator": "alert.json",
+     "sha256": "3f424b9d871009df66853adeb8f9301fd41dd1636bd540c497851ab0674c9743",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "file:alert.json"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "No change to the verdict.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "INSUFFICIENT_EVIDENCE",
+    "hypotheses_before": {},
+    "hypotheses_after": {},
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Continued: Did depot_worker actually fail?",
     "records": 1,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 2,
+    "id": "S02",
     "action": "read",
+    "tool": "read_logs",
     "source": "logs/all.jsonl",
+    "reason_code": "failure",
     "question": "Did depot_worker actually fail?",
     "why": "logs/all.jsonl should hold logs.",
     "hypothesis": "real incident against false alarm",
+    "outcome": "READ",
     "found": "2 record(s), 2 showing failure; 2 now cited (logs/all.jsonl#1, logs/all.jsonl#2).",
+    "evidence": [
+     "logs/all.jsonl#1",
+     "logs/all.jsonl#2"
+    ],
+    "provenance": {
+     "locator": "logs/all.jsonl",
+     "sha256": "bb2a8a74baced011f0fe7795b42a82f4af277e0fcd5ac7ce15359ccbaf68ab21",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "depot-worker",
+      "invoice-ingest"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Verdict moved from INSUFFICIENT_EVIDENCE to CONFIRMED_INCIDENT.",
     "before": "INSUFFICIENT_EVIDENCE",
     "after": "depot_worker: permission_denied [LOW 0.40]",
+    "hypotheses_before": {},
+    "hypotheses_after": {
+     "E1": "UNRESOLVED",
+     "E2": "UNRESOLVED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E1",
+      "from": null,
+      "to": "UNRESOLVED"
+     },
+     {
+      "id": "E2",
+      "from": null,
+      "to": "UNRESOLVED"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: What set off the failure in depot_worker?",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 3,
+    "id": "S03",
     "action": "read",
+    "tool": "read_changes",
     "source": "changes.json",
+    "reason_code": "trigger",
     "question": "What set off the failure in depot_worker?",
     "why": "changes.json should hold change records.",
     "hypothesis": "permission_denied",
+    "outcome": "READ",
     "found": "2 record(s); 2 now cited (changes.json#1, changes.json#2).",
+    "evidence": [
+     "changes.json#1",
+     "changes.json#2"
+    ],
+    "provenance": {
+     "locator": "changes.json",
+     "sha256": "09a6f4a2e39ea4d27d4ec905d83ac2edc9cac63d8cc1d33ba8eb3dc06571f79a",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "file:changes.json"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Found what set off the failure.",
     "before": "depot_worker: permission_denied [LOW 0.40]",
     "after": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.65]",
+    "hypotheses_before": {
+     "E1": "UNRESOLVED",
+     "E2": "UNRESOLVED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "SELECTED",
+     "E4": "REJECTED",
+     "E5": "SELECTED",
+     "E6": "REJECTED"
+    },
+    "hypothesis_changes": [
+     {
+      "id": "E3",
+      "from": null,
+      "to": "SELECTED"
+     },
+     {
+      "id": "E4",
+      "from": null,
+      "to": "REJECTED"
+     },
+     {
+      "id": "E5",
+      "from": null,
+      "to": "SELECTED"
+     },
+     {
+      "id": "E6",
+      "from": null,
+      "to": "REJECTED"
+     },
+     {
+      "id": "E1",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     },
+     {
+      "id": "E2",
+      "from": "UNRESOLVED",
+      "to": "WITHDRAWN"
+     }
+    ],
+    "changed": true,
+    "then": "Continued: Would it have failed without this change?",
     "records": 2,
     "instruction_like_records": 0,
     "planner": "rules"
    },
    {
     "step": 4,
+    "id": "S04",
     "action": "read",
+    "tool": "read_runs",
     "source": "runs.json",
+    "reason_code": "counterfactual",
     "question": "Would it have failed without this change?",
     "why": "runs.json should hold run history.",
     "hypothesis": "permission_denied",
+    "outcome": "READ",
     "found": "4 record(s), 2 showing failure; 2 now cited (runs.json#2, runs.json#4).",
+    "evidence": [
+     "runs.json#2",
+     "runs.json#4"
+    ],
+    "provenance": {
+     "locator": "runs.json",
+     "sha256": "76252307fc71f7f395c6d370b59c8f46bdf190aa9fc6be1711badc729f3d69cb",
+     "emitter": null,
+     "lineage": null,
+     "origins": [
+      "file:runs.json"
+     ],
+     "via": "file",
+     "requests": 0,
+     "verified": true
+    },
     "effect": "Supports the explanation: mechanism seen by a second origin, failure would not have happened otherwise.",
     "before": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.65]",
-    "after": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [HIGH 0.90]",
+    "after": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.90]",
+    "hypotheses_before": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "SELECTED",
+     "E4": "REJECTED",
+     "E5": "SELECTED",
+     "E6": "REJECTED"
+    },
+    "hypotheses_after": {
+     "E1": "WITHDRAWN",
+     "E2": "WITHDRAWN",
+     "E3": "SELECTED",
+     "E4": "REJECTED",
+     "E5": "SELECTED",
+     "E6": "REJECTED"
+    },
+    "hypothesis_changes": [],
+    "changed": true,
+    "then": "Stopped: Every readable source was read.",
     "records": 4,
     "instruction_like_records": 0,
     "planner": "rules"
    }
   ],
   "stopped_because": "Every readable source was read.",
+  "stop": {
+   "code": "ALL_READ",
+   "reason": "Every readable source was read.",
+   "open_questions": [
+    "Only one origin records the change. Did it really take effect?",
+    "The diagnosis rests on depot-worker, file:changes.json. Does anything else agree?"
+   ],
+   "set_aside": [],
+   "not_read": [],
+   "unavailable": [],
+   "copies_skipped": []
+  },
+  "hypotheses": [
+   {
+    "id": "E1",
+    "finding": "depot_worker",
+    "statement": "Something not in the evidence set off the failure of depot_worker.",
+    "component": "depot_worker",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "change or deployment history",
+     "what changed for depot_worker before the first failure",
+     "a second origin that confirms the failure",
+     "a dependency map"
+    ],
+    "history": [
+     {
+      "step": 2,
+      "status": "UNRESOLVED",
+      "reason": "Every explanation that could be tested was rejected."
+     },
+     {
+      "step": 3,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E2",
+    "finding": "invoice_ingest",
+    "statement": "Something not in the evidence set off the failure of invoice_ingest.",
+    "component": "invoice_ingest",
+    "status": "WITHDRAWN",
+    "reason": "The evidence read since then no longer suggests it.",
+    "supporting_evidence": [],
+    "contradicting_evidence": [],
+    "missing": [
+     "change or deployment history",
+     "what changed for depot_worker before the first failure",
+     "a second origin that confirms the failure",
+     "a dependency map"
+    ],
+    "history": [
+     {
+      "step": 2,
+      "status": "UNRESOLVED",
+      "reason": "Every explanation that could be tested was rejected."
+     },
+     {
+      "step": 3,
+      "status": "WITHDRAWN",
+      "reason": "The evidence read since then no longer suggests it."
+     }
+    ]
+   },
+   {
+    "id": "E3",
+    "finding": "depot_worker",
+    "statement": "CHG-11 on depot_worker: Revoked role on yard_mart, and this caused it.",
+    "component": "depot_worker",
+    "status": "SELECTED",
+    "reason": "depot_worker worked before the change. The failure names yard_mart, which this change altered.",
+    "supporting_evidence": [
+     "changes.json#1",
+     "logs/all.jsonl#1",
+     "runs.json#1"
+    ],
+    "contradicting_evidence": [],
+    "missing": [],
+    "history": [
+     {
+      "step": 3,
+      "status": "SELECTED",
+      "reason": "The failure names yard_mart, which this change altered. No earlier success was retrieved."
+     }
+    ]
+   },
+   {
+    "id": "E4",
+    "finding": "depot_worker",
+    "statement": "CHG-12 on invoice_ingest: Release 3.0: rewrite build_label, and this caused it.",
+    "component": "invoice_ingest",
+    "status": "REJECTED",
+    "reason": "invoice_ingest has no known link to depot_worker. This kind of change does not lead to this failure.",
+    "supporting_evidence": [
+     "changes.json#2",
+     "logs/all.jsonl#1",
+     "runs.json#1"
+    ],
+    "contradicting_evidence": [
+     "changes.json#2"
+    ],
+    "missing": [],
+    "history": [
+     {
+      "step": 3,
+      "status": "REJECTED",
+      "reason": "invoice_ingest has no known link to depot_worker. This kind of change does not lead to this failure."
+     }
+    ]
+   },
+   {
+    "id": "E5",
+    "finding": "invoice_ingest",
+    "statement": "CHG-12 on invoice_ingest: Release 3.0: rewrite build_label, and this caused it.",
+    "component": "invoice_ingest",
+    "status": "SELECTED",
+    "reason": "invoice_ingest worked before the change. The failure names build_label, which this change altered.",
+    "supporting_evidence": [
+     "changes.json#2",
+     "logs/all.jsonl#2",
+     "runs.json#3"
+    ],
+    "contradicting_evidence": [],
+    "missing": [],
+    "history": [
+     {
+      "step": 3,
+      "status": "SELECTED",
+      "reason": "The failure names build_label, which this change altered. No earlier success was retrieved."
+     }
+    ]
+   },
+   {
+    "id": "E6",
+    "finding": "invoice_ingest",
+    "statement": "CHG-11 on depot_worker: Revoked role on yard_mart, and this caused it.",
+    "component": "depot_worker",
+    "status": "REJECTED",
+    "reason": "depot_worker has no known link to invoice_ingest. This kind of change does not lead to this failure.",
+    "supporting_evidence": [
+     "changes.json#1",
+     "logs/all.jsonl#2",
+     "runs.json#3"
+    ],
+    "contradicting_evidence": [
+     "changes.json#1"
+    ],
+    "missing": [],
+    "history": [
+     {
+      "step": 3,
+      "status": "REJECTED",
+      "reason": "depot_worker has no known link to invoice_ingest. This kind of change does not lead to this failure."
+     }
+    ]
+   }
+  ],
+  "leading_explanations": [
+   {
+    "step": 2,
+    "component": "depot_worker",
+    "mechanism": "permission_denied",
+    "cause_status": "MECHANISM_ONLY",
+    "trigger": null,
+    "grade": "LOW"
+   },
+   {
+    "step": 3,
+    "component": "depot_worker",
+    "mechanism": "permission_denied",
+    "cause_status": "IDENTIFIED",
+    "trigger": "CHG-11 on depot_worker: Revoked role on yard_mart",
+    "grade": "MEDIUM"
+   }
+  ],
+  "footing": {
+   "records": 3,
+   "origins": [
+    "depot-worker",
+    "file:changes.json",
+    "file:runs.json"
+   ],
+   "independence": [
+    "UNKNOWN"
+   ],
+   "circular": false,
+   "note": "Records of one origin are one witness, however many there are."
+  },
+  "change_history": [
+   {
+    "component": "depot_worker",
+    "coverage": "PARTIAL",
+    "states": {
+     "depot-worker": "RETRIEVED"
+    },
+    "missing": [
+     "no dependency record says what feeds depot_worker"
+    ],
+    "unrelated_changes": 1,
+    "change_sources_read": 1,
+    "dependencies_known": false,
+    "unread": []
+   },
+   {
+    "component": "invoice_ingest",
+    "coverage": "PARTIAL",
+    "states": {
+     "invoice-ingest": "RETRIEVED"
+    },
+    "missing": [
+     "no dependency record says what feeds invoice_ingest"
+    ],
+    "unrelated_changes": 1,
+    "change_sources_read": 1,
+    "dependencies_known": false,
+    "unread": []
+   }
+  ],
+  "known_limitations": [
+   "Held at MEDIUM. HIGH needs two origins that are VERIFIED_INDEPENDENT. Two origins were recorded here, but whether they are independent is not verified, and a relation that is UNKNOWN or only declared does not count.",
+   "The change history behind the named cause is not complete, see change_history. A change that no record shows cannot be ruled out."
+  ],
+  "timeline_review": {
+   "events": [
+    {
+     "at": "2027-03-04T12:39:00Z",
+     "evidence": "runs.json#1",
+     "origin": "file:runs.json",
+     "component": "depot_worker",
+     "kind": "run",
+     "order": "FIRST"
+    },
+    {
+     "at": "2027-03-04T12:39:00Z",
+     "evidence": "runs.json#3",
+     "origin": "file:runs.json",
+     "component": "invoice_ingest",
+     "kind": "run",
+     "order": "SAME_TIME"
+    },
+    {
+     "at": "2027-03-04T12:58:00Z",
+     "evidence": "changes.json#2",
+     "origin": "file:changes.json",
+     "component": "invoice_ingest",
+     "kind": "change",
+     "order": "AFTER"
+    },
+    {
+     "at": "2027-03-04T12:59:00Z",
+     "evidence": "changes.json#1",
+     "origin": "file:changes.json",
+     "component": "depot_worker",
+     "kind": "change",
+     "order": "AFTER"
+    },
+    {
+     "at": "2027-03-04T13:05:00Z",
+     "evidence": "runs.json#4",
+     "origin": "file:runs.json",
+     "component": "invoice_ingest",
+     "kind": "run",
+     "order": "AFTER"
+    },
+    {
+     "at": "2027-03-04T13:06:00Z",
+     "evidence": "logs/all.jsonl#2",
+     "origin": "invoice-ingest",
+     "component": "invoice_ingest",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2027-03-04T13:06:00Z",
+     "evidence": "runs.json#2",
+     "origin": "file:runs.json",
+     "component": "depot_worker",
+     "kind": "run",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2027-03-04T13:07:00Z",
+     "evidence": "logs/all.jsonl#1",
+     "origin": "depot-worker",
+     "component": "depot_worker",
+     "kind": "log",
+     "order": "UNCERTAIN"
+    },
+    {
+     "at": "2027-03-04T13:12:00Z",
+     "evidence": "alert.json#1",
+     "origin": "file:alert.json",
+     "component": "depot_worker",
+     "kind": "signal",
+     "order": "UNCERTAIN"
+    }
+   ],
+   "events_left_out": 0,
+   "gaps": [],
+   "conflicts": [],
+   "undated": 0,
+   "clock_limit_minutes": 5.0,
+   "note": "Order alone is not a cause. UNCERTAIN means that two clocks recorded the events too close together to say which came first."
+  },
+  "copies_skipped": [],
   "reads_used": 4,
+  "reads_in_earlier_rounds": 0,
+  "reads_in_total": 4,
+  "read_limit_in_total": 25,
   "sources_available": 4,
   "tool_calls": 4,
+  "requests_sent": 0,
+  "evidence_kept": [],
   "model_usage": {
    "provider": null,
    "model": null,
    "calls": 0,
    "input_tokens": 0,
    "output_tokens": 0
-  }
+  },
+  "timing": [
+   {
+    "step": "S01",
+    "at": "2026-12-29T18:02:59.995Z",
+    "duration_ms": 4.0
+   },
+   {
+    "step": "S02",
+    "at": "2026-12-29T18:02:59.999Z",
+    "duration_ms": 10.6
+   },
+   {
+    "step": "S03",
+    "at": "2026-12-29T18:03:00.022Z",
+    "duration_ms": 8.9
+   },
+   {
+    "step": "S04",
+    "at": "2026-12-29T18:03:00.464Z",
+    "duration_ms": 9.6
+   }
+  ],
+  "actions": [
+   {
+    "id": "A001",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "What was reported as abnormal? alert.json should hold the alert.",
+    "refs": [
+     "alert.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A002",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "READ: 1 record(s).",
+    "refs": [
+     "alert.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A003",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "INSUFFICIENT_EVIDENCE",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A004",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S01",
+    "status": "DONE",
+    "detail": "0 status change(s), 0 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A005",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "Did depot_worker actually fail? logs/all.jsonl should hold logs.",
+    "refs": [
+     "logs/all.jsonl"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A006",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "READ: 2 record(s).",
+    "refs": [
+     "logs/all.jsonl"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A007",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "depot_worker: permission_denied [LOW 0.40]",
+    "refs": [
+     "alert.json#1",
+     "logs/all.jsonl#1"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A008",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S02",
+    "status": "DONE",
+    "detail": "2 status change(s), 2 explanation(s) in all.",
+    "refs": [
+     "E1",
+     "E2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A009",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "What set off the failure in depot_worker? changes.json should hold change records.",
+    "refs": [
+     "changes.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A010",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "READ: 2 record(s).",
+    "refs": [
+     "changes.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A011",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.65]",
+    "refs": [
+     "alert.json#1",
+     "changes.json#1",
+     "logs/all.jsonl#1"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A012",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S03",
+    "status": "DONE",
+    "detail": "6 status change(s), 6 explanation(s) in all.",
+    "refs": [
+     "E3",
+     "E4",
+     "E5",
+     "E6",
+     "E1",
+     "E2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A013",
+    "agent": "ORCHESTRATOR",
+    "action": "CHOOSE_SOURCE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "Would it have failed without this change? runs.json should hold run history.",
+    "refs": [
+     "runs.json"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A014",
+    "agent": "EVIDENCE_COLLECTOR",
+    "action": "READ_SOURCE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "READ: 4 record(s).",
+    "refs": [
+     "runs.json"
+    ],
+    "tool_call": true,
+    "model_call": false
+   },
+   {
+    "id": "A015",
+    "agent": "DIAGNOSIS_GENERATOR",
+    "action": "DIAGNOSE",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "depot_worker: permission_denied caused by CHG-11 on depot_worker: Revoked role on yard_mart [MEDIUM 0.90]",
+    "refs": [
+     "alert.json#1",
+     "changes.json#1",
+     "logs/all.jsonl#1",
+     "runs.json#2"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A016",
+    "agent": "HYPOTHESIS_EVALUATOR",
+    "action": "UPDATE_HYPOTHESES",
+    "step": "S04",
+    "status": "DONE",
+    "detail": "0 status change(s), 6 explanation(s) in all.",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A017",
+    "agent": "ORCHESTRATOR",
+    "action": "STOP",
+    "step": null,
+    "status": "DONE",
+    "detail": "Every readable source was read.",
+    "refs": [
+     "ALL_READ"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A018",
+    "agent": "REMEDIATION_PLANNER",
+    "action": "RECOMMEND",
+    "step": null,
+    "status": "DONE",
+    "detail": "Restore the access that CHG-11 removed from depot_worker.",
+    "refs": [
+     "depot_worker"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A019",
+    "agent": "VALIDATION_AGENT",
+    "action": "VALIDATE_PLAN",
+    "step": null,
+    "status": "DONE",
+    "detail": "PASS: 9 of 9 checks of the plan passed.",
+    "refs": [
+     "depot_worker"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A020",
+    "agent": "REMEDIATION_PLANNER",
+    "action": "RECOMMEND",
+    "step": null,
+    "status": "DONE",
+    "detail": "Roll back CHG-12 on invoice_ingest.",
+    "refs": [
+     "invoice_ingest"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A021",
+    "agent": "VALIDATION_AGENT",
+    "action": "VALIDATE_PLAN",
+    "step": null,
+    "status": "DONE",
+    "detail": "PASS: 9 of 9 checks of the plan passed.",
+    "refs": [
+     "invoice_ingest"
+    ],
+    "tool_call": false,
+    "model_call": false
+   },
+   {
+    "id": "A022",
+    "agent": "TIMELINE_ANALYZER",
+    "action": "ORDER_EVENTS",
+    "step": null,
+    "status": "DONE",
+    "detail": "9 event(s), 0 gap(s), 0 conflicting time(s).",
+    "refs": [],
+    "tool_call": false,
+    "model_call": false
+   }
+  ]
  },
  "reviewer_question": null,
  "approval": {
@@ -1712,7 +2661,7 @@
   ],
   "note": "Approval records a decision. Corroborix cannot apply it."
  },
- "package_id": "PKG-EF809C3FE21C",
+ "package_id": "PKG-20FE9D9D7533",
  "workflow": [
   {
    "stage": "Signal monitoring",
@@ -1742,7 +2691,7 @@
    "stage": "Remediation planning",
    "module": "remediation/build.py",
    "uses_model": false,
-   "did": "Wrote one specific recommendation."
+   "did": "Wrote one specific recommendation. The validation agent passed its plan on 9 checks."
   },
   {
    "stage": "Approval package",
@@ -1751,5 +2700,5 @@
    "did": "Sealed the package with SHA-256 and stopped. A person decides."
   }
  ],
- "package_sha256": "2efa3ad4659ca94bda9fcc609c1569aa540162bb47286a2ac824b302ffd12ba6"
+ "package_sha256": "23f19cb3d65c6c004e77ad17b4351016562ddb95426f84b82a88945798714464"
 }

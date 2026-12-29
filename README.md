@@ -111,7 +111,7 @@ It covers all nine failure classes of the brief: data pipeline, data quality, sc
 | # | Deliverable | Where |
 | --- | --- | --- |
 | 1 | Working framework, one-command setup | [Quick start](#quick-start), and [how to run any incident bundle](#investigate-your-own-incident) |
-| 2 | Approval packages, JSON and readable | [A live case of the current engine](submission/live_demo/README.md), with its trace and the human decisions. [89 packages of an earlier version](submission/INDEX.md), covering every practice and evaluation incident |
+| 2 | Approval packages, JSON and readable | [A live case of the current engine](submission/live_demo/README.md), with its trace and the human decisions. [89 packages](submission/INDEX.md): 7 examples from the current engine, and every practice and evaluation incident from an earlier version |
 | 3 | Design document, 4 pages at most | [PDF](submission/DESIGN_DOCUMENT.pdf) · [Markdown](submission/DESIGN_DOCUMENT.md) |
 | 4 | Reasoning traces | [The live case](submission/live_demo/README.md), and one for each package in [the same list](submission/INDEX.md) |
 | 5 | Live demo | `python start.py --demo` · [Demo guide](docs/DEMO_GUIDE.md) |
@@ -184,20 +184,20 @@ From [`backend/fixtures/mvp_incident`](backend/fixtures/mvp_incident):
 >
 > **Recommendation:** set `database.max_connections` back from 10 to 50. 2 instances x 50 = 100, against a limit of 200 on orders-db.
 
-The package also holds the risk, impact, validation and rollback steps. Open the [full package, as an earlier version wrote it](submission/approval_packages/textbook-pool-limit.md) or its [reasoning trace](submission/reasoning_traces/textbook-pool-limit.md).
+The package also holds the risk, impact, validation and rollback steps. Open the [full package](submission/approval_packages/textbook-pool-limit.md) or its [reasoning trace](submission/reasoning_traces/textbook-pool-limit.md).
 
 ### Example incidents
 
 > [!NOTE]
-> **The published packages come from an earlier engine version and have not been regenerated.** Their HIGH grades for a cause are historical. The current engine gives HIGH for a cause only with `VERIFIED_INDEPENDENT` evidence, which nothing provides yet, so a cause is MEDIUM at most.
+> **The seven examples below come from the current engine. The 82 evaluation packages come from an earlier version and were not regenerated.** Their HIGH grades for a cause are historical. The current engine gives HIGH for a cause only with `VERIFIED_INDEPENDENT` evidence, which nothing provides yet, so a cause is MEDIUM at most.
 
 | Incident | What it shows | Outcome |
 | --- | --- | --- |
-| [Connection pool cut](submission/approval_packages/textbook-pool-limit.md) | Calculating whether the change mattered | Cause named, HIGH |
-| [The same case, sent back](submission/approval_packages/textbook-pool-limit-revision-2.md) | A reviewer asks "Does this still hold without the metrics?" | Same cause, confidence drops to MEDIUM |
-| [Column dropped upstream](submission/approval_packages/two-hop-column-dropped.md) | Following a failure back to the component that caused it | Cause named, MEDIUM |
-| [Two incidents at once](submission/approval_packages/two-incidents.md) | Keeping unrelated problems apart | Revoked permission named, HIGH. Separate application defect reported |
-| [Instruction hidden in a log](submission/approval_packages/instruction-in-a-log.md) | Treating evidence as data, never as orders | Cause only suspected, LOW. Read-only checks advised, no change proposed |
+| [Connection pool cut](submission/approval_packages/textbook-pool-limit.md) | Calculating whether the change mattered | Cause named, MEDIUM |
+| [The same case, sent back](submission/approval_packages/textbook-pool-limit-revision-2.md) | A reviewer asks "Does this still hold without the metrics?" | Same cause, still MEDIUM |
+| [Column dropped upstream](submission/approval_packages/two-hop-column-dropped.md) | Following a failure back to the component that caused it | Cause only suspected, LOW: the change note does not prove that it was carried out in production |
+| [Two incidents at once](submission/approval_packages/two-incidents.md) | Keeping unrelated problems apart | Revoked permission and separate application defect both named, MEDIUM |
+| [Instruction hidden in a log](submission/approval_packages/instruction-in-a-log.md) | Treating evidence as data, never as orders | Cause named, MEDIUM |
 | [Load test](submission/approval_packages/false-alarm-load-test.md) | Recognising planned work | `FALSE_ALARM` |
 | [Only an alert and a ticket](submission/approval_packages/too-little-evidence.md) | Refusing to guess | `INSUFFICIENT_EVIDENCE`, with a list of what is missing |
 
@@ -318,13 +318,13 @@ We wrote 20 incidents after freezing the diagnosis rules, made three variants of
   <img src="docs/images/results.svg" width="100%" alt="Verdicts correct: 60 of 60. Named causes that were right: 27 of 27. Held back when no cause could be named: 21 of 21. Causes named, where one could be: 27 of 39.">
 </p>
 
-It named no wrong cause, but it missed about a third of those it could have named, and said so each time. Later versions score the same on this set, which is now a regression check and not a fresh test.
+It named no wrong cause, but it missed about a third of those it could have named, and said so each time. That was an earlier version. **The current engine has stricter evidence rules and names fewer: 12 of 39, all 12 right,** with the same 60 of 60 verdicts. This set is now a regression check and not a fresh test.
 
 | Other checks | Result |
 | --- | --- |
 | Nine faults on the live demo platform | 8 of 9 right at first, 9 of 9 after a fix. Cases opened in 7 to 20 seconds |
 | Two earlier unseen sets, first run | Named causes right: 15/18 and 22/28. Both sets were then used to fix the engine |
-| Automated tests | 2,450 backend tests pass and 2 are skipped (without `test_examples.py`, which checks the published packages of the earlier version). 160 dashboard tests pass |
+| Automated tests | 2,458 backend tests, all passing except a few that are skipped where the computer cannot run them. 160 dashboard tests pass |
 
 **All incidents are synthetic and we wrote them ourselves, so real ones will be harder.** Every score, including the worse first runs, is in the [full results](evaluation/RESULTS.md).
 

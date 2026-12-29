@@ -1,6 +1,6 @@
-# Approval package: mvp-incident-ece58a3200, revision 2
+# Approval package: mvp-incident-64800bc915, revision 2
 
-**Package:** PKG-4F426AAAE948  
+**Package:** PKG-67B9602EB420  
 **Verdict:** confirmed incident  
 **Confidence that something is wrong:** MEDIUM (0.75)  
 **Confidence in the cause:** MEDIUM (0.85)  
@@ -14,7 +14,7 @@ chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a res
 
 > Does this still hold without the metrics?
 
-Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, MEDIUM. 2 retrieved record(s) mention this. None of them is a change that could be tested as a cause.
+Without metrics.json, the cause and its grade stay the same. 2 retrieved record(s) mention this. None of them is a change that could be tested as a cause.
 
 - HTTP 5xx ratio observed above its baseline. (`signals.json#1`)
 - p95 request latency observed above its baseline. (`signals.json#2`)
@@ -33,7 +33,7 @@ Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, ME
 |---|---|---|
 | order | PASS | The change came 60 s before the first failure. |
 | place | PASS | The change was made to orders-api itself. |
-| compatibility | PASS | A change to 'max\_conn' can lead to this failure. |
+| compatibility | PASS | A change to 'max\_conn' can lead to this failure. It was lowered from 50 to 10, and the numbers show that this was enough. |
 | counterfactual | PASS | Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. |
 
 ## Explanations compared
@@ -56,12 +56,12 @@ Without metrics.json, the result changes from IDENTIFIED, HIGH to IDENTIFIED, ME
 **Concluded**
 
 - chg-1042 changed database.max\_connections on orders-api from 50 to 10. As a result, orders-api ran out of database connections. Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#3`, `config/app.yaml#4` and 3 more)
-- A change to 'max\_conn' can lead to this failure. (`changes.json#2`)
+- A change to 'max\_conn' can lead to this failure. It was lowered from 50 to 10, and the numbers show that this was enough. (`changes.json#2`)
 - Demand of about 22 (12 waiting + 10 already in use) fits the old limit of 50 (44% used) but not the new limit of 10. (`changes.json#2`, `logs/events.log#4`)
 
 **Taken for granted**
 
-- Clocks of different sources agree. The order of events depends on it.
+- Clocks of different sources agree to within 5 minutes. A smaller gap between two sources does not prove an order.
 
 **Not known**
 
@@ -155,6 +155,22 @@ Then check: The component returns to the behaviour recorded in this package, wit
 - Limit of this rollback: It does not repair anything written while the change was live.
 - Limit of this rollback: No dependency map was retrieved, so effects elsewhere may go unnoticed.
 
+## Check of the plan
+
+Result: **pass**. If any check fails, the proposed change is withdrawn, and the package cannot be approved. This is separate from the evidence check, which is about the diagnosis.
+
+- PASS: the plan is complete. It has an action, validation criteria and a rollback, and nothing was executed.
+- PASS: every cited record was retrieved. 8 cited record(s) exist.
+- PASS: the proposed values come from the evidence. 50 is recorded as the value before the change. (`changes.json#2`)
+- PASS: criterion 'connection pool utilisation'. Passes if below 85%. This was not so in the incident, and is so in normal operation. (`changes.json#2`, `logs/events.log#4`)
+- PASS: criterion 'the original error'. Passes if 0 occurrences. This was not so in the incident, and is so in normal operation. (`logs/events.log#4`)
+- PASS: the criteria can tell success from failure. At least one was violated during the incident.
+- PASS: the procedure is complete. It says what to confirm first, for how long to watch, and that every measure must pass.
+- PASS: the rollback restores the right state. It goes back to 10. (`changes.json#2`)
+- PASS: the rollback conditions agree with the criteria. Each is a criterion that was not met, or a new failure downstream.
+- Assumed: connection pool utilisation: 85% is a review policy limit, not taken from the evidence.
+- Assumed: Watch for 15 minutes under normal load, or 2 scheduled runs, whichever is longer: Review policy default, not taken from the evidence.
+
 ## How the confidence was scored
 
 | Criterion | Points | Reason |
@@ -202,16 +218,38 @@ Each origin was removed in turn and the diagnosis repeated.
 
 ## Investigation steps
 
+Adaptive selection over a frozen evidence capture. Everything was captured before the first step. The loop chose which of it to read, and fetched nothing new from the investigated system.
+
 1. Read `signals.json`. What was reported as abnormal? 2 record(s); none cited yet. No change to the verdict.
 2. Read `logs/events.log`. Did orders-api actually fail? 10 record(s), 5 showing failure; 5 now cited (logs/events.log\#4, logs/events.log\#5, logs/events.log\#6). Verdict moved from INSUFFICIENT\_EVIDENCE to CONFIRMED\_INCIDENT.
 3. Read `changes.json`. What set off the failure in orders-api? 2 record(s); 1 now cited (changes.json\#2). Found what set off the failure.
 4. Read `config/app.yaml`. The diagnosis rests on change-tracker, orders-api. Does anything else agree? 8 record(s); 1 now cited (config/app.yaml\#4). Consistent with the explanation; no change to its grade.
 
-Every readable source was read.
+Every readable source was read. Reads: 4 in this round, 9 of at most 25 for the whole case.
+
+### How the explanations changed
+
+- orders-api received more work than usual. Unresolved (step 2).
+- chg-1042 changed database.max\_connections on orders-api from 50 to 10, and this caused it. Selected (step 3).
+- chg-1039 changed retry.max\_attempts on notifications-worker from 3 to 5, and this caused it. Rejected (step 3).
+
+### Still open
+
+- What would settle this? orders-api received more work than usual.
+- Everything about the failure comes from one origin (orders-api). Does another agree?
+- The diagnosis rests on change-tracker, orders-api. Does anything else agree?
+
+### Doubts about the times
+
+- 5 event(s) follow another so closely, by another clock, that their order is not known.
+
+### Known limitations
+
+- The change history behind the named cause is not complete, see change\_history. A change that no record shows cannot be ruled out.
 
 ## Record
 
 - Masked values: none found
 - Model used: none (0 calls, 0 tokens)
-- Package SHA-256: `211dc2310f9dec5870375c40b7650eeefefcfe1418cf27be80a6720cd11717fa`
+- Package SHA-256: `14c600266301a6764ffeefd88e8669940393e0a78445f9f7553cc2329c3e79da`
 - Nothing was executed. Corroborix has no means of changing the investigated system.
