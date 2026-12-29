@@ -220,10 +220,30 @@ it('opens a row to the symptoms and the cause without leaving the list', async (
 });
 
 it('puts the undecided incident first on the overview', async () => {
-  await open('/', both);
+  await open('/overview', both);
+  await screen.findByText(finding.root_cause);
+  expect(screen.getByText('Awaiting decision').closest('a')?.textContent).toContain('1');
+});
+
+it('opens on the front page, which leads to the console', async () => {
+  const calls = await open('/', both);
+  await screen.findByRole('heading', { level: 1, name: /Find the root cause/ });
+  expect(window.location.pathname).toBe('/');
+  expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  fireEvent.click(screen.getAllByRole('link', { name: 'Open Investigation Console' })[0]);
   await screen.findByText(finding.root_cause);
   expect(window.location.pathname).toBe('/overview');
-  expect(screen.getByText('Awaiting decision').closest('a')?.textContent).toContain('1');
+});
+
+it('shows the recorded result of removing a source, and a trial decision sends nothing', async () => {
+  const calls = await open('/', both);
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Change tracker' }));
+  await screen.findByText('NO CAUSE NAMED');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Config pipeline' }));
+  await screen.findByText('Nothing changes');
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  await screen.findByText('Approval recorded.');
+  expect(calls.every((c) => c.method === 'GET')).toBe(true);
 });
 
 it('counts a slow service as answering, but says that it is slow', async () => {
