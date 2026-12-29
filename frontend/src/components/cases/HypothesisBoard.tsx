@@ -36,7 +36,7 @@ function HypothesisCard({ h, finding, open }: { h: Hypothesis; finding: Finding;
   const checks = checksOf(finding, h);
   const thin = !h.supporting_evidence.length && !h.contradicting_evidence.length;
   return (
-    <li className={cx('flex min-w-0 flex-col p-4', lead ? 'ui-panel-gold' : 'ui-panel')}>
+    <li className={cx('ui-spot ui-lift flex min-w-0 flex-col p-4', lead ? 'ui-panel-gold' : 'ui-panel')}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs text-faint">{h.id}</span>
         <span className={cx(BADGE, 'ring-1 ring-inset', STATUS[h.status][1])}>{STATUS[h.status][0]}</span>

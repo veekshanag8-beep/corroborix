@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <EmptyState
         title="Page not found"
         action={
-          <Link to="/" className="text-xs text-accent hover:underline">
+          <Link to="/overview" className="text-xs text-accent hover:underline">
             Back to overview
           </Link>
         }
