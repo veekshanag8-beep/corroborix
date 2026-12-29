@@ -11,14 +11,15 @@ interface CardProps {
   className?: string;
   bodyClassName?: string;
   padded?: boolean;
+  id?: string;
 }
 
-/** Standard surface: 8px radius, 1px border, no shadow. */
-export function Card({ title, subtitle, info, actions, children, className, bodyClassName, padded = true }: CardProps) {
+/** Standard surface (see ui-panel in index.css). */
+export function Card({ title, subtitle, info, actions, children, className, bodyClassName, padded = true, id }: CardProps) {
   return (
-    <section className={cx('min-w-0 rounded-lg border border-line bg-surface', className)}>
+    <section id={id} className={cx('min-w-0 ui-panel', className)}>
       {(title || actions) && (
-        <header className="flex min-h-[48px] items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+        <header className="flex min-h-[48px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line/80 px-4 py-2.5">
           <div className="min-w-0">
             {title && (
               <h2 className="flex items-center gap-1.5 ui-card-title">
@@ -26,9 +27,9 @@ export function Card({ title, subtitle, info, actions, children, className, body
                 {info && <InfoTip text={info} />}
               </h2>
             )}
-            {subtitle && <p className="mt-0.5 truncate font-mono text-xs text-faint">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-faint">{subtitle}</p>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
+          {actions && <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
         </header>
       )}
       <div className={cx(padded && 'p-4', bodyClassName)}>{children}</div>
@@ -40,7 +41,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-3xl">
-        {eyebrow && <p className="mb-1.5 ui-label text-faint">{eyebrow}</p>}
+        {eyebrow && <p className="mb-2 ui-eyebrow">{eyebrow}</p>}
         <h1 className="ui-page-title">{title}</h1>
         {description && <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>}
       </div>
@@ -49,11 +50,24 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   );
 }
 
+/** Heads a group of cards: what it answers, one line of help, and where to go next. */
+export function SectionHead({ title, note, action, id }: { title: ReactNode; note?: ReactNode; action?: ReactNode; id?: string }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5">
+      <div className="min-w-0 max-w-3xl">
+        <h2 id={id} className="ui-section-title">{title}</h2>
+        {note && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{note}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export const BUTTON_CLS: Record<ButtonVariant, string> = {
   // Gold fill with dark text: the only filled accent control.
-  primary: 'bg-accent text-canvas hover:bg-accent-strong active:bg-accent/85',
+  primary: 'bg-accent text-canvas hover:bg-accent-strong active:brightness-95',
   secondary: 'bg-raised text-fg ring-1 ring-line hover:bg-line hover:ring-line-strong active:bg-line/70',
   ghost: 'text-muted hover:bg-raised hover:text-fg active:bg-line',
   danger: 'bg-danger/10 text-danger ring-1 ring-danger/40 hover:bg-danger/20 active:bg-danger/25',
@@ -84,7 +98,7 @@ export function Button({
       title={title}
       aria-label={ariaLabel}
       className={cx(
-        'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-40',
+        'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition disabled:pointer-events-none disabled:opacity-40',
         BUTTON_CLS[variant],
       )}
     >

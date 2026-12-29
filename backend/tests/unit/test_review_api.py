@@ -189,3 +189,13 @@ def test_the_dashboard_and_api_share_one_origin(client: TestClient) -> None:
     assert client.post("/api/incidents", headers=OURS).status_code == 405
     assert client.get("/review/live").json() == {"configured": False}
     assert client.post("/review/live/investigate", headers=OURS).status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/", "/overview", "/assets/removed-by-an-update.js"])
+def test_browsers_check_for_a_newer_dashboard_page(client: TestClient, path: str) -> None:
+    answer = client.get(path)
+    assert "dashboard" in answer.text and answer.headers["cache-control"] == "no-cache"
+
+
+def test_built_assets_can_be_kept_by_the_browser(client: TestClient) -> None:
+    assert "cache-control" not in client.get("/assets/app.js").headers

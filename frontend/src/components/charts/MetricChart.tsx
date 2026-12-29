@@ -34,12 +34,12 @@ function toPoints(series: MetricSeries): Pt[] {
 }
 
 /** A round axis maximum just above the data. */
-function axisMax(max: number): number {
+export function axisMax(max: number): number {
   const base = 10 ** Math.floor(Math.log10(Math.max(max * 1.15, 1e-6)));
   return Math.ceil((max * 1.15) / (base / 2)) * (base / 2) || 1;
 }
 
-export function MetricChart({ series, height = 200, markers = [] }: { series: MetricSeries; height?: number; markers?: ChartMarker[] }) {
+export function MetricChart({ series, height = 200, markers = [], syncId }: { series: MetricSeries; height?: number; markers?: ChartMarker[]; /** Charts with the same id share one time cursor. */ syncId?: string }) {
   const gid = useId().replace(/:/g, '');
   const color = seriesColor(series.key);
   const th = series.threshold;
@@ -64,7 +64,7 @@ export function MetricChart({ series, height = 200, markers = [] }: { series: Me
   return (
     <div style={{ height }} className="w-full" role="img" aria-label={`${series.label}: ${summary}`}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 8, bottom: 0, left: -6 }}>
+        <AreaChart data={data} syncId={syncId} syncMethod="value" margin={{ top: 10, right: short ? 26 : 14, bottom: 0, left: -6 }}>
           <defs>
             <linearGradient id={`g-${gid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={CHART.fillOpacity} />
@@ -84,14 +84,14 @@ export function MetricChart({ series, height = 200, markers = [] }: { series: Me
           />
           <YAxis domain={[0, yMax]} tickFormatter={unitTick(series.unit)} tick={axisTick} axisLine={false} tickLine={false} width={46} />
           {th && (th.comparator === '>' || th.comparator === '≥') && <ReferenceArea y1={th.value} y2={yMax} fill={COLOR.danger} fillOpacity={0.05} ifOverflow="hidden" />}
-          {th && <ReferenceLine y={th.value} stroke={COLOR.danger} strokeDasharray="4 4" strokeOpacity={0.8} label={{ value: `${th.ruleId} ${th.comparator} ${fmtMetric(th.value, series.unit)}`, ...thresholdLabel() }} />}
+          {th && <ReferenceLine y={th.value} stroke={COLOR.danger} strokeDasharray="4 4" strokeOpacity={0.8} label={{ value: `${th.ruleId} ${th.comparator} ${fmtMetric(th.value, series.unit)}`, ...thresholdLabel(), ...(th.value < yMax * 0.15 && { position: 'insideBottomRight' as const }) }} />}
           {markers.map((m) => (
             <ReferenceLine
               key={m.t + m.label}
               x={new Date(m.t).getTime()}
               stroke={COLOR.faint}
               strokeDasharray="2 4"
-              label={{ value: m.label, position: 'insideTopLeft', fill: COLOR.muted, fontSize: 10.5, fontFamily: axisTick.fontFamily }}
+              label={{ value: m.label, position: new Date(m.t).getTime() > (data[0].t + data[data.length - 1].t) / 2 ? 'insideTopRight' : 'insideTopLeft', fill: COLOR.muted, fontSize: 10.5, fontFamily: axisTick.fontFamily }}
             />
           ))}
           <Tooltip

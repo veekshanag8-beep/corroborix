@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  <a href="https://corroborix.onrender.com"><img src="docs/images/front.jpg" width="100%" alt="The Corroborix front page: logs, metrics, traces and changes feed a glowing gold core, above the words Find the root cause. Then try to disprove it."></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/veekshanag8-beep/corroborix/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/veekshanag8-beep/corroborix/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=151517" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Python-3.11+-d9a75b?style=for-the-badge&labelColor=151517" alt="Python 3.11 or newer">
   <img src="https://img.shields.io/badge/Access-read--only-5cc98b?style=for-the-badge&labelColor=151517" alt="Read-only access">
@@ -48,11 +52,15 @@ When a data platform fails, one fault sets off alerts in many services. Engineer
 We changed two settings on the running demo platform: one harmful, one a decoy. Corroborix was not told.
 
 <p align="center">
-  <img src="docs/images/tour.webp" width="100%" alt="Five screens from one case: a slowdown is noticed, the time is traced to rates-db, the decoy change is rejected, one fix is proposed, and Corroborix stops for a person to decide.">
+  <img src="docs/images/tour.webp" width="100%" alt="Six screens from one case: a slowdown is noticed, the time is traced to rates-db, the decoy change is rejected, the cause is named apart from its symptoms, one fix is proposed, and Corroborix stops for a person to decide.">
 </p>
 
 <details>
 <summary><b>Look at each screen without the animation</b></summary>
+
+**The overview, with the slowdown put first**
+
+![Overview: six incidents investigated, four active, and the rates-db slowdown shown first with its cause and the eight steps of its investigation](docs/images/overview.jpg)
 
 **The time is traced to its source**
 
@@ -60,15 +68,15 @@ We changed two settings on the running demo platform: one harmful, one a decoy. 
 
 **The decoy change is rejected**
 
-![Explanations compared: the index change is selected, the log retention change is rejected, and extra work stays open](docs/images/explanations.png)
+![Explanations compared: the index change leads, the log retention change is ruled out, and extra work stays unresolved](docs/images/explanations.png)
 
 **One specific fix is proposed**
 
 ![Recommendation: the current and proposed value, steps, and pass and fail limits](docs/images/recommendation.png)
 
-**The whole case page** (from an earlier run)
+**The top of the case page**
 
-![A Corroborix case: six investigation stages, the root cause, the abnormal signals and the sign-in needed to decide](docs/images/case.jpg)
+![A Corroborix case: what broke, severity, affected services and the suggested step, then the detected symptoms beside the leading explanation](docs/images/case.jpg)
 
 </details>
 
@@ -150,7 +158,7 @@ It takes about a minute. It starts everything, changes one harmless and one harm
 
 ### Online demo
 
-[corroborix.onrender.com](https://corroborix.onrender.com) shows the real dashboard with six incidents already investigated. It does not run the live services, and uploading or deciding there needs the team's token. To see live detection, use the one-command demo above. [How it is hosted](deploy/hosted/README.md).
+[corroborix.onrender.com](https://corroborix.onrender.com) opens on a front page where you can remove a source of evidence and see whether the diagnosis survives. Choose **Open Investigation Console** for the real dashboard, with six incidents already investigated. It does not run the live services, and uploading or deciding there needs the team's token. To see live detection, use the one-command demo above. [How it is hosted](deploy/hosted/README.md).
 
 ## Five-minute walkthrough
 
@@ -316,7 +324,7 @@ It named no wrong cause, but it missed about a third of those it could have name
 | --- | --- |
 | Nine faults on the live demo platform | 8 of 9 right at first, 9 of 9 after a fix. Cases opened in 7 to 20 seconds |
 | Two earlier unseen sets, first run | Named causes right: 15/18 and 22/28. Both sets were then used to fix the engine |
-| Automated tests | 2,446 backend tests pass and 2 are skipped (without `test_examples.py`, which checks the published packages of the earlier version). 95 dashboard tests pass |
+| Automated tests | 2,450 backend tests pass and 2 are skipped (without `test_examples.py`, which checks the published packages of the earlier version). 160 dashboard tests pass |
 
 **All incidents are synthetic and we wrote them ourselves, so real ones will be harder.** Every score, including the worse first runs, is in the [full results](evaluation/RESULTS.md).
 

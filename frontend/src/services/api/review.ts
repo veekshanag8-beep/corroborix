@@ -34,7 +34,7 @@ export interface Traces {
   own_time: { service: string; operation: string; normal_ms: number; now_ms: number; abnormal: boolean; evidence: string[] }[];
   critical_path: { service: string; calls?: string | null; operation: string; duration_ms: number; evidence?: string[] }[];
 }
-export interface OtherCause { change: string; component: string | null; at: string | null; evidence: string[]; reason: string }
+export interface OtherCause { change: string; component: string | null; at: string | null; evidence: string[]; reason: string; checks?: Check[] }
 export interface Recommendation {
   kind: string; executed: false; reason?: string; checks?: string[];
   action: null | {
@@ -82,13 +82,15 @@ export interface SourceRecord {
   locator?: string; kinds?: string[]; emitter?: string | null; lineage?: string | null; retrieved_at?: string | null; via?: string;
 }
 export interface ChangeHistory { component: string; coverage: 'COMPLETE' | 'PARTIAL' | 'UNKNOWN'; states: Record<string, string>; missing: string[] }
-export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
+export interface EvidenceRecord { id: string; kind: string; source: string; origin: string; at: string | null; component: string | null; text: string; source_sha256: string; role: string; observed?: number | string | null; expected?: number | string | null; trace_id?: string; span_id?: string; reliability: string; missing_fields: string[] }
+export interface TimelineEvent { at: string; kind: string; component: string | null; text: string; evidence: string }
 export interface Package {
   package_id: string; anomalies: Anomaly[]; detection_confidence: Confidence; traces: Traces; workflow: { stage: string; module: string; did: string; uses_model: boolean }[];
   case_id: string; revision: number; created_at: string; input: { name: string; mode: string }; verdict: Verdict; verdict_reasons: string[]; summary: string;
   findings: Finding[]; stability: { tested: boolean; reason: string; removals: { origin: string; records_removed: number; effect: string; detail: string }[]; load_bearing: string[] };
+  signal: { component: string | null; text: string; at: string | null; evidence: string[] }[]; timeline: TimelineEvent[];
   missing_evidence: string[]; dependency_graph: { from: string; to: string; evidence: string }[]; evidence: EvidenceRecord[];
-  sources: SourceRecord[]; timeline?: { at: string; kind: string; component: string | null; text: string; evidence: string }[]; verdict_evidence?: string[];
+  sources: SourceRecord[]; verdict_evidence?: string[];
   untrusted_instructions: { evidence: string[]; text: string; handling: string }[]; masking: { by_class: Record<string, number>; note: string };
   investigation: {
     method?: string; steps: Step[]; stopped_because: string; stop?: Stop; footing?: Footing | null; leading_explanations?: Leader[]; timeline_review?: TimelineReview; copies_skipped?: { source: string; same_as: string }[]; reads_used: number; reads_in_earlier_rounds?: number; reads_in_total?: number; read_limit_in_total?: number | null; sources_available: number;
@@ -97,7 +99,8 @@ export interface Package {
   reviewer_question: null | { question: string; answer: string; sources_withdrawn: string[] }; package_sha256: string;
 }
 export interface DecisionRecord { revision: number; decision: Decision; reviewer: string; reason: string; decided_at: string; package_sha256: string }
-export interface CaseView { package: Package; decisions: DecisionRecord[]; latest_revision: number; state: CaseState; records_intact: boolean; approval: { valid: boolean; reason: string }; audit: { id: number; at: string; event: string; actor: string; revision: number; detail: string }[] }
+export interface AuditEvent { id: number; at: string; event: string; actor: string; case_id?: string | null; revision: number | null; detail: string }
+export interface CaseView { package: Package; decisions: DecisionRecord[]; latest_revision: number; state: CaseState; records_intact: boolean; approval: { valid: boolean; reason: string }; audit: AuditEvent[] }
 export interface LiveState { configured: boolean; platform?: string; services?: string[]; failing?: Record<string, number>; silent?: string[]; slow?: Record<string, string>; checked_at?: string | null; open_case?: string | null; error?: string | null }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -122,6 +125,7 @@ export const review = {
   cases: () => call<{ cases: CaseRow[]; token_required: boolean }>('/cases'),
   one: (id: string, revision?: number) => call<CaseView>(revision ? casePath(id, revision) : `/cases/${encodeURIComponent(id)}`),
   live: () => call<LiveState>('/live'),
+  audit: () => call<{ events: AuditEvent[]; records_intact: boolean }>('/audit'),
   session: () => call<{ account: Account | null }>('/session'),
   signIn: (username: string, password: string, token: string) =>
     call<{ account: Account }>('/session', { method: 'POST', headers: write(token, 'application/json'), body: JSON.stringify({ username, password }) }),
@@ -135,5 +139,5 @@ export const review = {
       headers: write(token, 'application/json'),
       body: JSON.stringify({ ...body, package_sha256: p.package_sha256 }),
     }),
-  reportUrl: (p: Package) => `/review${casePath(p.case_id, p.revision)}/report.md`,
+  reportUrl: (p: Pick<Package, 'case_id' | 'revision'>) => `/review${casePath(p.case_id, p.revision)}/report.md`,
 };

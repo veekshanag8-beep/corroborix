@@ -46,6 +46,17 @@ export function scatterForIncident(t: TelemetrySnapshot | null, incidentId: stri
   const pool = linked('db_pool_utilization');
   const latency = linked('latency_p95_ms');
   if (!pool || !latency) return { ok: false, reason: `In the current telemetry window, no detection rule links both pool utilisation and p95 latency to ${incidentId}.` };
+  return paired(pool, latency);
+}
+
+/** The same pair for the whole window, whether or not an incident is linked to it. */
+export function correlation(t: TelemetrySnapshot): ScatterInput {
+  const pool = t.series.find((s) => s.key === 'db_pool_utilization');
+  const latency = t.series.find((s) => s.key === 'latency_p95_ms' && s.component === pool?.component);
+  return pool && latency ? paired(pool, latency) : { ok: false, reason: 'The window does not hold both pool utilisation and p95 latency for one service.' };
+}
+
+function paired(pool: MetricSeries, latency: MetricSeries): ScatterInput {
   const points = pairByTimestamp(pool, latency);
   if (!points.length) return { ok: false, reason: 'The two series share no timestamps, so no points can be paired.' };
   return { ok: true, pool, latency, points };

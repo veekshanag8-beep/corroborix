@@ -32,7 +32,7 @@ export function SettingsPage() {
           <KVList
             items={[
               { key: 'Data mode', value: DATA_MODE.toUpperCase(), hint: 'VITE_DATA_MODE' },
-              { key: 'API base URL', value: API_BASE_URL, hint: 'VITE_API_BASE_URL' },
+              { key: 'API base URL', value: API_BASE_URL || 'same server as this page', hint: 'VITE_API_BASE_URL' },
               { key: 'Build', value: import.meta.env.MODE },
             ]}
           />

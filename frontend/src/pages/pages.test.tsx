@@ -32,7 +32,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const PAGES = ['/overview', '/monitoring', '/incidents', `/investigation/${DIAGNOSED}`, `/diagnosis/${DIAGNOSED}`, `/integrity/${DIAGNOSED}`, '/audit', '/settings'];
+const PAGES = ['/overview', '/monitoring', '/services', '/incidents', `/investigation/${DIAGNOSED}`, `/diagnosis/${DIAGNOSED}`, `/integrity/${DIAGNOSED}`, '/audit', '/settings'];
 /** Strings that exist only in the bundled mock dataset. */
 const MOCK_ONLY = /INC-20|orders-db|mock\.local|Mock data/;
 
@@ -64,7 +64,7 @@ describe('API mode', () => {
   it('does not turn a missing answer into zero incidents', async () => {
     await open('/overview', Object.fromEntries(Object.keys(realRoutes()).map((p) => [p, 'offline' as const])));
     await screen.findByText('Incidents unavailable');
-    const tile = screen.getByText('Total incidents').closest('div[class*="rounded"]');
+    const tile = screen.getByText('Total incidents').closest('div.ui-panel');
     expect(tile?.textContent).toContain('—');
     expect(tile?.textContent).not.toMatch(/\d/);
   });
@@ -133,6 +133,12 @@ describe('API mode', () => {
     expect(text()).toContain('Last known');
     expect(text()).not.toContain('Healthy');
   });
+});
+
+it('says that CPU and memory are not collected, and draws nothing in their place', async () => {
+  await open('/monitoring', realRoutes());
+  await screen.findByText('Not collected');
+  expect(text()).not.toMatch(/demonstration data|example/i);
 });
 
 describe('mock mode', () => {

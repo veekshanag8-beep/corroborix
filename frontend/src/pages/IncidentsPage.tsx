@@ -66,7 +66,7 @@ export function IncidentsPage() {
     <>
       <PageHeader
         eyebrow="Incident management"
-        title="Incidents"
+        title="Detected incidents"
         description="Every incident Corroborix opened from a detection rule, with the state of its investigation and diagnosis."
         actions={<SourceTag source={incidents.source} asOf={incidents.asOf} notice={incidents.notice} />}
       />

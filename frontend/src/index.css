@@ -6,68 +6,103 @@
  * src/theme/tokens.ts mirrors these for charts and inline SVG.
  */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-sans: 'Segoe UI Variable Text', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'SF Pro Display', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   /* surfaces */
-  --color-canvas: #0b0b0c;
-  --color-sidebar: #101012;
-  --color-surface: #151517;
-  --color-raised: #1f1f22;
-  --color-line: #2a2a2e;
-  --color-line-strong: #3a3a40;
+  --color-canvas: #0a0a0a;
+  --color-sidebar: #0d0d0c;
+  --color-surface: #141413;
+  --color-raised: #1f1e1c;
+  --color-line: #292723;
+  --color-line-strong: #46423b;
 
   /* text */
-  --color-fg: #f2f2f2;
-  --color-muted: #a1a1aa;
-  --color-faint: #808089;
+  --color-fg: #f6f2ea;
+  --color-muted: #b4afa6;
+  --color-faint: #918b81;
 
   /* accent & chart series */
-  --color-accent: #d9a75b;
-  --color-accent-strong: #e6b973;
-  --color-series2: #8fa3b8;
+  --color-accent: #dcab4f;
+  --color-accent-strong: #f3cc7a;
+  --color-accent-deep: #8a6424;
+  --color-series2: #9aa1aa;
 
   /* semantic */
   --color-danger: #ef5350;
   --color-warn: #f59e42;
   --color-ok: #5cc98b;
-  --color-info: #8fa3b8;
+  --color-info: #a9b0b8;
   /* mock-mode indicators only */
   --color-mock: #9d8bc9;
 }
 
 /* Type scale utilities (see README → Design system). */
 @utility ui-label {
-  font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.3;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  line-height: 1.35;
+  font-weight: 500;
 }
 @utility ui-page-title {
-  font-size: 26px;
+  font-family: var(--font-display);
+  font-size: 27px;
   line-height: 1.2;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -0.022em;
   color: var(--color-fg);
 }
 @utility ui-section-title {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 18px;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: 620;
+  letter-spacing: -0.012em;
   color: var(--color-fg);
 }
 @utility ui-card-title {
   font-size: 14px;
   line-height: 1.35;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-fg);
 }
 @utility ui-metric {
-  font-weight: 300;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+}
+/* One surface for every card: lit from above, resting on a soft shadow. */
+@utility ui-panel {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(255 238 205 / 0.022), transparent 120px), var(--color-surface);
+  box-shadow: inset 0 1px 0 rgb(255 238 205 / 0.04), 0 12px 28px -20px rgb(0 0 0 / 0.9);
+}
+/* For the one panel on a page that carries the conclusion. */
+@utility ui-panel-gold {
+  border: 1px solid rgb(220 171 79 / 0.32);
+  border-radius: 14px;
+  background: radial-gradient(110% 130% at 100% 0%, rgb(220 171 79 / 0.12), transparent 52%), linear-gradient(180deg, #191713, var(--color-surface));
+  box-shadow: inset 0 1px 0 rgb(243 204 122 / 0.16), 0 24px 60px -36px rgb(220 171 79 / 0.35);
+}
+/* For panels that open something. */
+@utility ui-lift {
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  &:hover {
+    border-color: rgb(220 171 79 / 0.5);
+    transform: translateY(-3px);
+    box-shadow: inset 0 1px 0 rgb(243 204 122 / 0.12), 0 18px 36px -24px rgb(220 171 79 / 0.45);
+  }
+}
+/* Small capitals above a title. */
+@utility ui-eyebrow {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
 }
 @utility ui-ts {
   font-family: var(--font-mono);
@@ -89,8 +124,13 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* The jump bar on a case page covers the top of the scroll area. */
+main [id] {
+  scroll-margin-top: 64px;
+}
+
 ::selection {
-  background: rgb(217 167 91 / 0.28);
+  background: rgb(220 171 79 / 0.3);
 }
 
 /* Visible keyboard focus everywhere; no glow. */
@@ -112,13 +152,25 @@ body {
 @keyframes fade-in {
   from {
     opacity: 0;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 .animate-fade-in {
-  animation: fade-in 0.16s ease-out both;
+  animation: fade-in 0.22s ease-out backwards;
+}
+
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.animate-toast {
+  animation: toast 0.25s ease-out;
 }
 
 @keyframes pulse-dot {
@@ -135,6 +187,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-lift:hover {
+    transform: none;
+  }
+  .animate-toast,
   .animate-fade-in,
   .animate-pulse-dot,
   .animate-spin,
@@ -155,4 +211,147 @@ body {
 }
 .react-flow__attribution {
   display: none;
+}
+
+/* Motion. The final state is always the plain one, so nothing is lost when motion is off. */
+.ui-spot {
+  position: relative;
+}
+.ui-spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(243 204 122 / 0.11), transparent 70%);
+}
+.ui-spot:hover::after {
+  opacity: 1;
+}
+.ui-reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.4s ease-out, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ui-reveal.is-seen {
+  opacity: 1;
+  transform: none;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.ui-stagger > * {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ui-stagger > :nth-child(2) { animation-delay: 45ms; }
+.ui-stagger > :nth-child(3) { animation-delay: 90ms; }
+.ui-stagger > :nth-child(4) { animation-delay: 135ms; }
+.ui-stagger > :nth-child(5) { animation-delay: 180ms; }
+.ui-stagger > :nth-child(6) { animation-delay: 225ms; }
+.ui-stagger > :nth-child(7) { animation-delay: 270ms; }
+.ui-stagger > :nth-child(n + 8) { animation-delay: 315ms; }
+/* A new number slides in. It never counts through values that were not measured. */
+.ui-roll {
+  display: inline-block;
+  animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ring {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+.ui-ring {
+  animation: ring 1.1s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.ui-grow {
+  transform-origin: left;
+  animation: grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes halo {
+  to {
+    box-shadow: 0 0 0 10px rgb(220 171 79 / 0);
+  }
+}
+.ui-waiting {
+  box-shadow: 0 0 0 0 rgb(220 171 79 / 0.45);
+  animation: halo 1.8s ease-out infinite;
+}
+.ui-row {
+  transition: background-color 0.18s, box-shadow 0.18s;
+}
+.ui-row:hover {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+[role='tabpanel']:not([hidden]) {
+  animation: fade-in 0.28s ease-out;
+}
+
+/* Front page */
+.front-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 54px);
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.front-hero {
+  background: radial-gradient(70% 60% at 50% 105%, rgb(220 171 79 / 0.2), transparent 70%), var(--color-canvas);
+}
+.front-hero::after {
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 30%), rgb(243 204 122 / 0.09), transparent 70%);
+}
+.front-gate {
+  background: radial-gradient(60% 70% at 50% 0%, rgb(220 171 79 / 0.13), transparent 70%);
+}
+.front-word {
+  display: inline-block;
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.front-shine {
+  position: relative;
+  overflow: hidden;
+}
+.front-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  transform: skewX(-20deg);
+  background: rgb(255 255 255 / 0.35);
+  transition: left 0.6s ease;
+}
+.front-shine:hover::before {
+  left: 130%;
+}
+@keyframes front-travel {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+.front-flow {
+  stroke-dasharray: 5 115;
+  animation: front-travel 2.6s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -57,7 +57,8 @@ it('shows the cause, its tests, the recommendation and that nothing ran', async 
 it('lists safe checks when no change is recommended', async () => {
   const weak = { ...finding, root_cause_status: 'MECHANISM_ONLY', recommendation: { ...finding.recommendation, kind: 'READ_ONLY_CHECKS', action: null, validation: null, rollback: null, reason: 'Not established.', checks: ['Read the full error output.'] } };
   await open(page, { [one]: { body: view({ package: { ...pkg, findings: [weak] } }) } });
-  await screen.findByText('Read the full error output.');
+  // Once in the verdict at the top, once in the recommendation.
+  expect(await screen.findAllByText('Read the full error output.')).toHaveLength(2);
   expect(text()).toContain('No change is recommended. Not established.');
 });
 
@@ -208,9 +209,7 @@ it('never shows shared or unknown origins as independent confirmation', async ()
   expect(shown).toContain('Unknown');
   expect(shown).toContain('do not count as independent confirmation');
   expect(shown).not.toContain('Verified independent');
-  const origins = screen.getByLabelText('Records by origin').children;
-  expect(origins.length).toBe(new Set(live.evidence.map((e) => e.origin)).size);
-  for (const li of origins) expect(li.textContent!.includes('one witness')).toBe(li.querySelectorAll('li').length > 1);
+  expect(text()).toContain('That is one witness, not several confirmations.');
   expect(text()).not.toContain('separate origins');
 });
 
@@ -225,8 +224,18 @@ it.each([
   expect(shown).not.toContain('Unknown');
 });
 
+it('does not call an origin declared when the backend does not', async () => {
+  const declare = (p: Package) => { p.sources.forEach((s) => { s.emitter = s.source_id.split('/')[0]; s.lineage = s.emitter; }); };
+  const counted = async () => { await screen.findByLabelText('Independence of the evidence'); return document.querySelector('#case-evidence table')!.textContent; };
+  await open(page, withLive(declare));
+  expect(await counted()).not.toContain('Declared independent');
+  cleanup();
+  await open(page, withLive((p) => { declare(p); p.investigation.footing!.independence = ['DECLARED_INDEPENDENT']; }));
+  expect(await counted()).toContain('Declared independent');
+});
+
 it('lists every source with its status and provenance, and filters by status', async () => {
-  await open(page, withLive((p) => { Object.assign(p.sources.find((s) => s.source_id === 'feed/logs.json')!, { status: 'missing', detail: 'no answer in 5 s' }); }));
+  await open(`${page}?tab=evidence`, withLive((p) => { Object.assign(p.sources.find((s) => s.source_id === 'feed/logs.json')!, { status: 'missing', detail: 'no answer in 5 s' }); }));
   const table = await screen.findByLabelText('Evidence sources');
   expect(table.querySelectorAll('tbody tr').length).toBe(live.sources.length);
   expect(table.textContent).toContain('GET http://127.0.0.1');
@@ -255,7 +264,7 @@ it('shows how each explanation changed and separates the leading one from the al
 it.each(['HIGH', 'MEDIUM', 'LOW', 'NONE'] as const)('shows the grade %s as the backend gave it', async (grade) => {
   await open(page, withLive((p) => { p.findings[0].confidence.grade = grade; p.investigation.leading_explanations = [{ ...p.investigation.leading_explanations![0], grade }]; }));
   await screen.findByLabelText('Confidence by read');
-  expect(screen.getAllByLabelText(new RegExp(`^Confidence ${grade},`)).length).toBe(2);
+  expect(screen.getAllByLabelText(new RegExp(`^Confidence ${grade},`)).length).toBe(3);
   expect(text()).toContain(`This is the cause: ${grade.toLowerCase()} confidence`);
 });
 
@@ -275,9 +284,8 @@ it('invents no diagnosis when the backend made none', async () => {
 
 it('says what is still uncertain about a suspicion', async () => {
   await open(page, withLive((p) => { Object.assign(p.findings[0], { root_cause_status: 'SUSPECTED', competing_causes: [{ change: 'CHG-9', component: 'store', at: null, evidence: [], reason: 'Explains the failure equally well.' }] }); }));
-  const shown = await region('Still uncertain');
-  expect(shown).toContain('does not prove it');
-  expect(shown).toContain('CHG-9: Explains the failure equally well.');
+  await screen.findByText('This is a real incident, but the evidence does not prove one cause.');
+  expect(text()).toContain('CHG-9: Explains the failure equally well.');
 });
 
 it('shows every validation check with its result', async () => {
@@ -307,7 +315,7 @@ it('shows every round of a case that was sent back, and says when they cannot be
   Object.assign(second, { revision: 2, package_sha256: 'b'.repeat(64), reviewer_question: { question: 'Is it true without board?', answer: 'Yes.', sources_withdrawn: ['board/logs.json'] } });
   const sent = { revision: 1, decision: 'SENT_BACK', reviewer: 'Reviewer One', reason: 'Is it true without board?', decided_at: live.created_at, package_sha256: live.package_sha256 };
   const latest = { body: view({ package: second, latest_revision: 2, decisions: [sent] }) };
-  await open(page, { [one]: latest, [`/review/cases/${live.case_id}/revisions/1`]: { body: view({ package: live, latest_revision: 2 }) } });
+  await open(`${page}?tab=investigation`, { [one]: latest, [`/review/cases/${live.case_id}/revisions/1`]: { body: view({ package: live, latest_revision: 2 }) } });
   const rounds = (await screen.findByRole('list', { name: 'Investigation rounds' })).children;
   expect(rounds.length).toBe(2);
   expect(rounds[0].textContent).toContain('The first investigation.');
@@ -315,7 +323,7 @@ it('shows every round of a case that was sent back, and says when they cannot be
   expect(rounds[1].textContent).toContain('Asked: Is it true without board?');
   expect(rounds[1].textContent).toContain('Left out: board/logs.json');
   cleanup();
-  await open(page, { [one]: latest, [`/review/cases/${live.case_id}/revisions/1`]: 'offline' });
+  await open(`${page}?tab=investigation`, { [one]: latest, [`/review/cases/${live.case_id}/revisions/1`]: 'offline' });
   await screen.findByText('Backend disconnected');
 });
 
@@ -352,4 +360,189 @@ it('says that it only reads, and offers no way to carry anything out', async () 
   await screen.findByText('Approve');
   const names = screen.getAllByRole('button').map((b) => b.textContent ?? '');
   for (const name of names) expect(name).not.toMatch(/execut|apply|remediat|deploy|run |roll ?back|fix/i);
+});
+
+const rows = [row, { ...row, case_id: 'quiet', name: 'quiet', component: null, verdict: 'FALSE_ALARM', severity: null, confidence: null, score: null, state: 'REJECTED', summary: 'A planned load test.', created_at: '2020-01-01T00:00:00Z' }];
+const both: Routes = { '/review/cases': { body: { cases: rows, token_required: false } } };
+
+it('walks through the seven steps and opens the next one', async () => {
+  await open(`${page}?tab=investigation&step=cause`);
+  const step = (name: RegExp) => screen.getByRole('button', { name });
+  await waitFor(() => expect(step(/^Root cause identification/).getAttribute('aria-expanded')).toBe('true'));
+  expect(screen.getByRole('list', { name: 'Investigation progress' }).children.length).toBe(8);
+  fireEvent.click(step(/^Next: confidence assessment/));
+  expect(step(/^Confidence assessment/).getAttribute('aria-expanded')).toBe('true');
+  expect(step(/^Root cause identification/).getAttribute('aria-expanded')).toBe('false');
+});
+
+it('shows logs and filters them by their stated level', async () => {
+  await open(`/evidence/${pkg.case_id}`, both);
+  fireEvent.click(await screen.findByRole('tab', { name: /^Logs/ }));
+  const logs = pkg.evidence.filter((e) => e.kind === 'log');
+  await screen.findByText(`${logs.length} of ${logs.length}`);
+  fireEvent.change(screen.getByLabelText('Search logs'), { target: { value: 'nothing like this' } });
+  await screen.findByText('No log line matches');
+  for (const name of [/^Metrics/, /^Events/, /^Traces/, /^Dependencies/, /^Correlated/]) {
+    const tab = document.querySelector('[aria-label="Kinds of evidence"]')!;
+    const button = [...tab.querySelectorAll('button')].find((b) => name.test(b.textContent ?? ''))!;
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-selected')).toBe('true');
+  }
+});
+
+it('finds a case from anywhere with the keyboard', async () => {
+  await open('/settings', both);
+  fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+  const box = await screen.findByLabelText('Search incidents and pages');
+  fireEvent.change(box, { target: { value: finding.component } });
+  const dialog = screen.getByRole('dialog', { name: 'Search' });
+  await waitFor(() => expect(dialog.textContent).toContain(pkg.summary));
+  fireEvent.keyDown(box, { key: 'Enter' });
+  await waitFor(() => expect(window.location.pathname).toBe(page));
+  expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull();
+});
+
+it('filters the incident monitor in place and can clear it', async () => {
+  await open('/overview', both);
+  const box = await screen.findByLabelText('Filter by severity');
+  await screen.findByText('2 of 2 shown');
+  fireEvent.change(box, { target: { value: '1' } });
+  await screen.findByText('No case in this view');
+  fireEvent.click(screen.getByText('Clear filters'));
+  fireEvent.change(screen.getByLabelText('Filter by status'), { target: { value: 'closed' } });
+  await screen.findByText('1 of 1 shown');
+});
+
+it('says who is signed in, and confirms a decision', async () => {
+  await open(page, { [decision]: { body: { next_package: null, next_error: null } } });
+  await screen.findByText('Can decide cases');
+  fill();
+  fireEvent.click(screen.getByText('Approve'));
+  await screen.findByText(`Recorded for ${pkg.package_id}.`);
+});
+
+it('filters cases, keeps the filter in the address, and can clear it', async () => {
+  await open('/cases', both);
+  await screen.findByText('quiet');
+  fireEvent.click(screen.getByRole('button', { name: 'False alarm' }));
+  await waitFor(() => expect(screen.queryByText(finding.component)).toBeNull());
+  expect(window.location.search).toBe('?verdict=FALSE_ALARM');
+  fireEvent.change(screen.getByLabelText('Search cases'), { target: { value: 'nothing like this' } });
+  await screen.findByText('No case matches these filters');
+  fireEvent.click(screen.getByText('Clear'));
+  await screen.findByText(finding.component);
+});
+
+it('opens a row to the symptoms and the cause without leaving the list', async () => {
+  await open('/cases', both);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Show the short answer' }))[0]);
+  await screen.findByText(finding.root_cause);
+  await screen.findByText('Detected symptoms');
+  expect(window.location.pathname).toBe('/cases');
+});
+
+it('puts the undecided incident first on the overview', async () => {
+  await open('/overview', both);
+  await screen.findByText(finding.root_cause);
+  expect(screen.getByText('Awaiting decision').closest('a')?.textContent).toContain('1');
+});
+
+it('opens on the front page, which leads to the console', async () => {
+  const calls = await open('/', both);
+  await screen.findByRole('heading', { level: 1, name: /Find the root cause/ });
+  expect(window.location.pathname).toBe('/');
+  expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  fireEvent.click(screen.getAllByRole('link', { name: 'Open Investigation Console' })[0]);
+  await screen.findByText(finding.root_cause);
+  expect(window.location.pathname).toBe('/overview');
+});
+
+it('shows the recorded result of removing a source, and a trial decision sends nothing', async () => {
+  const calls = await open('/', both);
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove Change tracker' }));
+  await screen.findByText('NO CAUSE NAMED');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Config pipeline' }));
+  await screen.findByText('Nothing changes');
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  await screen.findByText('Approval recorded.');
+  expect(calls.every((c) => c.method === 'GET')).toBe(true);
+});
+
+it('counts a slow service as answering, but says that it is slow', async () => {
+  await open('/overview', { ...both, '/review/live': { body: { configured: true, platform: 'demo', services: ['a', 'b', 'c'], failing: { c: 2 }, silent: [], slow: { b: 'took 2 s, normally 1 s' }, checked_at: pkg.created_at, open_case: null, error: null } } });
+  const tile = (await screen.findByText('Services answering')).closest('a');
+  expect(tile?.textContent).toContain('2/3');
+  expect(tile?.textContent).toContain('1 of them slower');
+});
+
+it('links each report and filters by decision', async () => {
+  await open('/reports', both);
+  expect((await screen.findAllByText('Open report'))[0].closest('a')?.getAttribute('href')).toBe(`${one}/revisions/1/report.md`);
+  fireEvent.click(screen.getByRole('button', { name: /Rejected/ }));
+  expect(screen.queryByText(finding.component)).toBeNull();
+  await screen.findByText('quiet');
+});
+
+it('never sends anything but GET until a person acts', async () => {
+  for (const path of ['/overview', '/services', '/reports', '/cases', '/evidence', '/hypotheses', '/timeline', '/robustness', '/audit', page]) {
+    const calls = await open(path, both);
+    await waitFor(() => expect(calls.length).toBeGreaterThan(2));
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+    cleanup();
+  }
+});
+
+it('shows the belief, the doubt and the robustness of the leading incident on the overview', async () => {
+  await open('/overview', both);
+  await screen.findByText('Why it might be wrong');
+  expect(text()).toContain('Investigation Command Center');
+  for (const h of finding.hypotheses) expect(text()).toContain(h.reason);
+  const held = pkg.stability.removals.filter((r) => r.effect === 'UNCHANGED' || r.effect === 'WEAKER').length;
+  expect(text()).toContain(`${held} of ${pkg.stability.removals.length}`);
+  expect(text()).toContain('It is not the chance that the diagnosis is right');
+  expect(screen.getByText('Active incidents').closest('a')?.textContent).toContain('1');
+});
+
+it('never claims a verified origin, and says when an origin is unknown', async () => {
+  const bare = { ...pkg, sources: pkg.sources.map((s) => ({ ...s, emitter: null, lineage: null })) };
+  await open(`/evidence/${pkg.case_id}`, { ...both, [one]: { body: view({ package: bare }) } });
+  await screen.findByText('Evidence Integrity');
+  expect(text()).toContain('Corroborix has no such verifier yet');
+  expect(text()).toContain('None is verified as independent.');
+  expect(text()).toContain('not recorded');
+});
+
+it('filters evidence records and opens one', async () => {
+  await open('/evidence', both);
+  const against = pkg.evidence.filter((e) => e.role === 'CONTRADICTS');
+  fireEvent.change(await screen.findByLabelText('Role'), { target: { value: 'CONTRADICTS' } });
+  await screen.findByText(`${against.length} of ${pkg.evidence.length}`);
+  fireEvent.click(screen.getByText(against[0].text));
+  await screen.findByText(against[0].source_sha256);
+});
+
+it.each(['/evidence', '/hypotheses', '/timeline', '/robustness'])('%s handles no cases, a dead backend and mock mode', async (path) => {
+  await open(path, { '/review/cases': { body: { cases: [], token_required: false } } });
+  await screen.findByText('No cases yet');
+  cleanup();
+  await open(path, { '/review/cases': 'offline' });
+  await screen.findByText('Backend disconnected');
+  cleanup();
+  await open(path, {}, 'mock');
+  await screen.findByText('Cases need the backend');
+});
+
+it('does not test a diagnosis that does not exist', async () => {
+  const quiet = { ...pkg, verdict: 'FALSE_ALARM', findings: [], stability: { tested: false, reason: 'There is no diagnosis to test.', removals: [], load_bearing: [] } };
+  await open('/robustness', { ...both, [one]: { body: view({ package: quiet }) } });
+  await screen.findByText('No evidence-removal test');
+  expect(text()).toContain('There is no diagnosis to test.');
+  expect(text()).not.toMatch(/Stable|Fragile|Removals survived/);
+});
+
+it('keeps the open tab in the address', async () => {
+  await open(page);
+  fireEvent.click(await screen.findByRole('tab', { name: 'Robustness' }));
+  await waitFor(() => expect(window.location.search).toBe('?tab=robustness'));
+  expect(screen.getByRole('tab', { name: 'Robustness' }).getAttribute('aria-selected')).toBe('true');
 });
